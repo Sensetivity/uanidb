@@ -10,6 +10,7 @@ use App\Models\Anime;
 use App\Models\PromotionVideo;
 use App\Services\AnimeImport\Processors\PromotionVideoProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PromotionVideoProcessorTest extends TestCase
@@ -19,7 +20,7 @@ class PromotionVideoProcessorTest extends TestCase
     public function test_clear_deletes_promotion_videos(): void
     {
         $anime = Anime::factory()->create();
-        PromotionVideo::query()->create([
+        $promotionVideo = PromotionVideo::query()->create([
             'anime_id' => $anime->id,
             'title' => 'PV 1',
             'video_url' => 'https://www.youtube.com/watch?v=abc123',
@@ -27,7 +28,35 @@ class PromotionVideoProcessorTest extends TestCase
 
         (new PromotionVideoProcessor())->clear($anime);
 
-        $this->assertEquals(0, $anime->promotionVideos()->count());
+        $this->assertDatabaseMissing('promotion_videos', ['id' => $promotionVideo->id]);
+    }
+
+    public function test_clear_then_sync_physically_replaces_promotion_video(): void
+    {
+        $anime = Anime::factory()->create();
+        $videoUrl = 'https://www.youtube.com/watch?v=abc123xyz00';
+        $promotionVideo = PromotionVideo::query()->create([
+            'anime_id' => $anime->id,
+            'title' => 'Old title',
+            'video_url' => $videoUrl,
+        ]);
+        $processor = new PromotionVideoProcessor();
+
+        $processor->clear($anime);
+        $processor->sync($anime, $this->makeDto([
+            new PromotionVideoDto(title: 'Replacement', videoUrl: $videoUrl),
+        ]));
+
+        $this->assertDatabaseMissing('promotion_videos', ['id' => $promotionVideo->id]);
+        $this->assertSame(
+            1,
+            DB::table('promotion_videos')->where('anime_id', $anime->id)->count(),
+        );
+        $this->assertDatabaseHas('promotion_videos', [
+            'anime_id' => $anime->id,
+            'title' => 'Replacement',
+            'video_url' => $videoUrl,
+        ]);
     }
 
     public function test_sync_creates_promotion_videos(): void

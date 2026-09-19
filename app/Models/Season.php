@@ -6,6 +6,7 @@ use App\Enums\SeasonOfYearEnum;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -27,6 +28,7 @@ class Season extends BaseModel
     use HasFactory;
 
     use LogsActivity;
+    use SoftDeletes;
 
     /** @return BelongsToMany<Anime, $this> */
     public function animes(): BelongsToMany
