@@ -49,6 +49,8 @@ Stable upstream identifiers must be enforced by the database, not only by `updat
 - unique `(anime_id, url)` on `anime_external_links`;
 - unique `(anime_id, video_url)` on `promotion_videos`.
 
+Where a new unique index has the same leading columns as an existing non-unique index, the non-unique index is removed in the same migration. This applies to the existing `mal_id` indexes and the standalone `anime_id` indexes on external links and promotion videos.
+
 Current production data was checked and contains no duplicates for these keys. Nullable unique columns remain compatible with multiple `NULL` values in both MySQL and SQLite.
 
 `PromotionVideoProcessor` continues to replace the complete imported collection. Because `PromotionVideo` becomes hard-deleting, clearing the relationship removes previous rows and repeated syncs cannot accumulate hidden soft-deleted copies. The unique key protects concurrent or duplicated input.
