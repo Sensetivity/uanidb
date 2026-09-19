@@ -82,8 +82,8 @@ class AnimeBuilder extends Builder
     public function byYearRange(?int $from = null, ?int $to = null): self
     {
         return $this
-            ->when($from, fn (self $q) => $q->whereYear('aired_from', '>=', $from))
-            ->when($to, fn (self $q) => $q->whereYear('aired_from', '<=', $to));
+            ->when($from, fn (self $query) => $query->where('aired_from', '>=', "{$from}-01-01"))
+            ->when($to, fn (self $query) => $query->where('aired_from', '<', ($to + 1).'-01-01'));
     }
 
     public function needingSync(): self

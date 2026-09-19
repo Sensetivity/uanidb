@@ -113,13 +113,27 @@ class AnimeIndexTest extends TestCase
 
     public function test_filters_by_year_range(): void
     {
-        Anime::factory()->create(['title' => 'Old Anime', 'aired_from' => '2010-01-01']);
-        Anime::factory()->create(['title' => 'New Anime', 'aired_from' => '2023-06-01']);
+        Anime::factory()->create(['title' => 'Before Range', 'aired_from' => '2019-12-31']);
+        Anime::factory()->create(['title' => 'First Day', 'aired_from' => '2020-01-01']);
+        Anime::factory()->create(['title' => 'Last Day', 'aired_from' => '2024-12-31']);
+        Anime::factory()->create(['title' => 'After Range', 'aired_from' => '2025-01-01']);
 
         Livewire::test(AnimeIndex::class)
             ->set('yearFrom', '2020')
-            ->assertSee('New Anime')
-            ->assertDontSee('Old Anime');
+            ->set('yearTo', '2024')
+            ->assertSee('First Day')
+            ->assertSee('Last Day')
+            ->assertDontSee('Before Range')
+            ->assertDontSee('After Range');
+    }
+
+    public function test_year_range_uses_sargable_date_comparisons(): void
+    {
+        $query = Anime::query()->byYearRange(2020, 2024);
+
+        $this->assertStringNotContainsString('strftime', strtolower($query->toSql()));
+        $this->assertStringNotContainsString('year(', strtolower($query->toSql()));
+        $this->assertSame(['2020-01-01', '2025-01-01'], $query->getBindings());
     }
 
     public function test_page_accessible_via_route(): void

@@ -497,7 +497,7 @@ public function test_year_range_uses_sargable_date_comparisons(): void
     $query = Anime::query()->byYearRange(2020, 2024);
 
     $this->assertStringNotContainsString('strftime', strtolower($query->toSql()));
-    $this->assertSame(['2020-01-01', '2024-12-31'], $query->getBindings());
+    $this->assertSame(['2020-01-01', '2025-01-01'], $query->getBindings());
 }
 ```
 
@@ -520,9 +520,11 @@ public function byYearRange(?int $from = null, ?int $to = null): self
 {
     return $this
         ->when($from, fn (self $query) => $query->where('aired_from', '>=', "{$from}-01-01"))
-        ->when($to, fn (self $query) => $query->where('aired_from', '<=', "{$to}-12-31"));
+        ->when($to, fn (self $query) => $query->where('aired_from', '<', ($to + 1).'-01-01'));
 }
 ```
+
+The upper bound is exclusive because Eloquent date casts are stored as timestamp strings by SQLite; comparing them to `<= YYYY-12-31` would exclude midnight on the final day while MySQL `DATE` would include it.
 
 - [ ] **Step 4: Generate and write the failing schedule test**
 
