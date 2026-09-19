@@ -126,6 +126,23 @@ class CompanyProcessorTest extends TestCase
         $this->assertEquals(1, Studio::query()->where('mal_id', 888)->count());
     }
 
+    public function test_sync_restores_trashed_studio_identity(): void
+    {
+        $anime = Anime::factory()->create();
+        $studio = Studio::factory()->create(['mal_id' => 889, 'name' => 'Old Studio Name']);
+        $studio->delete();
+
+        $dto = $this->makeDto(
+            studios: [new MalEntryDto(malId: 889, name: 'Restored Studio Name')],
+        );
+
+        (new CompanyProcessor())->sync($anime, $dto);
+
+        $restored = Studio::query()->where('mal_id', 889)->sole();
+        $this->assertSame($studio->id, $restored->id);
+        $this->assertSame('Restored Studio Name', $restored->name);
+    }
+
     private function makeDto(array $studios = [], array $producers = [], array $licensors = []): AnimeFullDto
     {
         return new AnimeFullDto(

@@ -119,6 +119,23 @@ class StaffProcessorTest extends TestCase
         $this->assertEquals(1, Person::query()->where('mal_id', 5001)->count());
     }
 
+    public function test_sync_restores_trashed_person_identity(): void
+    {
+        $anime = Anime::factory()->create();
+        $person = Person::factory()->create(['mal_id' => 8001, 'name' => 'Old Name']);
+        $person->delete();
+
+        $dto = $this->makeDto([
+            new PersonDto(malId: 8001, name: 'Restored Name', positions: ['Producer']),
+        ]);
+
+        (new StaffProcessor())->sync($anime, $dto);
+
+        $restored = Person::query()->where('mal_id', 8001)->sole();
+        $this->assertSame($person->id, $restored->id);
+        $this->assertSame('Restored Name', $restored->name);
+    }
+
     private function makeDto(array $staff): AnimeFullDto
     {
         return new AnimeFullDto(

@@ -148,6 +148,35 @@ class CharacterProcessorTest extends TestCase
         $this->assertEquals(1, Character::query()->where('mal_id', 5001)->count());
     }
 
+    public function test_sync_restores_trashed_character_and_voice_actor_identities(): void
+    {
+        $anime = Anime::factory()->create();
+        $character = Character::factory()->create(['mal_id' => 8001, 'name' => 'Old Character']);
+        $person = Person::factory()->create(['mal_id' => 8002, 'name' => 'Old Voice Actor']);
+        $character->delete();
+        $person->delete();
+
+        $dto = $this->makeDto([
+            new CharacterDto(
+                malId: 8001,
+                name: 'Restored Character',
+                role: CharacterRoleEnum::Main,
+                voiceActors: [
+                    new VoiceActorDto(malId: 8002, name: 'Restored Voice Actor', language: 'Japanese'),
+                ],
+            ),
+        ]);
+
+        (new CharacterProcessor())->sync($anime, $dto);
+
+        $restoredCharacter = Character::query()->where('mal_id', 8001)->sole();
+        $restoredPerson = Person::query()->where('mal_id', 8002)->sole();
+        $this->assertSame($character->id, $restoredCharacter->id);
+        $this->assertSame('Restored Character', $restoredCharacter->name);
+        $this->assertSame($person->id, $restoredPerson->id);
+        $this->assertSame('Restored Voice Actor', $restoredPerson->name);
+    }
+
     private function makeDto(array $characters): AnimeFullDto
     {
         return new AnimeFullDto(

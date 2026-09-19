@@ -17,13 +17,17 @@ class StaffProcessor implements RelationProcessor
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
         foreach ($dto->staff as $personDto) {
-            $person = Person::query()->updateOrCreate(
+            $person = Person::query()->withTrashed()->updateOrCreate(
                 ['mal_id' => $personDto->malId],
                 [
                     'name' => $personDto->name,
                     'source_image_url' => $personDto->imageUrl,
                 ],
             );
+
+            if ($person->trashed()) {
+                $person->restore();
+            }
 
             foreach ($personDto->positions as $position) {
                 DB::table('anime_person')->insertOrIgnore([

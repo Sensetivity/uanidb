@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Studio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -42,5 +43,26 @@ class ImportStudiosCommandTest extends TestCase
         $this->artisan('import:studios', ['file' => '/nonexistent/file.json'])
             ->expectsOutputToContain('File not found')
             ->assertExitCode(1);
+    }
+
+    public function test_import_restores_trashed_studio_identity(): void
+    {
+        $studio = Studio::factory()->create(['mal_id' => 9001, 'name' => 'Old Studio Name']);
+        $studio->delete();
+        $filePath = storage_path('app/test_restore_studios.json');
+        file_put_contents($filePath, json_encode([
+            ['id' => 9001, 'name' => 'Restored Studio Name'],
+        ], JSON_THROW_ON_ERROR));
+
+        try {
+            $this->artisan('import:studios', ['file' => $filePath])
+                ->assertSuccessful();
+        } finally {
+            @unlink($filePath);
+        }
+
+        $restored = Studio::query()->where('mal_id', 9001)->sole();
+        $this->assertSame($studio->id, $restored->id);
+        $this->assertSame('Restored Studio Name', $restored->name);
     }
 }

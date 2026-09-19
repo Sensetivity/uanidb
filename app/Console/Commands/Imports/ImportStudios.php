@@ -61,13 +61,14 @@ class ImportStudios extends Command
             foreach ($studios as $studioData) {
                 try {
                     // Find existing studio or create new one
-                    $studio = Studio::updateOrCreate(
+                    $studio = Studio::query()->withTrashed()->updateOrCreate(
                         ['mal_id' => $studioData['id']],
-                        [
-                            'name' => $studioData['name'],
-                            // Add any other fields from your JSON here
-                        ]
+                        ['name' => $studioData['name']],
                     );
+
+                    if ($studio->trashed()) {
+                        $studio->restore();
+                    }
 
                     $imported++;
                 } catch (\Exception $e) {

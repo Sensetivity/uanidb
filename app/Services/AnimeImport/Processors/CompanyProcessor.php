@@ -45,10 +45,15 @@ class CompanyProcessor implements RelationProcessor
         $pivotData = [];
 
         foreach ($companies as $index => $companyData) {
-            $company = Studio::query()->firstOrCreate(
+            $company = Studio::query()->withTrashed()->firstOrCreate(
                 ['mal_id' => $companyData->malId],
                 ['name' => $companyData->name],
             );
+
+            if ($company->trashed()) {
+                $company->name = $companyData->name;
+                $company->restore();
+            }
 
             $pivot = ['order' => $index];
 

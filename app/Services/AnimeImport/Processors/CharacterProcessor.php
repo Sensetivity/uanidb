@@ -21,7 +21,7 @@ class CharacterProcessor implements RelationProcessor
         $characterPivot = [];
 
         foreach ($dto->characters as $charDto) {
-            $character = Character::query()->updateOrCreate(
+            $character = Character::query()->withTrashed()->updateOrCreate(
                 ['mal_id' => $charDto->malId],
                 [
                     'name' => $charDto->name,
@@ -29,16 +29,24 @@ class CharacterProcessor implements RelationProcessor
                 ],
             );
 
+            if ($character->trashed()) {
+                $character->restore();
+            }
+
             $characterPivot[$character->id] = ['role' => $charDto->role->value];
 
             foreach ($charDto->voiceActors as $vaDto) {
-                $person = Person::query()->updateOrCreate(
+                $person = Person::query()->withTrashed()->updateOrCreate(
                     ['mal_id' => $vaDto->malId],
                     [
                         'name' => $vaDto->name,
                         'source_image_url' => $vaDto->imageUrl,
                     ],
                 );
+
+                if ($person->trashed()) {
+                    $person->restore();
+                }
 
                 DB::table('character_voice')->insertOrIgnore([
                     'character_id' => $character->id,
