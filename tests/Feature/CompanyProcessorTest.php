@@ -112,20 +112,6 @@ class CompanyProcessorTest extends TestCase
         $this->assertCount(0, $anime->licensors()->get());
     }
 
-    public function test_sync_reuses_existing_studio_by_mal_id(): void
-    {
-        $anime = Anime::factory()->create();
-        Studio::query()->create(['mal_id' => 888, 'name' => 'Existing Studio']);
-
-        $dto = $this->makeDto(
-            studios: [new MalEntryDto(malId: 888, name: 'Existing Studio')],
-        );
-
-        (new CompanyProcessor())->sync($anime, $dto);
-
-        $this->assertEquals(1, Studio::query()->where('mal_id', 888)->count());
-    }
-
     public function test_sync_restores_trashed_studio_identity(): void
     {
         $anime = Anime::factory()->create();
@@ -141,6 +127,20 @@ class CompanyProcessorTest extends TestCase
         $restored = Studio::query()->where('mal_id', 889)->sole();
         $this->assertSame($studio->id, $restored->id);
         $this->assertSame('Restored Studio Name', $restored->name);
+    }
+
+    public function test_sync_reuses_existing_studio_by_mal_id(): void
+    {
+        $anime = Anime::factory()->create();
+        Studio::query()->create(['mal_id' => 888, 'name' => 'Existing Studio']);
+
+        $dto = $this->makeDto(
+            studios: [new MalEntryDto(malId: 888, name: 'Existing Studio')],
+        );
+
+        (new CompanyProcessor())->sync($anime, $dto);
+
+        $this->assertEquals(1, Studio::query()->where('mal_id', 888)->count());
     }
 
     private function makeDto(array $studios = [], array $producers = [], array $licensors = []): AnimeFullDto

@@ -13,6 +13,15 @@ class ImportIdentityConstraintsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_duplicate_non_null_mal_id_is_rejected(): void
+    {
+        Character::factory()->create(['mal_id' => 12001, 'name' => 'First Character']);
+
+        $this->expectException(QueryException::class);
+
+        Character::factory()->create(['mal_id' => 12001, 'name' => 'Second Character']);
+    }
+
     /** @param array<int, string> $columns */
     #[DataProvider('uniqueIndexes')]
     public function test_import_identity_has_unique_database_constraint(string $table, array $columns): void
@@ -21,16 +30,7 @@ class ImportIdentityConstraintsTest extends TestCase
             fn (array $index): bool => $index['unique'] === true && $index['columns'] === $columns,
         );
 
-        $this->assertTrue($matches, "Missing unique index on {$table} (".implode(', ', $columns).')');
-    }
-
-    public function test_duplicate_non_null_mal_id_is_rejected(): void
-    {
-        Character::factory()->create(['mal_id' => 12001, 'name' => 'First Character']);
-
-        $this->expectException(QueryException::class);
-
-        Character::factory()->create(['mal_id' => 12001, 'name' => 'Second Character']);
+        $this->assertTrue($matches, "Missing unique index on {$table} (" . implode(', ', $columns) . ')');
     }
 
     public function test_multiple_null_mal_ids_are_allowed(): void

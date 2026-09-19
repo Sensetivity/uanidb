@@ -127,15 +127,6 @@ class AnimeIndexTest extends TestCase
             ->assertDontSee('After Range');
     }
 
-    public function test_year_range_uses_sargable_date_comparisons(): void
-    {
-        $query = Anime::query()->byYearRange(2020, 2024);
-
-        $this->assertStringNotContainsString('strftime', strtolower($query->toSql()));
-        $this->assertStringNotContainsString('year(', strtolower($query->toSql()));
-        $this->assertSame(['2020-01-01', '2025-01-01'], $query->getBindings());
-    }
-
     public function test_page_accessible_via_route(): void
     {
         $response = $this->get(route('anime.index'));
@@ -242,5 +233,14 @@ class AnimeIndexTest extends TestCase
             ->assertSet('view', 'grid')
             ->set('view', 'list')
             ->assertSet('view', 'list');
+    }
+
+    public function test_year_range_uses_sargable_date_comparisons(): void
+    {
+        $query = Anime::query()->byYearRange(2020, 2024);
+
+        $this->assertStringNotContainsString('strftime', strtolower($query->toSql()));
+        $this->assertStringNotContainsString('year(', strtolower($query->toSql()));
+        $this->assertSame(['2020-01-01', '2025-01-01'], $query->getBindings());
     }
 }

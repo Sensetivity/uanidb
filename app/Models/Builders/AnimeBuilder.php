@@ -83,7 +83,7 @@ class AnimeBuilder extends Builder
     {
         return $this
             ->when($from, fn (self $query) => $query->where('aired_from', '>=', "{$from}-01-01"))
-            ->when($to, fn (self $query) => $query->where('aired_from', '<', ($to + 1).'-01-01'));
+            ->when($to, fn (self $query) => $query->where('aired_from', '<', ($to + 1) . '-01-01'));
     }
 
     public function needingSync(): self

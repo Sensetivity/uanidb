@@ -133,21 +133,6 @@ class CharacterProcessorTest extends TestCase
         $this->assertEquals(1, $voiceRecords);
     }
 
-    public function test_sync_updates_existing_character(): void
-    {
-        $anime = Anime::factory()->create();
-        Character::query()->create(['mal_id' => 5001, 'name' => 'Old Name']);
-
-        $dto = $this->makeDto([
-            new CharacterDto(malId: 5001, name: 'Updated Name', role: CharacterRoleEnum::Main),
-        ]);
-
-        (new CharacterProcessor())->sync($anime, $dto);
-
-        $this->assertDatabaseHas('characters', ['mal_id' => 5001, 'name' => 'Updated Name']);
-        $this->assertEquals(1, Character::query()->where('mal_id', 5001)->count());
-    }
-
     public function test_sync_restores_trashed_character_and_voice_actor_identities(): void
     {
         $anime = Anime::factory()->create();
@@ -175,6 +160,21 @@ class CharacterProcessorTest extends TestCase
         $this->assertSame('Restored Character', $restoredCharacter->name);
         $this->assertSame($person->id, $restoredPerson->id);
         $this->assertSame('Restored Voice Actor', $restoredPerson->name);
+    }
+
+    public function test_sync_updates_existing_character(): void
+    {
+        $anime = Anime::factory()->create();
+        Character::query()->create(['mal_id' => 5001, 'name' => 'Old Name']);
+
+        $dto = $this->makeDto([
+            new CharacterDto(malId: 5001, name: 'Updated Name', role: CharacterRoleEnum::Main),
+        ]);
+
+        (new CharacterProcessor())->sync($anime, $dto);
+
+        $this->assertDatabaseHas('characters', ['mal_id' => 5001, 'name' => 'Updated Name']);
+        $this->assertEquals(1, Character::query()->where('mal_id', 5001)->count());
     }
 
     private function makeDto(array $characters): AnimeFullDto

@@ -104,21 +104,6 @@ class StaffProcessorTest extends TestCase
         $this->assertEquals(1, $count);
     }
 
-    public function test_sync_updates_existing_person(): void
-    {
-        $anime = Anime::factory()->create();
-        Person::query()->create(['mal_id' => 5001, 'name' => 'Old Name']);
-
-        $dto = $this->makeDto([
-            new PersonDto(malId: 5001, name: 'Updated Name', positions: ['Producer']),
-        ]);
-
-        (new StaffProcessor())->sync($anime, $dto);
-
-        $this->assertDatabaseHas('people', ['mal_id' => 5001, 'name' => 'Updated Name']);
-        $this->assertEquals(1, Person::query()->where('mal_id', 5001)->count());
-    }
-
     public function test_sync_restores_trashed_person_identity(): void
     {
         $anime = Anime::factory()->create();
@@ -134,6 +119,21 @@ class StaffProcessorTest extends TestCase
         $restored = Person::query()->where('mal_id', 8001)->sole();
         $this->assertSame($person->id, $restored->id);
         $this->assertSame('Restored Name', $restored->name);
+    }
+
+    public function test_sync_updates_existing_person(): void
+    {
+        $anime = Anime::factory()->create();
+        Person::query()->create(['mal_id' => 5001, 'name' => 'Old Name']);
+
+        $dto = $this->makeDto([
+            new PersonDto(malId: 5001, name: 'Updated Name', positions: ['Producer']),
+        ]);
+
+        (new StaffProcessor())->sync($anime, $dto);
+
+        $this->assertDatabaseHas('people', ['mal_id' => 5001, 'name' => 'Updated Name']);
+        $this->assertEquals(1, Person::query()->where('mal_id', 5001)->count());
     }
 
     private function makeDto(array $staff): AnimeFullDto
