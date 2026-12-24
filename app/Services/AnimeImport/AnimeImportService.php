@@ -5,26 +5,25 @@ namespace App\Services\AnimeImport;
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
+use App\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\Processors\RelationProcessor;
-use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class AnimeImportService
 {
     /**
      * @param array<RelationProcessor> $processors
      * @param int $rateLimitDelay Delay in seconds between batch imports
-     * @param int $apiDelay Delay in seconds between API detail requests
      * @param array<RelationProcessor> $baseProcessors
      */
     public function __construct(
         private readonly AnimeDataProvider $apiClient,
         private readonly array             $processors,
         private readonly int               $rateLimitDelay = 2,
-        private readonly int               $apiDelay = 1,
         private readonly array             $baseProcessors = [],
     ) {}
 
@@ -37,7 +36,7 @@ class AnimeImportService
     {
         try {
             $existingAnime = Anime::query()->where('mal_id', $malId)->first();
-            if ($existingAnime && !$forceUpdate) {
+            if ($existingAnime && !$forceUpdate && !$this->isRelatedPlaceholder($existingAnime)) {
                 return $existingAnime;
             }
 
@@ -45,8 +44,6 @@ class AnimeImportService
             if (!$dto) {
                 return null;
             }
-
-            sleep($this->apiDelay);
 
             $fullDto = $this->buildFullDto($dto);
 
@@ -59,7 +56,7 @@ class AnimeImportService
             });
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException('Failed to import anime due to API error', $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException('Failed to import anime', $e);
         }
     }
@@ -87,7 +84,7 @@ class AnimeImportService
     {
         try {
             $existingAnime = Anime::query()->where('mal_id', $malId)->first();
-            if ($existingAnime && !$forceUpdate) {
+            if ($existingAnime && !$forceUpdate && !$this->isRelatedPlaceholder($existingAnime)) {
                 return $existingAnime;
             }
 
@@ -120,7 +117,7 @@ class AnimeImportService
             });
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException('Failed to import base anime due to API error', $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException('Failed to import base anime', $e);
         }
     }
@@ -134,8 +131,6 @@ class AnimeImportService
     {
         try {
             $characters = $this->apiClient->getAnimeCharacters($anime->mal_id);
-
-            sleep($this->apiDelay);
 
             $staff = $this->apiClient->getAnimeStaff($anime->mal_id);
 
@@ -154,7 +149,7 @@ class AnimeImportService
             Log::info("Imported characters and staff for anime: {$anime->title} (ID: {$anime->id})");
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException("Failed to import characters/staff for anime {$anime->mal_id} due to API error", $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException("Failed to import characters/staff for anime {$anime->mal_id}", $e);
         }
     }
@@ -180,7 +175,7 @@ class AnimeImportService
             Log::info("Imported episodes for anime: {$anime->title} (ID: {$anime->id})");
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException("Failed to import episodes for anime {$anime->mal_id} due to API error", $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException("Failed to import episodes for anime {$anime->mal_id}", $e);
         }
     }
@@ -206,7 +201,7 @@ class AnimeImportService
             Log::info("Imported promotion videos for anime: {$anime->title} (ID: {$anime->id})");
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException("Failed to import videos for anime {$anime->mal_id} due to API error", $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException("Failed to import videos for anime {$anime->mal_id}", $e);
         }
     }
@@ -239,7 +234,7 @@ class AnimeImportService
             return $this->importAnimeList($animeList, $forceUpdate);
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException('Failed to import seasonal anime due to API error', $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException('Failed to import seasonal anime', $e);
         }
     }
@@ -272,7 +267,7 @@ class AnimeImportService
             return $this->importAnimeList($animeList, $forceUpdate);
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException('Failed to import top anime due to API error', $e);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $this->handleException('Failed to import top anime', $e);
         }
     }
@@ -291,7 +286,7 @@ class AnimeImportService
                 if ($result) {
                     $results[] = $result;
                 }
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 Log::warning('Import failed for item: ' . json_encode($item), [
                     'exception' => $e->getMessage(),
                 ]);
@@ -307,38 +302,12 @@ class AnimeImportService
 
     private function buildFullDto(AnimeDto $dto): AnimeFullDto
     {
-        $episodes = $this->fetchDetailData(
-            fn () => $this->apiClient->getAnimeEpisodes($dto->malId),
-            "episodes for anime {$dto->malId}",
-        );
-
-        sleep($this->apiDelay);
-
-        $characters = $this->fetchDetailData(
-            fn () => $this->apiClient->getAnimeCharacters($dto->malId),
-            "characters for anime {$dto->malId}",
-        );
-
-        sleep($this->apiDelay);
-
-        $staff = $this->fetchDetailData(
-            fn () => $this->apiClient->getAnimeStaff($dto->malId),
-            "staff for anime {$dto->malId}",
-        );
-
-        sleep($this->apiDelay);
-
-        $promotionVideos = $this->fetchDetailData(
-            fn () => $this->apiClient->getAnimeVideos($dto->malId),
-            "videos for anime {$dto->malId}",
-        );
-
         return new AnimeFullDto(
             anime: $dto,
-            episodes: $episodes,
-            characters: $characters,
-            staff: $staff,
-            promotionVideos: $promotionVideos,
+            episodes: $this->apiClient->getAnimeEpisodes($dto->malId),
+            characters: $this->apiClient->getAnimeCharacters($dto->malId),
+            staff: $this->apiClient->getAnimeStaff($dto->malId),
+            promotionVideos: $this->apiClient->getAnimeVideos($dto->malId),
         );
     }
 
@@ -395,20 +364,6 @@ class AnimeImportService
         return $anime;
     }
 
-    /**
-     * @return array<mixed>
-     */
-    private function fetchDetailData(callable $fetcher, string $context): array
-    {
-        try {
-            return $fetcher();
-        } catch (Exception $e) {
-            Log::warning("Failed to fetch {$context}: {$e->getMessage()}");
-
-            return [];
-        }
-    }
-
     private function findProcessor(string $class): RelationProcessor
     {
         foreach ($this->processors as $processor) {
@@ -423,7 +378,7 @@ class AnimeImportService
     /**
      * @throws AnimeImportServiceException
      */
-    private function handleException(string $message, Exception $e): never
+    private function handleException(string $message, Throwable $e): never
     {
         Log::error($message, [
             'exception' => $e->getMessage(),
@@ -443,6 +398,18 @@ class AnimeImportService
             $animeList,
             fn (AnimeDto $dto) => $this->importAnimeByMalId($dto->malId, $forceUpdate),
         );
+    }
+
+    private function isRelatedPlaceholder(Anime $anime): bool
+    {
+        return $anime->type === AnimeTypeEnum::UNKNOWN
+            && $anime->synopsis === null
+            && $anime->source_image_url === null
+            && $anime->episode_count === null
+            && DB::table('related_anime')->where('related_anime_id', $anime->id)->exists()
+            && !$anime->titles()->exists()
+            && !$anime->episodes()->exists()
+            && !$anime->characters()->exists();
     }
 
     private function syncBaseProcessors(Anime $anime, AnimeFullDto $fullDto): void

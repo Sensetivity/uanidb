@@ -11,13 +11,16 @@ use App\Dto\MalEntryDto;
 use App\Dto\PersonDto;
 use App\Dto\PromotionVideoDto;
 use App\Dto\VoiceActorDto;
+use App\Enums\AnimeRelationEnum;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTitleLanguageEnum;
 use App\Enums\AnimeTitleTypeEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\CharacterRoleEnum;
 use App\Models\Anime;
+use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\AnimeImportService;
+use App\Services\AnimeImport\AnimeImportServiceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -28,6 +31,46 @@ class AnimeImportTest extends TestCase
 
     private AnimeImportService $importService;
     private AnimeDataProvider $mockProvider;
+
+    public function test_base_import_populates_a_related_placeholder_without_force(): void
+    {
+        $parent = Anime::factory()->create(['mal_id' => 6]);
+        $placeholder = Anime::factory()->create([
+            'mal_id' => 4106,
+            'type' => AnimeTypeEnum::UNKNOWN,
+            'synopsis' => null,
+            'source_image_url' => null,
+            'episode_count' => null,
+        ]);
+        $parent->relatedAnime()->attach($placeholder->id, ['relation_type' => AnimeRelationEnum::SIDE_STORY->value]);
+        $this->mockProvider->shouldReceive('getAnime')->once()->with(4106)
+            ->andReturn(new AnimeDto(4106, 'Trigun: Badlands Rumble', AnimeTypeEnum::MOVIE, synopsis: 'Synopsis', status: AnimeStatusEnum::FINISHED));
+
+        $anime = $this->importService->importBaseAnimeByMalId(4106);
+
+        $this->assertSame($placeholder->id, $anime->id);
+        $this->assertSame('Synopsis', $anime->synopsis);
+        $this->assertTrue($parent->relatedAnime()->sole()->is($anime));
+    }
+
+    public function test_failed_detail_request_preserves_existing_anime_on_force_update(): void
+    {
+        $anime = Anime::factory()->create(['mal_id' => 1, 'title' => 'Original']);
+        $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andReturn([new EpisodeDto(1, 1, 'Pilot')]);
+        $this->importService->importEpisodes($anime);
+        $this->mockProvider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto(1, 'Updated', AnimeTypeEnum::TV));
+        $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andThrow(new JikanAnimeApiClientException('Timeout'));
+
+        try {
+            $this->importService->importAnimeByMalId(1, true);
+            $this->fail('Expected import failure');
+        } catch (AnimeImportServiceException $error) {
+            $this->assertStringContainsString('Timeout', $error->getMessage());
+        }
+
+        $this->assertSame('Original', $anime->refresh()->title);
+        $this->assertSame('Pilot', $anime->episodes()->sole()->title);
+    }
 
     public function test_import_base_anime_does_not_fetch_details(): void
     {
