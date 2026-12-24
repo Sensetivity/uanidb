@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\CharacterRoleEnum;
+use App\Enums\SourceTypeEnum;
 use App\Filament\Resources\Animes\Pages\CreateAnime;
 use App\Filament\Resources\Animes\Pages\EditAnime;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
@@ -101,6 +102,14 @@ class AnimeResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_list_shows_stored_episode_count_when_episodes_are_not_imported(): void
+    {
+        $movie = Anime::factory()->create(['episode_count' => 1]);
+
+        Livewire::test(ListAnimes::class)
+            ->assertTableColumnStateSet('episode_count', 1, $movie);
+    }
+
     public function test_relation_tabs_show_counts_on_view_and_edit_pages(): void
     {
         $anime = Anime::factory()->create();
@@ -123,6 +132,14 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(ViewAnime::class, ['record' => $anime->id])
             ->assertOk();
+    }
+
+    public function test_view_page_shows_ukrainian_source_label(): void
+    {
+        $anime = Anime::factory()->create(['source_type' => SourceTypeEnum::ORIGINAL]);
+
+        Livewire::test(ViewAnime::class, ['record' => $anime->id])
+            ->assertSee('Оригінал');
     }
 
     protected function setUp(): void

@@ -73,9 +73,10 @@ class AnimesTable
                     ->label('Рік')
                     ->date('Y')
                     ->sortable(),
-                TextColumn::make('episodes_count')
-                    ->counts('episodes')
-                    ->label('Епізоди'),
+                TextColumn::make('episode_count')
+                    ->label('Епізоди')
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()

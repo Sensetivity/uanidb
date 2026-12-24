@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-enum SourceTypeEnum: int
+use Filament\Support\Contracts\HasLabel;
+
+enum SourceTypeEnum: int implements HasLabel
 {
     case BOOK = 11;
     case CARD_GAME = 10;
@@ -43,5 +45,28 @@ enum SourceTypeEnum: int
     public static function fromString(string $source): ?self
     {
         return self::MAP[strtolower($source)] ?? null;
+    }
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::ORIGINAL => 'Оригінал',
+            self::MANGA => 'Манґа',
+            self::FOUR_KOMA_MANGA => 'Йонкома-манґа',
+            self::WEB_MANGA => 'Веб-манґа',
+            self::DIGITAL_MANGA => 'Цифрова манґа',
+            self::NOVEL => 'Роман',
+            self::LIGHT_NOVEL => 'Ранобе',
+            self::WEB_NOVEL => 'Веброман',
+            self::VISUAL_NOVEL => 'Візуальний роман',
+            self::GAME => 'Відеогра',
+            self::CARD_GAME => 'Карткова гра',
+            self::BOOK => 'Книга',
+            self::PICTURE_BOOK => 'Книжка-картинка',
+            self::RADIO => 'Радіо',
+            self::MUSIC => 'Музика',
+            self::MIXED_MEDIA => 'Мікс-медіа',
+            self::OTHER => 'Інше',
+        };
     }
 }
