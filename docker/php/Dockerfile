@@ -1,4 +1,4 @@
-FROM php:8.4-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # Install system dependencies
 RUN apk add --no-cache \
@@ -29,12 +29,14 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         bcmath \
         gd \
         zip \
-        intl \
-        opcache \
-        xml
+        intl
 
 # Install Redis extension
-RUN pecl install redis && docker-php-ext-enable redis
+RUN curl -fsSL https://pecl.php.net/get/redis-6.4.0.tgz -o /tmp/redis.tgz \
+    && mkdir /tmp/redis \
+    && tar -xzf /tmp/redis.tgz -C /tmp/redis --strip-components=1 \
+    && docker-php-ext-install -j$(nproc) /tmp/redis \
+    && rm -rf /tmp/redis /tmp/redis.tgz
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
