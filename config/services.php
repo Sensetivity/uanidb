@@ -34,6 +34,8 @@ return [
     'anime_import' => [
         'rate_limit_delay' => (int) env('ANIME_IMPORT_RATE_LIMIT_DELAY', 2),
         'api_delay' => (int) env('ANIME_IMPORT_API_DELAY', 1),
+        'cache_store' => env('ANIME_IMPORT_CACHE_STORE', env('CACHE_STORE', env('CACHE_DRIVER', 'redis'))),
+        'cache_seconds' => (int) env('ANIME_IMPORT_CACHE_SECONDS', 900),
         'image_download_delay' => (int) env('ANIME_IMPORT_IMAGE_DELAY', 5),
         'sync' => [
             'batch_size' => (int) env('ANIME_SYNC_BATCH_SIZE', 10),

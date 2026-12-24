@@ -13,7 +13,7 @@
 
 ## About
 
-UAniDB aggregates anime data from [MyAnimeList](https://myanimelist.net) (via [Jikan API](https://jikan.moe)) and [AniDB](https://anidb.net), translates it to Ukrainian using the DeepL API, and provides a full-featured admin panel for managing the catalog.
+UAniDB aggregates anime data from [MyAnimeList](https://myanimelist.net) (via [Jikan PHP](https://github.com/jikan-me/jikan)) and [AniDB](https://anidb.net), translates it to Ukrainian using the DeepL API, and provides a full-featured admin panel for managing the catalog.
 
 ### Key Features
 
@@ -27,7 +27,7 @@ UAniDB aggregates anime data from [MyAnimeList](https://myanimelist.net) (via [J
 ### Data Pipeline
 
 ```
-MyAnimeList ──(Jikan API)──► Import Service ──► Database
+MyAnimeList ──(Jikan PHP)──► Import Service ──► Database
                                    │
 AniDB ──(Title Dump XML)───► Title Import   ──► Ukrainian Titles
                                    │
@@ -50,7 +50,7 @@ DeepL API ◄─────────────── Translation Service
 | API Auth | Laravel Sanctum |
 | Images | Spatie MediaLibrary |
 | Translations | DeepL PHP SDK |
-| Anime Data | Jikan PHP (MAL API) |
+| Anime Data | jikan-me/jikan v5 (MyAnimeList HTML) |
 | Code Style | Laravel Pint (PSR-12) |
 | Testing | PHPUnit 11 |
 
@@ -199,7 +199,7 @@ app/
     ├── AnimeImport/        # Strategy-pattern import orchestrator + processors
     ├── Translation/        # DeepL translation service
     ├── TitleImport/        # AniDB Ukrainian title import
-    └── AnimeApi/           # Jikan API client wrapper
+    └── AnimeApi/           # MyAnimeList parser and cache
 database/
 ├── factories/              # Model factories
 ├── migrations/             # Database migrations
@@ -237,7 +237,7 @@ Users ──────┬── Watchlists
 
 ## Roadmap
 
-- [x] Data import pipeline (MAL via Jikan API)
+- [x] Data import pipeline (MAL via Jikan PHP)
 - [x] AniDB Ukrainian title import
 - [x] DeepL translation integration
 - [x] Filament admin panel with full CRUD

@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Unit;
+
+use App\Services\AnimeApi\JikanAnimeApiClientException;
+use App\Services\AnimeApi\JikanAnimeDataProvider;
+use Jikan\Exception\BadResponseException;
+use Jikan\Model\Anime\AnimeVideos;
+use Jikan\Model\Anime\EpisodeListItem;
+use Jikan\Model\Anime\Episodes;
+use Jikan\Model\Anime\PromoListItem;
+use Jikan\Model\Common\YoutubeMeta;
+use Jikan\MyAnimeList\MalClient;
+use Jikan\Request\Anime\AnimeEpisodesRequest;
+use PHPUnit\Framework\TestCase;
+
+class JikanAnimeDataProviderTest extends TestCase
+{
+    public function test_anime_not_found_returns_null(): void
+    {
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnime')->willThrowException(new BadResponseException('Missing', 404));
+
+        $this->assertNull((new JikanAnimeDataProvider($client))->getAnime(1));
+    }
+
+    public function test_episode_pagination_preserves_mal_episode_numbers(): void
+    {
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnimeEpisodes')->willReturnCallback(function (AnimeEpisodesRequest $request): Episodes {
+            $this->assertContains($request->getPage(), [0, 100]);
+            $episode = $this->createStub(EpisodeListItem::class);
+            $episode->method('getMalId')->willReturn($request->getPage() + 1);
+            $response = $this->createStub(Episodes::class);
+            $response->method('getResults')->willReturn([$episode]);
+            $response->method('hasNextPage')->willReturn($request->getPage() === 0);
+
+            return $response;
+        });
+
+        $episodes = (new JikanAnimeDataProvider($client))->getAnimeEpisodes(1);
+        $this->assertSame([1, 101], array_column($episodes, 'number'));
+    }
+
+    public function test_get_anime_videos_maps_promo_trailers_and_skips_missing_urls(): void
+    {
+        $trailer = $this->createStub(YoutubeMeta::class);
+        $trailer->method('getUrl')->willReturn('https://youtube.com/watch?v=abc');
+        $promo = $this->createStub(PromoListItem::class);
+        $promo->method('getTitle')->willReturn('PV 1');
+        $promo->method('getTrailer')->willReturn($trailer);
+        $incomplete = $this->createStub(PromoListItem::class);
+        $incomplete->method('getTrailer')->willReturn($this->createStub(YoutubeMeta::class));
+        $response = $this->createStub(AnimeVideos::class);
+        $response->method('getPromos')->willReturn([$incomplete, $promo]);
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnimeVideos')->willReturn($response);
+
+        $videos = (new JikanAnimeDataProvider($client))->getAnimeVideos(3268);
+
+        $this->assertCount(1, $videos);
+        $this->assertSame('PV 1', $videos[0]->title);
+        $this->assertSame('https://youtube.com/watch?v=abc', $videos[0]->videoUrl);
+    }
+
+    public function test_get_anime_videos_wraps_parser_errors(): void
+    {
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnimeVideos')->willThrowException(new \TypeError('Malformed payload'));
+
+        $this->expectException(JikanAnimeApiClientException::class);
+        $this->expectExceptionMessage('Malformed payload');
+        (new JikanAnimeDataProvider($client))->getAnimeVideos(1);
+    }
+
+    public function test_missing_promos_return_an_empty_list(): void
+    {
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnimeVideos')->willReturn($this->createStub(AnimeVideos::class));
+
+        $this->assertSame([], (new JikanAnimeDataProvider($client))->getAnimeVideos(1));
+    }
+}

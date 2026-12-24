@@ -10,405 +10,267 @@ use App\Dto\PersonDto;
 use App\Dto\PromotionVideoDto;
 use App\Dto\VoiceActorDto;
 use App\Enums\CharacterRoleEnum;
-use Exception;
-use Jikan\JikanPHP\Client;
-use Jikan\JikanPHP\Model\Anime as JikanAnime;
-use Jikan\JikanPHP\Model\AnimeFull;
+use Jikan\Exception\ParserException;
+use Jikan\Model\Anime\Anime;
+use Jikan\Model\Anime\AnimeCharactersAndStaff;
+use Jikan\Model\Anime\AnimeVideos;
+use Jikan\Model\Anime\Episodes;
+use Jikan\Model\Common\MalUrl;
+use Jikan\Model\Common\Title;
+use Jikan\Model\Common\Url;
+use Jikan\Model\Search\AnimeSearch;
+use Jikan\Model\Search\AnimeSearchListItem;
+use Jikan\Model\Seasonal\Seasonal;
+use Jikan\Model\Seasonal\SeasonalAnime;
+use Jikan\Model\Top\TopAnime;
+use Jikan\Model\Top\TopAnimeListItem;
+use Jikan\MyAnimeList\MalClient;
+use Jikan\Request\Anime\AnimeCharactersAndStaffRequest;
+use Jikan\Request\Anime\AnimeEpisodesRequest;
+use Jikan\Request\Anime\AnimeRequest;
+use Jikan\Request\Anime\AnimeVideosRequest;
+use Jikan\Request\RequestInterface;
+use Jikan\Request\Search\AnimeSearchRequest;
+use Jikan\Request\Seasonal\SeasonalRequest;
+use Jikan\Request\Top\TopAnimeRequest;
 
-class JikanAnimeDataProvider implements AnimeDataProvider
+final readonly class JikanAnimeDataProvider implements AnimeDataProvider
 {
-    public function __construct(
-        private readonly Client $client,
-        private readonly int    $apiDelay = 1,
-    ) {}
+    private const PAGE_SIZE = 25;
 
-    /**
-     * @throws JikanAnimeApiClientException
-     */
+    public function __construct(private MalClient $client) {}
+
     public function getAnime(int $id): ?AnimeDto
     {
+        $request = new AnimeRequest($id);
         try {
-            /** @var \Jikan\JikanPHP\Model\AnimeIdFullGetResponse200 $response */
-            $response = $this->client->getAnimeFullById($id);
-            if (!$response) { // @phpstan-ignore booleanNot.alwaysFalse
+            $anime = $this->fetch($request, fn (): Anime => $this->client->getAnime($request));
+        } catch (JikanAnimeApiClientException $error) {
+            if ($error->getCode() === 404) {
                 return null;
             }
 
-            return AnimeDto::fromArray($this->extractAnimeData($response->getData()));
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch anime with ID: {$id}", 0, $e);
+            throw $error;
         }
+
+        preg_match('/^(Winter|Spring|Summer|Fall) (\d{4})$/i', $anime->getPremiered() ?? '', $premiered);
+        $relations = [];
+        foreach ($anime->getRelated() as $name => $entries) {
+            $relations[] = [
+                'relation' => match ($name) {
+                    'Parent Story' => 'parent',
+                    'Character Story' => 'character',
+                    'Alternative Version', 'Alternative Setting' => 'alternative',
+                    default => $name,
+                },
+                'entry' => array_map(static fn (MalUrl $item): array => [
+                    'mal_id' => (int) $item->getMalId(),
+                    'type' => $item->getType(),
+                    'name' => $item->getName(),
+                ], $entries),
+            ];
+        }
+
+        return AnimeDto::fromArray([
+            ...$this->summary($anime),
+            'synopsis' => $anime->getSynopsis(),
+            'status' => $anime->getStatus(),
+            'aired' => ['from' => $anime->getAired()->getFrom(), 'to' => $anime->getAired()->getUntil()],
+            'duration' => $anime->getDuration(),
+            'rating' => $anime->getRating(),
+            'rank' => $anime->getRank(),
+            'popularity' => $anime->getPopularity(),
+            'titles' => array_map(static fn (Title $title): array => [
+                'type' => $title->getType(), 'title' => $title->getTitle(),
+            ], $anime->getTitles()),
+            'genres' => $this->entries($anime->getGenres()),
+            'themes' => $this->entries($anime->getThemes()),
+            'studios' => $this->entries($anime->getStudios()),
+            'producers' => $this->entries($anime->getProducers()),
+            'licensors' => $this->entries($anime->getLicensors()),
+            'source' => $anime->getSource(),
+            'season' => isset($premiered[1]) ? strtolower($premiered[1]) : null,
+            'year' => $premiered[2] ?? null,
+            'relations' => $relations,
+            'external' => array_map(static fn (Url $link): array => [
+                'name' => $link->getName(), 'url' => $link->getUrl(),
+            ], $anime->getExternalLinks()),
+        ]);
     }
 
-    /**
-     * @return array<CharacterDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function getAnimeCharacters(int $id): array
     {
-        try {
-            /** @var \Jikan\JikanPHP\Model\AnimeCharacters $response */
-            $response = $this->client->getAnimeCharacters($id);
-            if (!$response || !$response->getData()) { // @phpstan-ignore booleanNot.alwaysFalse
-                return [];
+        $characters = [];
+        foreach ($this->castAndStaff($id)->getCharacters() as $item) {
+            $character = $item->getCharacter();
+            $actors = [];
+            foreach ($item->getVoiceActors() as $actor) {
+                $person = $actor->getPerson();
+                $actors[] = new VoiceActorDto($person->getMalId(), $person->getName(), $person->getImages()->getJpg()->getImageUrl(), $actor->getLanguage());
             }
 
-            $characters = [];
-            foreach ($response->getData() as $item) {
-                $charData = $item->getCharacter();
-                $charImages = $charData->getImages();
-
-                $voiceActors = [];
-                foreach ($item->getVoiceActors() as $va) {
-                    $person = $va->getPerson();
-                    $personImages = $person->getImages();
-
-                    $voiceActors[] = new VoiceActorDto(
-                        malId: $person->getMalId(),
-                        name: $person->getName(),
-                        imageUrl: $personImages->getJpg()->getImageUrl(),
-                        language: $va->getLanguage(),
-                    );
-                }
-
-                $characters[] = new CharacterDto(
-                    malId: $charData->getMalId(),
-                    name: $charData->getName(),
-                    imageUrl: $charImages->getJpg()->getImageUrl(),
-                    role: CharacterRoleEnum::fromString($item->getRole()),
-                    voiceActors: $voiceActors,
-                );
-            }
-
-            return $characters;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch characters for anime ID: {$id}", 0, $e);
+            $characters[] = new CharacterDto(
+                $character->getMalId(),
+                $character->getName(),
+                $character->getImages()->getJpg()->getImageUrl(),
+                CharacterRoleEnum::fromString($item->getRole()),
+                $actors,
+            );
         }
+
+        return $characters;
     }
 
-    /**
-     * @return array<EpisodeDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function getAnimeEpisodes(int $id): array
     {
-        try {
-            $episodes = [];
-            $page = 1;
+        $episodes = [];
+        $page = 1;
+        do {
+            $request = new AnimeEpisodesRequest($id, $page++);
+            $response = $this->fetch($request, fn (): Episodes => $this->client->getAnimeEpisodes($request));
+            foreach ($response->getResults() as $episode) {
+                $episodes[] = EpisodeDto::fromJikanArray([
+                    'mal_id' => $episode->getMalId(),
+                    'title' => $episode->getTitle(),
+                    'title_japanese' => $episode->getTitleJapanese(),
+                    'title_romanji' => $episode->getTitleRomanji(),
+                    'aired' => $episode->getAired(),
+                    'filler' => $episode->isFiller(),
+                    'recap' => $episode->isRecap(),
+                ], $episode->getMalId());
+            }
+        } while ($response->hasNextPage() && $response->getResults() !== []);
 
-            do {
-                /** @var \Jikan\JikanPHP\Model\AnimeEpisodes $response */
-                $response = $this->client->getAnimeEpisodes($id, ['page' => $page]);
-                if (!$response || !$response->getData()) { // @phpstan-ignore booleanNot.alwaysFalse
-                    break;
-                }
-
-                foreach ($response->getData() as $index => $episodeItem) {
-                    $number = ($page - 1) * 100 + $index + 1;
-                    $episodes[] = EpisodeDto::fromJikanArray([
-                        'mal_id' => $episodeItem->getMalId(),
-                        'title' => $episodeItem->getTitle(),
-                        'title_japanese' => $episodeItem->getTitleJapanese(),
-                        'title_romanji' => $episodeItem->getTitleRomanji(),
-                        'aired' => $episodeItem->getAired(),
-                        'duration' => $episodeItem->getDuration(),
-                        'filler' => $episodeItem->getFiller(),
-                        'recap' => $episodeItem->getRecap(),
-                    ], $number);
-                }
-
-                $hasNextPage = $response->getPagination()->getHasNextPage();
-                $page++;
-
-                if ($hasNextPage) {
-                    sleep($this->apiDelay);
-                }
-            } while ($hasNextPage);
-
-            return $episodes;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch episodes for anime ID: {$id}", 0, $e);
-        }
+        return $episodes;
     }
 
-    /**
-     * @return array<PersonDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function getAnimeStaff(int $id): array
     {
-        try {
-            /** @var \Jikan\JikanPHP\Model\AnimeStaff $response */
-            $response = $this->client->getAnimeStaff($id);
-            if (!$response || !$response->getData()) { // @phpstan-ignore booleanNot.alwaysFalse
-                return [];
-            }
-
-            $staff = [];
-            foreach ($response->getData() as $item) {
-                $person = $item->getPerson();
-                $personImages = $person->getImages();
-
-                $staff[] = new PersonDto(
-                    malId: $person->getMalId(),
-                    name: $person->getName(),
-                    imageUrl: $personImages->getJpg()->getImageUrl(),
-                    positions: $item->getPositions(),
-                );
-            }
-
-            return $staff;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch staff for anime ID: {$id}", 0, $e);
+        $staff = [];
+        foreach ($this->castAndStaff($id)->getStaff() as $item) {
+            $person = $item->getPerson();
+            $staff[] = new PersonDto($person->getMalId(), $person->getName(), $person->getImages()->getJpg()->getImageUrl(), $item->getPositions());
         }
+
+        return $staff;
     }
 
-    /**
-     * @return array<PromotionVideoDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function getAnimeVideos(int $id): array
     {
-        try {
-            /** @var \Jikan\JikanPHP\Model\AnimeVideos $response */
-            $response = $this->client->getAnimeVideos($id);
-            if (!$response->getData()) { // @phpstan-ignore booleanNot.alwaysFalse
-                return [];
+        $request = new AnimeVideosRequest($id);
+        $response = $this->fetch($request, fn (): AnimeVideos => $this->client->getAnimeVideos($request));
+        $videos = [];
+        foreach ($response->getPromos() as $promo) {
+            $url = $promo->getTrailer()->getUrl();
+            if ($url && trim($promo->getTitle()) !== '') {
+                $videos[] = new PromotionVideoDto($promo->getTitle(), $url);
             }
-
-            $videos = [];
-            foreach ($response->getData()->getPromo() as $promo) {
-                $trailer = $promo->getTrailer();
-
-                if (!$trailer) {
-                    continue;
-                }
-
-                $url = $trailer['url'] ?? null;
-
-                if (!$url) {
-                    continue;
-                }
-
-                $videos[] = new PromotionVideoDto(
-                    title: $promo->getTitle(),
-                    videoUrl: $url,
-                );
-            }
-
-            return $videos;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch videos for anime ID: {$id}", 0, $e);
         }
+
+        return $videos;
     }
 
-    /**
-     * @return array<AnimeDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function getSeasonalAnime(int $year, string $season, int $page = 1): array
     {
-        try {
-            /** @var \Jikan\JikanPHP\Model\AnimeSearch $response */
-            $response = $this->client->getSeason($year, $season, ['page' => $page]);
-            if (!$response) { // @phpstan-ignore booleanNot.alwaysFalse
-                return [];
-            }
+        $request = new SeasonalRequest($year, $season);
+        $response = $this->fetch($request, fn (): Seasonal => $this->client->getSeasonal($request));
+        $items = array_slice($response->getAnime(), ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
 
-            $results = [];
-            foreach ($response->getData() as $animeItem) {
-                $data = $this->extractAnimeData($animeItem);
-                $results[] = AnimeDto::fromArray($data);
-            }
-
-            return $results;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch seasonal anime: {$season} {$year}", 0, $e);
-        }
+        return array_map(fn (SeasonalAnime $item): AnimeDto => AnimeDto::fromArray([
+            ...$this->summary($item),
+            'season' => $season,
+            'year' => $year,
+            'aired' => ['from' => $item->getAiringStart()],
+            'synopsis' => $item->getSynopsis(),
+            'source' => $item->getSource(),
+            'genres' => $this->entries($item->getGenres()),
+            'themes' => $this->entries($item->getThemes()),
+            'producers' => $this->entries($item->getProducers()),
+        ]), $items);
     }
 
-    /**
-     * @return array<AnimeDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function getTopAnime(string $type = 'all', int $page = 1): array
     {
-        try {
-            /** @var \Jikan\JikanPHP\Model\AnimeSearch $response */
-            $response = $this->client->getTopAnime([
-                'type' => $type,
-                'page' => $page,
-            ]);
-            $results = [];
+        $request = new TopAnimeRequest(intdiv($page + 1, 2), $type === 'all' ? null : $type);
+        $response = $this->fetch($request, fn (): TopAnime => $this->client->getTopAnime($request));
 
-            if (!$response || !$response->getData()) { // @phpstan-ignore booleanNot.alwaysFalse
-                return $results;
-            }
-
-            foreach ($response->getData() as $animeItem) {
-                $data = $this->extractAnimeData($animeItem);
-                $results[] = AnimeDto::fromArray($data);
-            }
-
-            return $results;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to fetch top anime of type: {$type}", 0, $e);
-        }
+        return array_map(fn (TopAnimeListItem $item): AnimeDto => AnimeDto::fromArray([
+            ...$this->summary($item), 'rank' => $item->getRank(),
+        ]), $this->halfPage($response->getResults(), $page));
     }
 
-    /**
-     * @return array<AnimeDto>
-     *
-     * @throws JikanAnimeApiClientException
-     */
     public function searchAnime(string $query, int $page = 1): array
     {
-        try {
-            /** @var \Jikan\JikanPHP\Model\AnimeSearch $response */
-            $response = $this->client->getAnimeSearch([
-                'q' => $query,
-                'page' => $page,
-            ]);
-            $results = [];
+        $request = new AnimeSearchRequest($query, intdiv($page + 1, 2));
+        $response = $this->fetch($request, fn (): AnimeSearch => $this->client->getAnimeSearch($request));
 
-            if (!$response || !$response->getData()) { // @phpstan-ignore booleanNot.alwaysFalse
-                return $results;
-            }
-
-            foreach ($response->getData() as $animeItem) {
-                $data = $this->extractAnimeData($animeItem);
-                $results[] = AnimeDto::fromArray($data);
-            }
-
-            return $results;
-        } catch (Exception $e) {
-            throw new JikanAnimeApiClientException("Failed to search anime with query: {$query}", 0, $e);
-        }
+        return array_map(fn (AnimeSearchListItem $item): AnimeDto => AnimeDto::fromArray([
+            ...$this->summary($item),
+            'synopsis' => $item->getSynopsis(),
+            'aired' => ['from' => $item->getStartDate(), 'to' => $item->getEndDate()],
+            'rating' => $item->getRated(),
+        ]), $this->halfPage($response->getResults(), $page));
     }
 
-    /**
-     * @param  array<int, mixed>  $links
-     * @return array<int, array{name: string, url: string}>
-     */
-    private function convertExternalLinksToArray(array $links): array
+    private function castAndStaff(int $id): AnimeCharactersAndStaff
     {
-        $result = [];
-        foreach ($links as $link) {
-            $result[] = [
-                'name' => $link->getName(),
-                'url'  => $link->getUrl(),
-            ];
-        }
+        $request = new AnimeCharactersAndStaffRequest($id);
 
-        return $result;
+        return $this->fetch($request, fn (): AnimeCharactersAndStaff => $this->client->getAnimeCharactersAndStaff($request));
     }
 
     /**
-     * @param  array<int, mixed>  $malUrls
+     * @param array<MalUrl> $items
      * @return array<int, array{mal_id: int, name: string}>
      */
-    private function convertMalUrlsToArray(array $malUrls): array
+    private function entries(array $items): array
     {
-        $result = [];
-        foreach ($malUrls as $malUrl) {
-            $result[] = [
-                'mal_id' => $malUrl->getMalId(),
-                'name' => $malUrl->getName(),
-            ];
-        }
-
-        return $result;
+        return array_map(static fn (MalUrl $item): array => [
+            'mal_id' => (int) $item->getMalId(), 'name' => $item->getName(),
+        ], $items);
     }
 
     /**
-     * @param  array<int, mixed>  $relations
-     * @return array<int, array{relation: string, entry: array<int, array{mal_id: int, type: string, name: string}>}>
+     * @template T of object
+     * @param \Closure(): T $fetch
+     * @return T
      */
-    private function convertRelationsToArray(array $relations): array
+    private function fetch(RequestInterface $request, \Closure $fetch): object
     {
-        $result = [];
-        foreach ($relations as $relationGroup) {
-            $entries = [];
-            foreach ($relationGroup->getEntry() as $entry) {
-                $entries[] = [
-                    'mal_id' => $entry->getMalId(),
-                    'type'   => $entry->getType(),
-                    'name'   => $entry->getName(),
-                ];
+        try {
+            return $fetch();
+        } catch (\Throwable $error) {
+            if ($error instanceof ParserException) {
+                JikanGateway::forget($request->getPath());
             }
 
-            $result[] = [
-                'relation' => $relationGroup->getRelation(),
-                'entry'    => $entries,
-            ];
+            throw new JikanAnimeApiClientException('MAL request failed: ' . $error->getMessage(), (int) $error->getCode(), $error);
         }
-
-        return $result;
     }
 
     /**
-     * @param  array<int, mixed>  $titles
-     * @return array<int, array{type: string, title: string}>
+     * MAL returns 50 results per ranking or search page.
+     * @template T
+     * @param array<T> $items
+     * @return list<T>
      */
-    private function convertTitlesToArray(array $titles): array
+    private function halfPage(array $items, int $page): array
     {
-        $result = [];
-        foreach ($titles as $title) {
-            $result[] = [
-                'type' => $title->getType() ?? 'Default',
-                'title' => $title->getTitle() ?? '',
-            ];
-        }
-
-        return $result;
+        return array_slice($items, (($page - 1) % 2) * self::PAGE_SIZE, self::PAGE_SIZE);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function extractAnimeData(AnimeFull|JikanAnime $animeData): array
+    /** @return array<string, mixed> */
+    private function summary(Anime|SeasonalAnime|TopAnimeListItem|AnimeSearchListItem $anime): array
     {
-        $aired = $animeData->getAired();
-        $images = $animeData->getImages();
+        $image = $anime->getImages()->getJpg();
 
         return [
-            'mal_id' => $animeData->getMalId(),
-            'title' => $animeData->getTitle(),
-            'synopsis' => $animeData->getSynopsis(),
-            'type' => $animeData->getType(),
-            'episodes' => $animeData->getEpisodes(),
-            'status' => $animeData->getStatus(),
-            'aired' => [
-                'from' => $aired->getFrom(),
-                'to' => $aired->getTo(),
-            ],
-            'duration' => $animeData->getDuration(),
-            'rating' => $animeData->getRating(),
-            'score' => $animeData->getScore(),
-            'rank' => $animeData->getRank(),
-            'popularity' => $animeData->getPopularity(),
-            'images' => [
-                'jpg' => [
-                    'large_image_url' => $images->getJpg()->getLargeImageUrl(),
-                ],
-            ],
-            'titles' => $this->convertTitlesToArray($animeData->getTitles()),
-            'genres' => $this->convertMalUrlsToArray($animeData->getGenres()),
-            'themes' => $this->convertMalUrlsToArray($animeData->getThemes()),
-            'studios' => $this->convertMalUrlsToArray($animeData->getStudios()),
-            'producers' => $this->convertMalUrlsToArray($animeData->getProducers()),
-            'licensors' => $this->convertMalUrlsToArray($animeData->getLicensors()),
-            'source' => $animeData->getSource(),
-            'season' => $animeData->getSeason(),
-            'year' => $animeData->getYear(),
-            'relations' => method_exists($animeData, 'getRelations') ? $this->convertRelationsToArray($animeData->getRelations()) : [],
-            'external' => method_exists($animeData, 'getExternal') ? $this->convertExternalLinksToArray($animeData->getExternal()) : [],
+            'mal_id' => $anime->getMalId(),
+            'title' => $anime->getTitle(),
+            'type' => $anime->getType(),
+            'episodes' => $anime->getEpisodes(),
+            'score' => $anime->getScore(),
+            'images' => ['jpg' => ['large_image_url' => $image->getLargeImageUrl() ?? $image->getImageUrl()]],
         ];
     }
 }
