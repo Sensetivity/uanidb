@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Context;
 
 /**
  * @property int $id
@@ -92,6 +94,11 @@ class ImportLog extends Model
         ]);
     }
 
+    public function source(): ?ImportSourceEnum
+    {
+        return ImportSourceEnum::tryFrom($this->metadata['source'] ?? '');
+    }
+
     /**
      * Get the user who initiated this import.
      *
@@ -100,5 +107,15 @@ class ImportLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(static function (self $log): void {
+            $origin = Context::getHidden('import_origin');
+            if ($origin) {
+                $log->metadata = ($log->metadata ?? []) + $origin;
+            }
+        });
     }
 }

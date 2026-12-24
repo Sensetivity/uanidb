@@ -6,7 +6,10 @@ use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
+use App\Models\ImportLog;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\Processors\RelationProcessor;
 use Illuminate\Support\Facades\DB;
@@ -34,31 +37,31 @@ class AnimeImportService
      */
     public function importAnimeByMalId(int $malId, bool $forceUpdate = false): ?Anime
     {
+        $log = ImportLog::query()->create([
+            'job_type' => ImportJobTypeEnum::ImportAnime,
+            'mal_id' => $malId,
+            'status' => ImportStatusEnum::Running,
+            'started_at' => now(),
+        ]);
+
         try {
-            $existingAnime = Anime::query()->where('mal_id', $malId)->first();
-            if ($existingAnime && !$forceUpdate && !$this->isRelatedPlaceholder($existingAnime)) {
-                return $existingAnime;
-            }
+            $anime = $this->performFullImport($malId, $forceUpdate);
+        } catch (Throwable $error) {
+            $log->markAsFailed($error->getMessage());
 
-            $dto = $this->apiClient->getAnime($malId);
-            if (!$dto) {
-                return null;
-            }
-
-            $fullDto = $this->buildFullDto($dto);
-
-            return DB::transaction(function () use ($fullDto, $existingAnime) {
-                if ($existingAnime) {
-                    return $this->updateAnime($existingAnime, $fullDto);
-                }
-
-                return $this->createAnime($fullDto);
-            });
-        } catch (JikanAnimeApiClientException $e) {
-            $this->handleException('Failed to import anime due to API error', $e);
-        } catch (Throwable $e) {
-            $this->handleException('Failed to import anime', $e);
+            throw $error;
         }
+
+        if (!$anime) {
+            $log->markAsFailed("MAL ID {$malId} not found");
+
+            return null;
+        }
+
+        $log->anime_id = $anime->id;
+        $log->markAsCompleted();
+
+        return $anime;
     }
 
     /**
@@ -410,6 +413,35 @@ class AnimeImportService
             && !$anime->titles()->exists()
             && !$anime->episodes()->exists()
             && !$anime->characters()->exists();
+    }
+
+    private function performFullImport(int $malId, bool $forceUpdate): ?Anime
+    {
+        try {
+            $existingAnime = Anime::query()->where('mal_id', $malId)->first();
+            if ($existingAnime && !$forceUpdate && !$this->isRelatedPlaceholder($existingAnime)) {
+                return $existingAnime;
+            }
+
+            $dto = $this->apiClient->getAnime($malId);
+            if (!$dto) {
+                return null;
+            }
+
+            $fullDto = $this->buildFullDto($dto);
+
+            return DB::transaction(function () use ($fullDto, $existingAnime) {
+                if ($existingAnime) {
+                    return $this->updateAnime($existingAnime, $fullDto);
+                }
+
+                return $this->createAnime($fullDto);
+            });
+        } catch (JikanAnimeApiClientException $e) {
+            $this->handleException('Failed to import anime due to API error', $e);
+        } catch (Throwable $e) {
+            $this->handleException('Failed to import anime', $e);
+        }
     }
 
     private function syncBaseProcessors(Anime $anime, AnimeFullDto $fullDto): void

@@ -17,7 +17,10 @@ use App\Enums\AnimeTitleLanguageEnum;
 use App\Enums\AnimeTitleTypeEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\CharacterRoleEnum;
+use App\Enums\ImportSourceEnum;
+use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
+use App\Models\ImportLog;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\AnimeImportServiceException;
@@ -53,6 +56,28 @@ class AnimeImportTest extends TestCase
         $this->assertTrue($parent->relatedAnime()->sole()->is($anime));
     }
 
+    public function test_console_import_tracks_start_and_completion_in_one_log(): void
+    {
+        $this->app->make(\Illuminate\Contracts\Console\Kernel::class)->rerouteSymfonyCommandEvents();
+        $this->mockProvider->shouldReceive('getAnime')->once()->with(42)->andReturnUsing(function (): AnimeDto {
+            $this->assertSame(ImportStatusEnum::Running, ImportLog::query()->sole()->status);
+
+            return new AnimeDto(42, 'Test', AnimeTypeEnum::TV, status: AnimeStatusEnum::FINISHED);
+        });
+        foreach (['getAnimeEpisodes', 'getAnimeCharacters', 'getAnimeStaff', 'getAnimeVideos'] as $method) {
+            $this->mockProvider->shouldReceive($method)->once()->andReturn([]);
+        }
+
+        $this->artisan('import:anime', ['malId' => 42])->assertSuccessful();
+
+        $log = ImportLog::query()->sole();
+        $this->assertSame(ImportStatusEnum::Completed, $log->status);
+        $this->assertSame(ImportSourceEnum::Console, $log->source());
+        $this->assertSame('import:anime', $log->metadata['command']);
+        $this->assertSame(42, $log->anime->mal_id);
+        $this->assertNotNull($log->completed_at);
+    }
+
     public function test_failed_detail_request_preserves_existing_anime_on_force_update(): void
     {
         $anime = Anime::factory()->create(['mal_id' => 1, 'title' => 'Original']);
@@ -69,6 +94,7 @@ class AnimeImportTest extends TestCase
         }
 
         $this->assertSame('Original', $anime->refresh()->title);
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
         $this->assertSame('Pilot', $anime->episodes()->sole()->title);
     }
 

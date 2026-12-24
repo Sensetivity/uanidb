@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ImportLogs\Schemas;
 
+use App\Enums\ImportSourceEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\ImportLog;
 use Filament\Infolists\Components\TextEntry;
@@ -23,6 +24,14 @@ class ImportLogInfolist
                         TextEntry::make('job_type')
                             ->label('Тип завдання')
                             ->badge(),
+                        TextEntry::make('source')
+                            ->label('Джерело')
+                            ->state(fn (ImportLog $record): ?ImportSourceEnum => $record->source())
+                            ->placeholder('Невідомо')
+                            ->badge(),
+                        TextEntry::make('metadata.command')
+                            ->label('Команда')
+                            ->visible(fn (ImportLog $record): bool => isset($record->metadata['command'])),
                         TextEntry::make('status')
                             ->label('Статус')
                             ->badge(),
