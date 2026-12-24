@@ -22,6 +22,7 @@ enum AnimeTypeEnum: int implements HasColor, HasIcon, HasLabel
         'ova' => AnimeTypeEnum::OVA,
         'movie' => AnimeTypeEnum::MOVIE,
         'special' => AnimeTypeEnum::SPECIAL,
+        'tv special' => AnimeTypeEnum::SPECIAL,
         'ona' => AnimeTypeEnum::ONA,
         'music' => AnimeTypeEnum::MUSIC,
     ];

@@ -66,6 +66,19 @@ class TitleProcessorTest extends TestCase
         $this->assertEquals(0, $anime->titles()->count());
     }
 
+    public function test_sync_keeps_the_first_title_when_languages_differ_only_by_case(): void
+    {
+        $anime = Anime::factory()->create();
+        $dto = $this->makeDto([
+            new AnimeTitleDto(AnimeTitleLanguageEnum::Japanese, 'ONE PIECE'),
+            new AnimeTitleDto(AnimeTitleLanguageEnum::English, 'One Piece'),
+        ]);
+
+        (new TitleProcessor())->sync($anime, $dto);
+
+        $this->assertSame('ONE PIECE', $anime->titles()->sole()->title);
+    }
+
     public function test_sync_saves_non_romaji_titles(): void
     {
         $anime = Anime::factory()->create();

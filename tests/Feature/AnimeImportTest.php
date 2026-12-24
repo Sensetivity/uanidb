@@ -344,6 +344,13 @@ class AnimeImportTest extends TestCase
         $this->assertEquals('New Title', $anime->fresh()->title);
     }
 
+    public function test_mal_tv_special_maps_to_special(): void
+    {
+        $anime = AnimeDto::fromArray(['mal_id' => 42, 'title' => 'Recap', 'type' => 'TV Special']);
+
+        $this->assertSame(AnimeTypeEnum::SPECIAL, $anime->type);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

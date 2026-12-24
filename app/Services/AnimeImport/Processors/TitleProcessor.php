@@ -23,7 +23,8 @@ class TitleProcessor implements RelationProcessor
         $titles = [];
 
         foreach ($dto->anime->titles as $titleData) {
-            $titles[] = [
+            $key = mb_strtolower(trim($titleData->title));
+            $titles[$key] ??= [
                 'anime_id'   => $anime->id,
                 'title'      => $titleData->title,
                 'language'   => $titleData->language->toIsoCode(),
@@ -33,6 +34,6 @@ class TitleProcessor implements RelationProcessor
             ];
         }
 
-        AnimeTitle::query()->insert($titles);
+        AnimeTitle::query()->insert(array_values($titles));
     }
 }
