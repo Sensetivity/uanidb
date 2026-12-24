@@ -4,7 +4,7 @@
 
 | Service   | Container        | Port          | Description                    |
 |-----------|------------------|---------------|--------------------------------|
-| app       | uanidb-app       | 9000          | PHP 8.4 FPM                    |
+| app       | uanidb-app       | 9000          | PHP 8.6 FPM                    |
 | nginx     | uanidb-nginx     | 80            | Nginx web server               |
 | mysql     | uanidb-mysql     | 3306          | MySQL 8.0 database             |
 | redis     | uanidb-redis     | 6379          | Redis cache/queue              |

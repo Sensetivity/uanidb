@@ -2,8 +2,8 @@
 
 **Ukrainian Anime Database** — open-source anime catalog with Ukrainian translations, powered by Laravel.
 
-[![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)](https://php.net)
-[![Laravel](https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.6-777BB4?logo=php&logoColor=white)](https://php.net)
+[![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![Filament](https://img.shields.io/badge/Filament-5-FDAE4B)](https://filamentphp.com)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql&logoColor=white)](https://mysql.com)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docker.com)
@@ -40,7 +40,7 @@ DeepL API ◄─────────────── Translation Service
 
 | Layer | Technology |
 |---|---|
-| Backend | PHP 8.4, Laravel 12 |
+| Backend | PHP 8.6, Laravel 13 |
 | Admin UI | Filament 5 (Livewire + Alpine.js + Tailwind CSS) |
 | Database | MySQL 8.0 |
 | Cache & Queue | Redis |
@@ -190,7 +190,7 @@ app/
 ├── Console/Commands/       # Artisan commands (import, translate, seed)
 ├── Contracts/Services/     # Interfaces (AnimeDataProvider, TranslationProvider, etc.)
 ├── Dto/                    # Data Transfer Objects
-├── Enums/                  # Native PHP 8.4 backed enums
+├── Enums/                  # Native PHP 8.6 backed enums
 ├── Filament/               # Admin panel resources, pages, widgets
 ├── Jobs/                   # Queued import and translation jobs
 ├── Models/                 # Eloquent models
