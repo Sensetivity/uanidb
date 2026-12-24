@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -25,6 +26,7 @@ class UserForm
                 TextInput::make('password')
                     ->label('Пароль')
                     ->password()
+                    ->autocomplete('new-password')
                     ->required()
                     ->minLength(8)
                     ->maxLength(255)
@@ -32,7 +34,11 @@ class UserForm
                     ->dehydrated(fn (?string $state): bool => filled($state))
                     ->required(fn (string $operation): bool => $operation === 'create'),
                 Toggle::make('is_admin')
-                    ->label('Адмін'),
+                    ->label('Адмін')
+                    ->disabled(fn (?User $record): bool => $record?->is(auth()->user()) ?? false)
+                    ->helperText(fn (?User $record): ?string => $record?->is(auth()->user())
+                        ? 'Не можна зняти права адміністратора із себе.'
+                        : null),
             ]);
     }
 }

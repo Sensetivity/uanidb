@@ -7,6 +7,9 @@ use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\User;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -16,6 +19,58 @@ class UserResourceTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    public function test_admin_can_delete_another_user(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::test(EditUser::class, ['record' => $user->id])
+            ->callAction(DeleteAction::class);
+
+        $this->assertModelMissing($user);
+    }
+
+    public function test_admin_can_revoke_admin_access_of_another_admin(): void
+    {
+        $otherAdmin = User::factory()->admin()->create();
+
+        Livewire::test(EditUser::class, ['record' => $otherAdmin->id])
+            ->fillForm(['is_admin' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($otherAdmin->refresh()->is_admin);
+    }
+
+    public function test_admin_cannot_delete_own_account(): void
+    {
+        Livewire::test(EditUser::class, ['record' => $this->admin->id])
+            ->assertActionHidden(DeleteAction::class);
+
+        $this->assertFalse($this->admin->can('delete', $this->admin));
+    }
+
+    public function test_admin_cannot_revoke_own_admin_access(): void
+    {
+        Livewire::test(EditUser::class, ['record' => $this->admin->id])
+            ->set('data.is_admin', false)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($this->admin->refresh()->is_admin);
+    }
+
+    public function test_bulk_delete_skips_own_account_and_deletes_other_admins(): void
+    {
+        $otherAdmin = User::factory()->admin()->create();
+
+        Livewire::test(ListUsers::class)
+            ->selectTableRecords([$this->admin->id, $otherAdmin->id])
+            ->callAction(TestAction::make(DeleteBulkAction::class)->table()->bulk());
+
+        $this->assertModelExists($this->admin);
+        $this->assertModelMissing($otherAdmin);
+    }
 
     public function test_can_create_user(): void
     {
