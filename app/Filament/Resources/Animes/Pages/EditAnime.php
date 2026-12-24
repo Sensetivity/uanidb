@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Animes\Pages;
 
+use App\Filament\Concerns\CountsRelationTabs;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use App\Services\TitleImport\TitleImportService;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\Storage;
 
 class EditAnime extends EditRecord
 {
+    use CountsRelationTabs;
+
     protected static string $resource = AnimeResource::class;
 
     protected function afterSave(): void

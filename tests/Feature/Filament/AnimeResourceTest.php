@@ -4,11 +4,13 @@ namespace Tests\Feature\Filament;
 
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\CharacterRoleEnum;
 use App\Filament\Resources\Animes\Pages\CreateAnime;
 use App\Filament\Resources\Animes\Pages\EditAnime;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -97,6 +99,22 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(ListAnimes::class)
             ->assertOk();
+    }
+
+    public function test_relation_tabs_show_counts_on_view_and_edit_pages(): void
+    {
+        $anime = Anime::factory()->create();
+        $anime->characters()->attach(Character::factory()->count(2)->create(), ['role' => CharacterRoleEnum::Main->value]);
+
+        foreach ([ViewAnime::class, EditAnime::class] as $page) {
+            Livewire::test($page, ['record' => $anime->id])
+                ->assertSee('Студії (0)')
+                ->assertSee('Продюсери (0)')
+                ->assertSee('Жанри (0)')
+                ->assertSee('Теми (0)')
+                ->assertSee('Епізоди (0)')
+                ->assertSee('Персонажі (2)');
+        }
     }
 
     public function test_view_page_renders(): void

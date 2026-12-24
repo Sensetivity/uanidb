@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Animes\Pages;
 
+use App\Filament\Concerns\CountsRelationTabs;
 use App\Filament\Concerns\FullWidthPage;
 use App\Filament\Resources\Animes\AnimeResource;
 use Filament\Actions\EditAction;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ViewAnime extends ViewRecord
 {
+    use CountsRelationTabs;
     use FullWidthPage;
 
     protected static string $resource = AnimeResource::class;
