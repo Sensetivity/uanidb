@@ -86,6 +86,7 @@ class JikanAnimeDataProviderTest extends TestCase
             $this->assertContains($request->getPage(), [0, 100]);
             $episode = $this->createStub(EpisodeListItem::class);
             $episode->method('getMalId')->willReturn($request->getPage() + 1);
+            $episode->method('getScore')->willReturn($request->getPage() === 0 ? 4.4 : null);
             $response = $this->createStub(Episodes::class);
             $response->method('getResults')->willReturn([$episode]);
             $response->method('hasNextPage')->willReturn($request->getPage() === 0);
@@ -95,6 +96,7 @@ class JikanAnimeDataProviderTest extends TestCase
 
         $episodes = (new JikanAnimeDataProvider($client))->getAnimeEpisodes(1);
         $this->assertSame([1, 101], array_column($episodes, 'number'));
+        $this->assertSame([4.4, null], array_column($episodes, 'rating'));
     }
 
     public function test_get_anime_videos_maps_promo_trailers_and_skips_missing_urls(): void

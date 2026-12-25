@@ -152,20 +152,22 @@ class EpisodeProcessorTest extends TestCase
     public function test_sync_updates_in_place_preserving_manual_data_and_removing_stale_episodes(): void
     {
         $anime = Anime::factory()->create();
-        $kept = Episode::factory()->for($anime)->create(['number' => 1, 'title_uk' => 'Перший', 'duration' => 24]);
+        $kept = Episode::factory()->for($anime)->create(['number' => 1, 'title_uk' => 'Перший', 'duration' => 24, 'rating' => 4.2]);
         $trashed = Episode::factory()->for($anime)->create(['number' => 2]);
         $trashed->delete();
         $stale = Episode::factory()->for($anime)->create(['number' => 3]);
 
         (new EpisodeProcessor())->sync($anime, $this->makeDto([
             new EpisodeDto(malId: 1, number: 1, title: 'Updated'),
-            new EpisodeDto(malId: 2, number: 2, title: 'Second'),
+            new EpisodeDto(malId: 2, number: 2, title: 'Second', rating: 4.5),
         ]));
 
         $kept->refresh();
         $this->assertSame('Updated', $kept->title);
         $this->assertSame('Перший', $kept->title_uk);
         $this->assertSame(24, $kept->duration);
+        $this->assertSame(4.2, $kept->rating);
+        $this->assertSame(4.5, $trashed->refresh()->rating);
         $this->assertNotSoftDeleted($trashed);
         $this->assertModelMissing($stale);
     }

@@ -48,11 +48,13 @@ class AnimeTabsTest extends TestCase
             'anime_id' => $anime->id,
             'number' => 1,
             'title' => 'Pilot Episode',
+            'rating' => 4.4,
         ]);
 
         Livewire::test(AnimeTabs::class, ['anime' => $anime])
             ->call('selectTab', 'episodes')
-            ->assertSee('Pilot Episode');
+            ->assertSee('Pilot Episode')
+            ->assertSee('★ 4.4');
     }
 
     public function test_can_switch_to_staff_tab(): void

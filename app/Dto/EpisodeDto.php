@@ -17,6 +17,7 @@ readonly class EpisodeDto
         public ?int $duration = null,
         public bool $filler = false,
         public bool $recap = false,
+        public ?float $rating = null,
     ) {}
 
     /**
@@ -35,6 +36,7 @@ readonly class EpisodeDto
             duration: isset($data['duration']) ? (int) round($data['duration'] / 60) : null,
             filler: $data['filler'] ?? false,
             recap: $data['recap'] ?? false,
+            rating: $data['score'] ?? null,
         );
     }
 

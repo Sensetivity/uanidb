@@ -45,6 +45,7 @@ class EpisodeProcessor implements RelationProcessor
                     'type' => $type,
                     // MAL episode lists omit the duration, so keep the stored one.
                     ...($episodeDto->duration === null ? [] : ['duration' => $episodeDto->duration]),
+                    ...($episodeDto->rating === null ? [] : ['rating' => $episodeDto->rating]),
                 ],
             );
 

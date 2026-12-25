@@ -146,6 +146,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
                     'aired' => $episode->getAired(),
                     'filler' => $episode->isFiller(),
                     'recap' => $episode->isRecap(),
+                    'score' => $episode->getScore(),
                 ], $episode->getMalId());
             }
         } while ($response->hasNextPage() && $response->getResults() !== []);

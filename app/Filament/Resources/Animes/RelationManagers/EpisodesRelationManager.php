@@ -78,6 +78,12 @@ class EpisodesRelationManager extends RelationManager
                     ->label('Дата виходу')
                     ->date('d.m.Y')
                     ->sortable(),
+                TextColumn::make('rating')
+                    ->label('Оцінка')
+                    ->tooltip('Оцінка глядачів MAL від 1 до 5')
+                    ->numeric(decimalPlaces: 1)
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('type')
                     ->label('Тип')
                     ->badge(),

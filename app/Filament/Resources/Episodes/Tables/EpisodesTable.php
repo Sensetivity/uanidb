@@ -69,6 +69,13 @@ class EpisodesTable
                     ->label('Дата виходу')
                     ->date()
                     ->sortable(),
+                TextColumn::make('rating')
+                    ->label('Оцінка')
+                    ->tooltip('Оцінка глядачів MAL від 1 до 5')
+                    ->numeric(decimalPlaces: 1)
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(),
                 TextColumn::make('type')
                     ->label('Тип')
                     ->badge(),

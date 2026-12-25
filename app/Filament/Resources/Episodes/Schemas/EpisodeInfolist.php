@@ -32,6 +32,11 @@ class EpisodeInfolist
                 TextEntry::make('duration')
                     ->label('Тривалість')
                     ->suffix(' хв'),
+                TextEntry::make('rating')
+                    ->label('Оцінка MAL')
+                    ->numeric(decimalPlaces: 1)
+                    ->suffix(' з 5')
+                    ->placeholder('—'),
                 TextEntry::make('synopsis')
                     ->label('Опис')
                     ->columnSpanFull(),

@@ -110,6 +110,9 @@
                     <div class="text-sm text-gray-500">{{ $episode->aired->format('d.m.Y') }}</div>
                   @endif
                 </div>
+                @if($episode->rating)
+                  <div class="text-sm text-gray-500 flex-shrink-0">★ {{ number_format($episode->rating, 1) }}</div>
+                @endif
                 @if($episode->duration)
                   <div class="text-sm text-gray-500 flex-shrink-0">{{ $episode->duration }} хв.</div>
                 @endif
