@@ -2,10 +2,14 @@
 
 namespace App\Enums;
 
+use BackedEnum;
 use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
-enum SeasonOfYearEnum: int implements HasColor, HasLabel
+enum SeasonOfYearEnum: int implements HasColor, HasIcon, HasLabel
 {
     case Fall = 4;
     case Spring = 2;
@@ -41,6 +45,17 @@ enum SeasonOfYearEnum: int implements HasColor, HasLabel
             self::Spring => '🌸',
             self::Summer => '☀️',
             self::Fall => '🍂',
+        };
+    }
+
+    // @phpstan-ignore return.unusedType, return.unusedType (Keep the full Filament HasIcon signature.)
+    public function getIcon(): string|BackedEnum|Htmlable|null
+    {
+        return match ($this) {
+            self::Winter => Heroicon::OutlinedSparkles,
+            self::Spring => Heroicon::OutlinedCloud,
+            self::Summer => Heroicon::OutlinedSun,
+            self::Fall => Heroicon::OutlinedSwatch,
         };
     }
 

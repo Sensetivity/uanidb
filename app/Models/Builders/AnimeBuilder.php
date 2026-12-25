@@ -4,6 +4,7 @@ namespace App\Models\Builders;
 
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -36,6 +37,23 @@ class AnimeBuilder extends Builder
     public function byMinScore(float $minScore): self
     {
         return $this->where('score', '>=', $minScore);
+    }
+
+    public function byPeriod(?SeasonOfYearEnum $season, ?int $year): self
+    {
+        if (! $season && ! $year) {
+            return $this;
+        }
+
+        return $this->where(function (self $query) use ($season, $year): void {
+            $query->whereHas('seasons', fn (Builder $seasons) => $seasons
+                ->when($season, fn (Builder $q) => $q->where('season_of_year', $season))
+                ->when($year, fn (Builder $q) => $q->where('year', $year)));
+
+            if (! $season) {
+                $query->orWhere(fn (self $anime) => $anime->byYearRange($year, $year));
+            }
+        });
     }
 
     /**

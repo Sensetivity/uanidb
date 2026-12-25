@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Animes\Tables;
 
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\SeasonOfYearEnum;
 use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Jobs\ImportAniDbTitlesJob;
 use App\Jobs\ImportAnimeJob;
@@ -12,6 +13,8 @@ use App\Jobs\ImportEpisodesJob;
 use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
+use App\Models\Season;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -23,10 +26,12 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -62,15 +67,13 @@ class AnimesTable
                     ->sortable(),
                 TextColumn::make('seasons.season_of_year')
                     ->label('Сезон')
-                    ->formatStateUsing(fn ($state, Anime $record): string => $record->seasons
-                        ->map(fn ($s): string => $s->name)
-                        ->join(', '))
+                    ->state(fn (Anime $record): string => $record->seasons->pluck('name')->join(', '))
                     ->tooltip(fn (Anime $record): ?string => implode(' · ', array_filter([
                         $record->aired_from?->format('d M Y'),
                         $record->broadcast,
                     ])) ?: null),
                 TextColumn::make('aired_from')
-                    ->label('Рік')
+                    ->label('Рік прем’єри')
                     ->date('Y')
                     ->sortable(),
                 TextColumn::make('episode_count')
@@ -98,6 +101,7 @@ class AnimesTable
                 SelectFilter::make('status')
                     ->label('Статус')
                     ->options(AnimeStatusEnum::class),
+                self::periodFilter(),
                 TernaryFilter::make('synopsis_uk')
                     ->label('Переклад')
                     ->placeholder('Усі')
@@ -225,5 +229,38 @@ class AnimesTable
         }
 
         return $action;
+    }
+
+    private static function periodFilter(): Filter
+    {
+        return Filter::make('period')
+            ->schema([
+                Select::make('season_of_year')
+                    ->label('Сезон')
+                    ->placeholder('Усі сезони')
+                    ->options(SeasonOfYearEnum::class),
+                Select::make('year')
+                    ->label('Рік')
+                    ->placeholder('Усі роки')
+                    ->searchable()
+                    ->options(fn (): array => Season::query()
+                        ->select('year')
+                        ->union(Anime::withTrashed()->whereNotNull('aired_from')->selectRaw('SUBSTR(aired_from, 1, 4) AS year'))
+                        ->orderByDesc('year')
+                        ->pluck('year', 'year')
+                        ->all()),
+            ])
+            ->query(fn (AnimeBuilder $query, array $data): AnimeBuilder => $query->byPeriod(
+                SeasonOfYearEnum::tryFrom((int) ($data['season_of_year'] ?? 0)),
+                filled($data['year'] ?? null) ? (int) $data['year'] : null,
+            ))
+            ->indicateUsing(function (array $data): array {
+                $season = SeasonOfYearEnum::tryFrom((int) ($data['season_of_year'] ?? 0));
+
+                return array_filter([
+                    'season_of_year' => $season?->getLabel(),
+                    'year' => filled($data['year'] ?? null) ? 'Рік ' . (int) $data['year'] : null,
+                ]);
+            });
     }
 }

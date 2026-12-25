@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\CharacterRoleEnum;
+use App\Enums\SeasonOfYearEnum;
 use App\Enums\SourceTypeEnum;
 use App\Filament\Resources\Animes\Pages\CreateAnime;
 use App\Filament\Resources\Animes\Pages\EditAnime;
@@ -12,6 +13,7 @@ use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Season;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -92,6 +94,33 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(EditAnime::class, ['record' => $anime->id])
             ->assertOk();
+    }
+
+    public function test_list_filters_by_season_and_year_of_the_same_season(): void
+    {
+        $winter = Season::factory()->create(['season_of_year' => SeasonOfYearEnum::Winter, 'year' => 2026]);
+        $lastWinter = Season::factory()->create(['season_of_year' => SeasonOfYearEnum::Winter, 'year' => 2025]);
+        $summer = Season::factory()->create(['season_of_year' => SeasonOfYearEnum::Summer, 'year' => 2026]);
+
+        $ongoing = Anime::factory()->create(['aired_from' => '2023-04-14']);
+        $ongoing->seasons()->attach($winter);
+        $otherSeasons = Anime::factory()->create();
+        $otherSeasons->seasons()->attach([$lastWinter->id, $summer->id]);
+        $premiere = Anime::factory()->create(['aired_from' => '2026-01-10']);
+        $unknown = Anime::factory()->create();
+
+        Livewire::test(ListAnimes::class)
+            ->filterTable('period', ['season_of_year' => SeasonOfYearEnum::Winter->value])
+            ->assertCanSeeTableRecords([$ongoing, $otherSeasons])
+            ->assertCanNotSeeTableRecords([$premiere, $unknown])
+            ->filterTable('period', ['season_of_year' => SeasonOfYearEnum::Winter->value, 'year' => '2026'])
+            ->assertCanSeeTableRecords([$ongoing])
+            ->assertCanNotSeeTableRecords([$otherSeasons, $premiere, $unknown])
+            ->removeTableFilter('period', 'season_of_year')
+            ->assertCanSeeTableRecords([$ongoing, $otherSeasons, $premiere])
+            ->assertCanNotSeeTableRecords([$unknown])
+            ->removeTableFilters()
+            ->assertCanSeeTableRecords([$ongoing, $otherSeasons, $premiere, $unknown]);
     }
 
     public function test_list_page_renders(): void
