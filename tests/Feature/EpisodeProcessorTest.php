@@ -84,6 +84,24 @@ class EpisodeProcessorTest extends TestCase
         $this->assertEquals(0, $anime->episodes()->count());
     }
 
+    public function test_sync_preserves_long_titles_and_generates_distinct_slugs_that_fit(): void
+    {
+        $title = str_repeat('A very long episode title ', 12) . 'Finale';
+        $dto = $this->makeDto([new EpisodeDto(malId: 23, number: 23, title: $title)]);
+        $slugs = [];
+
+        foreach (Anime::factory()->count(2)->create(['type' => AnimeTypeEnum::TV]) as $anime) {
+            (new EpisodeProcessor())->sync($anime, $dto);
+            $episode = $anime->episodes()->sole();
+
+            $this->assertSame($title, $episode->title);
+            $this->assertLessThanOrEqual(255, strlen($episode->slug));
+            $slugs[] = $episode->slug;
+        }
+
+        $this->assertNotSame($slugs[0], $slugs[1]);
+    }
+
     public function test_sync_sets_filler_type(): void
     {
         $anime = Anime::factory()->create();

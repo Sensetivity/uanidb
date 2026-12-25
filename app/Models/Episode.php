@@ -131,6 +131,7 @@ class Episode extends BaseModel
         return [
             'slug' => [
                 'source' => ['number', 'title'],
+                'maxLength' => 240,
                 'onUpdate' => false,
             ]
         ];
