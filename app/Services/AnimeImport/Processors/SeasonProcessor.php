@@ -14,6 +14,18 @@ class SeasonProcessor implements RelationProcessor
         $anime->seasons()->detach();
     }
 
+    public function resolve(int $year, SeasonOfYearEnum $seasonEnum): Season
+    {
+        return Season::query()->firstOrCreate(
+            ['year' => $year, 'season_of_year' => $seasonEnum],
+            [
+                'start_date' => $this->startDate($seasonEnum, $year),
+                'end_date'   => $this->endDate($seasonEnum, $year),
+                'is_current' => false,
+            ],
+        );
+    }
+
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
         $seasonString = $dto->anime->season;
@@ -29,16 +41,7 @@ class SeasonProcessor implements RelationProcessor
             return;
         }
 
-        $season = Season::query()->firstOrCreate(
-            ['year' => $year, 'season_of_year' => $seasonEnum],
-            [
-                'start_date' => $this->startDate($seasonEnum, $year),
-                'end_date'   => $this->endDate($seasonEnum, $year),
-                'is_current' => false,
-            ],
-        );
-
-        $anime->seasons()->syncWithoutDetaching([$season->id]);
+        $anime->seasons()->syncWithoutDetaching([$this->resolve($year, $seasonEnum)->id]);
     }
 
     private function endDate(SeasonOfYearEnum $season, int $year): string

@@ -8,8 +8,10 @@ use App\Dto\AnimeFullDto;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
+use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
+use App\Models\Season;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\Processors\RelationProcessor;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +37,7 @@ class AnimeImportService
      *
      * @throws AnimeImportServiceException
      */
-    public function importAnimeByMalId(int $malId, bool $forceUpdate = false): ?Anime
+    public function importAnimeByMalId(int $malId, bool $forceUpdate = false, ?Season $season = null): ?Anime
     {
         $log = ImportLog::query()->create([
             'job_type' => ImportJobTypeEnum::ImportAnime,
@@ -46,6 +48,9 @@ class AnimeImportService
 
         try {
             $anime = $this->performFullImport($malId, $forceUpdate);
+            if ($anime && $season) {
+                $anime->seasons()->syncWithoutDetaching([$season->id]);
+            }
         } catch (Throwable $error) {
             $log->markAsFailed($error->getMessage());
 
@@ -212,35 +217,67 @@ class AnimeImportService
     }
 
     /**
-     * Import seasonal anime.
+     * Import one page at a time so the command can release completed pages.
      *
-     * @return array<Anime>
+     * @return iterable<Anime>
      *
      * @throws AnimeImportServiceException
      */
-    public function importSeasonalAnime(int $year, string $season, int $pages = 1, bool $forceUpdate = false): array
+    public function importSeasonalAnime(int $year, string $season, ?int $pages = null, bool $forceUpdate = false): iterable
     {
-        try {
-            $animeList = [];
+        $seasonEnum = SeasonOfYearEnum::fromString($season);
+        if (! $seasonEnum || ($pages !== null && $pages < 1)) {
+            throw new AnimeImportServiceException('Invalid season or page limit.');
+        }
 
-            for ($page = 1; $page <= $pages; $page++) {
+        $seen = [];
+        $failed = [];
+        $target = null;
+
+        try {
+            for ($page = 1; $pages === null || $page <= $pages; $page++) {
                 $pageResults = $this->apiClient->getSeasonalAnime($year, $season, $page);
                 if (empty($pageResults)) {
                     break;
                 }
 
-                $animeList = array_merge($animeList, $pageResults);
+                $target ??= (new Processors\SeasonProcessor())->resolve($year, $seasonEnum);
+                $before = count($seen);
+                foreach ($pageResults as $item) {
+                    if (isset($seen[$item->malId])) {
+                        continue;
+                    }
 
-                if ($page < $pages) {
-                    sleep($this->rateLimitDelay);
+                    $seen[$item->malId] = true;
+                    try {
+                        $anime = $this->importAnimeByMalId($item->malId, $forceUpdate, $target);
+                    } catch (AnimeImportServiceException) {
+                        $anime = null;
+                    }
+
+                    if ($anime) {
+                        yield $anime;
+                    } else {
+                        $failed[] = $item->malId;
+                    }
+
+                    if ($anime?->wasRecentlyCreated || $forceUpdate || ! $anime) {
+                        sleep($this->rateLimitDelay);
+                    }
+                }
+
+                if (count($seen) === $before) {
+                    throw new AnimeImportServiceException("Season page {$page} repeated previously returned entries.");
                 }
             }
-
-            return $this->importAnimeList($animeList, $forceUpdate);
         } catch (JikanAnimeApiClientException $e) {
             $this->handleException('Failed to import seasonal anime due to API error', $e);
         } catch (Throwable $e) {
             $this->handleException('Failed to import seasonal anime', $e);
+        }
+
+        if ($failed) {
+            throw new AnimeImportServiceException('Failed MAL IDs: ' . implode(', ', $failed));
         }
     }
 

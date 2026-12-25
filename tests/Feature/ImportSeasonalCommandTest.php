@@ -2,7 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Dto\AnimeDto;
+use App\Enums\AnimeStatusEnum;
+use App\Enums\AnimeTypeEnum;
+use App\Enums\ImportStatusEnum;
+use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
+use App\Models\ImportLog;
+use App\Models\Season;
+use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
@@ -11,6 +20,19 @@ use Tests\TestCase;
 class ImportSeasonalCommandTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_explicit_page_limit_stops_before_the_next_page(): void
+    {
+        config(['services.anime_import.rate_limit_delay' => 0]);
+        $provider = $this->mock(AnimeDataProvider::class);
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 1)
+            ->andReturn([new AnimeDto(42, 'Test', AnimeTypeEnum::TV)]);
+        Anime::factory()->create(['mal_id' => 42, 'type' => AnimeTypeEnum::TV]);
+
+        $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter', '--pages' => 1])
+            ->expectsOutputToContain('Successfully imported 1 anime')
+            ->assertSuccessful();
+    }
 
     public function test_fails_gracefully_on_exception(): void
     {
@@ -24,6 +46,26 @@ class ImportSeasonalCommandTest extends TestCase
             ->assertExitCode(1);
     }
 
+    public function test_failure_is_reported_after_processing_later_titles(): void
+    {
+        config(['services.anime_import.rate_limit_delay' => 0]);
+        $provider = $this->mock(AnimeDataProvider::class);
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 1)->andReturn([
+            new AnimeDto(123, 'Missing', AnimeTypeEnum::TV),
+            new AnimeDto(456, 'Available', AnimeTypeEnum::TV),
+        ]);
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 2)->andReturn([]);
+        $provider->shouldReceive('getAnime')->once()->with(123)->andThrow(new JikanAnimeApiClientException('Timeout'));
+        $available = Anime::factory()->create(['mal_id' => 456, 'type' => AnimeTypeEnum::TV]);
+
+        $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter'])
+            ->expectsOutputToContain('Failed MAL IDs: 123')
+            ->assertFailed();
+
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->where('mal_id', 123)->sole()->status);
+        $this->assertSame(2024, $available->seasons()->sole()->year);
+    }
+
     public function test_imports_seasonal_anime(): void
     {
         $anime1 = Anime::factory()->create();
@@ -32,7 +74,7 @@ class ImportSeasonalCommandTest extends TestCase
         $mock = Mockery::mock(AnimeImportService::class);
         $mock->shouldReceive('importSeasonalAnime')
             ->once()
-            ->with(2024, 'winter', 1, false)
+            ->with(2024, 'winter', null, false)
             ->andReturn([$anime1, $anime2]);
         $this->app->instance(AnimeImportService::class, $mock);
 
@@ -56,5 +98,53 @@ class ImportSeasonalCommandTest extends TestCase
             '--pages' => 3,
             '--force' => true,
         ])->assertExitCode(0);
+    }
+
+    public function test_processes_each_page_before_fetching_the_next_and_keeps_import_logs(): void
+    {
+        config(['services.anime_import.rate_limit_delay' => 0]);
+        $provider = $this->mock(AnimeDataProvider::class);
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 1)
+            ->andReturn([new AnimeDto(1, 'First', AnimeTypeEnum::TV)]);
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 2)
+            ->andReturnUsing(function (): array {
+                $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->sole()->status);
+
+                return [new AnimeDto(1, 'First', AnimeTypeEnum::TV), new AnimeDto(2, 'Second', AnimeTypeEnum::MOVIE)];
+            });
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 3)->andReturn([]);
+        $first = Anime::factory()->create(['mal_id' => 1, 'type' => AnimeTypeEnum::TV]);
+        $previous = Season::factory()->create(['year' => 2023, 'season_of_year' => SeasonOfYearEnum::Fall]);
+        $first->seasons()->attach($previous);
+        Anime::factory()->create(['mal_id' => 2, 'type' => AnimeTypeEnum::MOVIE]);
+
+        $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter'])
+            ->expectsOutputToContain('Successfully imported 2 anime')
+            ->assertSuccessful();
+
+        $this->assertSame(2, ImportLog::query()->where('status', ImportStatusEnum::Completed)->count());
+        $this->assertSame(2, $first->seasons()->count());
+        $this->assertEqualsCanonicalizing([1, 2], Season::findByYearAndSlug('2024', 'winter')->animes()->pluck('mal_id')->all());
+        $this->assertContains('import:seasonal', config('telescope.ignore_commands'));
+    }
+
+    public function test_refresh_preserves_season_membership_beyond_the_premiere(): void
+    {
+        config(['services.anime_import.rate_limit_delay' => 0]);
+        $provider = $this->mock(AnimeDataProvider::class);
+        $anime = Anime::factory()->create(['mal_id' => 21, 'type' => AnimeTypeEnum::TV]);
+        $anime->seasons()->attach(Season::factory()->create(['year' => 2023, 'season_of_year' => SeasonOfYearEnum::Fall]));
+        $dto = new AnimeDto(21, 'Continuing', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING, season: 'fall', year: 1999);
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 1)->andReturn([$dto]);
+        $provider->shouldReceive('getAnime')->twice()->with(21)->andReturn($dto);
+        foreach (['getAnimeEpisodes', 'getAnimeCharacters', 'getAnimeStaff', 'getAnimeVideos'] as $method) {
+            $provider->shouldReceive($method)->once()->andReturn([]);
+        }
+
+        $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter', '--force' => true, '--pages' => 1])
+            ->assertSuccessful();
+        $this->app->make(AnimeImportService::class)->importBaseAnimeByMalId(21, true);
+
+        $this->assertEqualsCanonicalizing([1999, 2023, 2024], $anime->seasons()->pluck('year')->all());
     }
 }
