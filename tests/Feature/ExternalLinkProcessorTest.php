@@ -76,6 +76,20 @@ class ExternalLinkProcessorTest extends TestCase
         $this->assertEquals(7936, $anime->fresh()->anidb_id);
     }
 
+    public function test_sync_preserves_long_encoded_urls_with_the_same_prefix(): void
+    {
+        $anime = Anime::factory()->create();
+        $url = 'https://ja.wikipedia.org/wiki/' . rawurlencode('悪役令嬢レベル99_〜私は裏ボスですが魔王ではありません〜');
+        $dto = $this->makeDto([
+            new ExternalLinkDto('Wikipedia', $url),
+            new ExternalLinkDto('Wikipedia', $url . '#Anime'),
+        ]);
+
+        (new ExternalLinkProcessor())->sync($anime, $dto);
+
+        $this->assertSame([$url, $url . '#Anime'], $anime->externalLinks()->orderBy('id')->pluck('url')->all());
+    }
+
     public function test_sync_saves_external_links(): void
     {
         $anime = Anime::factory()->create();

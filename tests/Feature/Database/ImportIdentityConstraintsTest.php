@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Database;
 
+use App\Models\Anime;
 use App\Models\Character;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,6 +21,18 @@ class ImportIdentityConstraintsTest extends TestCase
         $this->expectException(QueryException::class);
 
         Character::factory()->create(['mal_id' => 12001, 'name' => 'Second Character']);
+    }
+
+    public function test_external_link_url_is_unique_per_anime(): void
+    {
+        [$first, $second] = Anime::factory()->count(2)->create();
+        $link = ['name' => 'Wikipedia', 'url' => 'https://ja.wikipedia.org/wiki/' . str_repeat('a', 300)];
+        $first->externalLinks()->create($link);
+        $second->externalLinks()->create($link);
+
+        $this->expectException(QueryException::class);
+
+        $first->externalLinks()->create($link);
     }
 
     /** @param array<int, string> $columns */
@@ -50,7 +63,6 @@ class ImportIdentityConstraintsTest extends TestCase
             'studio MAL id' => ['studios', ['mal_id']],
             'genre MAL title' => ['genres', ['mal_title']],
             'theme MAL title' => ['themes', ['mal_title']],
-            'external link URL per anime' => ['anime_external_links', ['anime_id', 'url']],
             'promotion URL per anime' => ['promotion_videos', ['anime_id', 'video_url']],
         ];
     }
