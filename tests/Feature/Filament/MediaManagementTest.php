@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Enums\AnimeStatusEnum;
+use App\Enums\AnimeTypeEnum;
 use App\Filament\Resources\Animes\Pages\CreateAnime;
 use App\Filament\Resources\Animes\Pages\EditAnime;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
@@ -14,8 +16,12 @@ use App\Models\Character;
 use App\Models\Person;
 use App\Models\Studio;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class MediaManagementTest extends TestCase
@@ -23,6 +29,18 @@ class MediaManagementTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    /** @return array<string, array{class-string<Model>, class-string, class-string, string, string, array<string, mixed>}> */
+    public static function imageUploadProvider(): array
+    {
+        return [
+            'anime' => [Anime::class, CreateAnime::class, EditAnime::class, 'main_poster_upload', 'main_poster', [
+                'mal_id' => 987654, 'title' => 'Uploaded', 'type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED,
+            ]],
+            'character' => [Character::class, CreateCharacter::class, EditCharacter::class, 'main_image_upload', 'main_image', ['name' => 'Uploaded']],
+            'person' => [Person::class, CreatePerson::class, EditPerson::class, 'main_image_upload', 'main_image', ['name' => 'Uploaded']],
+        ];
+    }
 
     public function test_anime_create_form_has_poster_upload_field(): void
     {
@@ -230,6 +248,51 @@ class MediaManagementTest extends TestCase
         ]);
 
         $this->assertEquals('https://example.com/logo.png', $studio->logo_display_url);
+    }
+
+    /**
+     * @param class-string<Model> $model
+     * @param class-string $createPage
+     * @param class-string $editPage
+     * @param array<string, mixed> $attributes
+     */
+    #[DataProvider('imageUploadProvider')]
+    public function test_uploaded_image_is_replaced_on_edit_and_survives_another_save(string $model, string $createPage, string $editPage, string $field, string $collection, array $attributes): void
+    {
+        Storage::fake('public');
+        $record = $model::factory()->create();
+        $record->addMedia(UploadedFile::fake()->image('old.jpg'))->toMediaCollection($collection);
+        $oldId = $record->getFirstMedia($collection)->id;
+
+        $page = Livewire::test($editPage, ['record' => $record->getRouteKey()])
+            ->fillForm([$field => UploadedFile::fake()->image('new.jpg', 300, 400)])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $newId = $record->refresh()->getFirstMedia($collection)->id;
+        $this->assertNotSame($oldId, $newId);
+
+        $page->call('save')->assertHasNoFormErrors();
+        $this->assertSame($newId, $record->refresh()->getMedia($collection)->sole()->id);
+    }
+
+    /**
+     * @param class-string<Model> $model
+     * @param class-string $createPage
+     * @param class-string $editPage
+     * @param array<string, mixed> $attributes
+     */
+    #[DataProvider('imageUploadProvider')]
+    public function test_uploaded_image_is_saved_on_create(string $model, string $createPage, string $editPage, string $field, string $collection, array $attributes): void
+    {
+        Storage::fake('public');
+
+        Livewire::test($createPage)
+            ->fillForm([...$attributes, $field => UploadedFile::fake()->image('new.jpg', 300, 400)])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertNotNull($model::query()->sole()->getFirstMedia($collection));
     }
 
     protected function setUp(): void

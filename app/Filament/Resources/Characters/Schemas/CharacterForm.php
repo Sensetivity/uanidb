@@ -39,11 +39,11 @@ class CharacterForm
                             ->label('Головне зображення')
                             ->image()
                             ->imageEditor()
+                            ->disk('public')
                             ->directory('character-images')
                             ->visibility('public')
                             ->maxSize(5120)
-                            ->columnSpanFull()
-                            ->dehydrated(false),
+                            ->columnSpanFull(),
                     ])
                     ->collapsible()
                     ->collapsed()

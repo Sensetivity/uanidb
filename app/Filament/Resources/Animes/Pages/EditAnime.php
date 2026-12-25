@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Animes\Pages;
 
 use App\Filament\Concerns\CountsRelationTabs;
+use App\Filament\Concerns\SavesUploadedImage;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use App\Services\TitleImport\TitleImportService;
@@ -14,19 +15,13 @@ use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class EditAnime extends EditRecord
 {
     use CountsRelationTabs;
+    use SavesUploadedImage;
 
     protected static string $resource = AnimeResource::class;
-
-    protected function afterSave(): void
-    {
-        $this->handlePosterUpload($this->record);
-    }
 
     protected function getHeaderActions(): array
     {
@@ -52,15 +47,8 @@ class EditAnime extends EditRecord
         ];
     }
 
-    private function handlePosterUpload(Model|int|string|null $record): void
+    protected function imageCollection(): string
     {
-        $data = $this->form->getState();
-        $posterPath = $data['main_poster_upload'] ?? null;
-
-        if ($posterPath && $record instanceof Anime) {
-            $fullPath = Storage::disk('public')->path($posterPath);
-            $record->clearMediaCollection('main_poster');
-            $record->addMedia($fullPath)->toMediaCollection('main_poster');
-        }
+        return 'main_poster';
     }
 }

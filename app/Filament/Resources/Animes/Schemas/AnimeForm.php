@@ -88,11 +88,11 @@ class AnimeForm
                             ->label('Головний постер')
                             ->image()
                             ->imageEditor()
+                            ->disk('public')
                             ->directory('anime-posters')
                             ->visibility('public')
                             ->maxSize(5120)
-                            ->columnSpanFull()
-                            ->dehydrated(false),
+                            ->columnSpanFull(),
                     ])
                     ->collapsible()
                     ->collapsed()
