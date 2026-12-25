@@ -20,6 +20,7 @@ use App\Enums\CharacterRoleEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
+use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\AnimeImportService;
@@ -80,7 +81,7 @@ class AnimeImportTest extends TestCase
 
     public function test_failed_detail_request_preserves_existing_anime_on_force_update(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 1, 'title' => 'Original']);
+        $anime = Anime::factory()->create(['mal_id' => 1, 'title' => 'Original', 'type' => AnimeTypeEnum::TV]);
         $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andReturn([new EpisodeDto(1, 1, 'Pilot')]);
         $this->importService->importEpisodes($anime);
         $this->mockProvider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto(1, 'Updated', AnimeTypeEnum::TV));
@@ -228,7 +229,7 @@ class AnimeImportTest extends TestCase
 
     public function test_import_episodes_clears_existing_before_sync(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 10]);
+        $anime = Anime::factory()->create(['mal_id' => 10, 'type' => AnimeTypeEnum::TV]);
 
         $this->mockProvider->shouldReceive('getAnimeEpisodes')
             ->twice()
@@ -247,7 +248,7 @@ class AnimeImportTest extends TestCase
 
     public function test_import_episodes_for_existing_anime(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 10]);
+        $anime = Anime::factory()->create(['mal_id' => 10, 'type' => AnimeTypeEnum::TV]);
 
         $this->mockProvider->shouldReceive('getAnimeEpisodes')
             ->once()
@@ -375,6 +376,24 @@ class AnimeImportTest extends TestCase
         $anime = AnimeDto::fromArray(['mal_id' => 42, 'title' => 'Recap', 'type' => 'TV Special']);
 
         $this->assertSame(AnimeTypeEnum::SPECIAL, $anime->type);
+    }
+
+    public function test_movie_refresh_does_not_fetch_or_clear_episode_data(): void
+    {
+        $movie = Anime::factory()->create(['mal_id' => 65096, 'type' => AnimeTypeEnum::MOVIE]);
+        $existing = Episode::factory()->for($movie)->create();
+        $this->mockProvider->shouldReceive('getAnime')->once()->with(65096)
+            ->andReturn(new AnimeDto(65096, 'Ninifuni no Niwa', AnimeTypeEnum::MOVIE, episodeCount: 1, status: AnimeStatusEnum::FINISHED));
+        $this->mockProvider->shouldNotReceive('getAnimeEpisodes');
+        foreach (['getAnimeCharacters', 'getAnimeStaff', 'getAnimeVideos'] as $method) {
+            $this->mockProvider->shouldReceive($method)->once()->andReturn([]);
+        }
+
+        $this->importService->importEpisodes($movie);
+        $this->importService->importAnimeByMalId(65096, true);
+
+        $this->assertSame(1, $movie->refresh()->episode_count);
+        $this->assertModelExists($existing);
     }
 
     protected function setUp(): void

@@ -41,11 +41,14 @@ class ImportAnimeJob implements ShouldQueue
             $importLog->update(['anime_id' => $anime->id]);
 
             $jobs = [
-                new ImportEpisodesJob($anime->id),
                 new ImportCharactersStaffJob($anime->id),
                 new ImportVideosJob($anime->id),
                 new DownloadAnimeImagesJob($anime->id),
             ];
+
+            if ($anime->type->supportsEpisodes()) {
+                array_unshift($jobs, new ImportEpisodesJob($anime->id));
+            }
 
             if ($this->translate) {
                 $jobs[] = new TranslateAnimeJob($anime->id);

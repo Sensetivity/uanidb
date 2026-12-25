@@ -52,7 +52,7 @@ class DataSyncScheduler
         $jobs = [];
 
         // Missing episodes
-        if ($anime->episodes_count === 0) {
+        if ($anime->type->supportsEpisodes() && $anime->episodes_count === 0) {
             $jobs[] = ImportEpisodesJob::class;
         }
 

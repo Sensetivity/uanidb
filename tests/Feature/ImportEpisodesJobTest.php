@@ -18,7 +18,7 @@ class ImportEpisodesJobTest extends TestCase
 
     public function test_job_imports_episodes_for_existing_anime(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 10]);
+        $anime = Anime::factory()->create(['mal_id' => 10, 'type' => AnimeTypeEnum::TV]);
 
         $mockProvider = Mockery::mock(AnimeDataProvider::class);
         $this->app->instance(AnimeDataProvider::class, $mockProvider);

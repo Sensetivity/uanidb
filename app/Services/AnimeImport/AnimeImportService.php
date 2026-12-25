@@ -164,6 +164,10 @@ class AnimeImportService
      */
     public function importEpisodes(Anime $anime): void
     {
+        if (! $anime->type->supportsEpisodes()) {
+            return;
+        }
+
         try {
             $episodes = $this->apiClient->getAnimeEpisodes($anime->mal_id);
 
@@ -305,7 +309,7 @@ class AnimeImportService
     {
         return new AnimeFullDto(
             anime: $dto,
-            episodes: $this->apiClient->getAnimeEpisodes($dto->malId),
+            episodes: $dto->type->supportsEpisodes() ? $this->apiClient->getAnimeEpisodes($dto->malId) : [],
             characters: $this->apiClient->getAnimeCharacters($dto->malId),
             staff: $this->apiClient->getAnimeStaff($dto->malId),
             promotionVideos: $this->apiClient->getAnimeVideos($dto->malId),

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services;
 
 use App\Enums\AnimeStatusEnum;
+use App\Enums\AnimeTypeEnum;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
@@ -108,6 +109,7 @@ class DataSyncSchedulerTest extends TestCase
     public function test_determine_jobs_missing_episodes(): void
     {
         $anime = Anime::factory()->create([
+            'type' => AnimeTypeEnum::TV,
             'status' => AnimeStatusEnum::FINISHED,
             'last_synced_at' => now()->subDays(5),
             'synopsis' => 'test',
@@ -118,6 +120,9 @@ class DataSyncSchedulerTest extends TestCase
         $jobs = $this->scheduler->determineSyncJobs($anime);
 
         $this->assertContains(ImportEpisodesJob::class, $jobs);
+
+        $anime->type = AnimeTypeEnum::MOVIE;
+        $this->assertNotContains(ImportEpisodesJob::class, $this->scheduler->determineSyncJobs($anime));
     }
 
     public function test_determine_jobs_not_yet_aired_stale(): void

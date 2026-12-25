@@ -90,4 +90,9 @@ enum AnimeTypeEnum: int implements HasColor, HasIcon, HasLabel
             self::UNKNOWN => 'unknown',
         };
     }
+
+    public function supportsEpisodes(): bool
+    {
+        return $this !== self::MOVIE;
+    }
 }

@@ -38,7 +38,7 @@ class SyncPriorityCalculator implements PriorityCalculator
     {
         $score = 0.0;
 
-        if ($anime->episodes_count === 0) {
+        if ($anime->type->supportsEpisodes() && $anime->episodes_count === 0) {
             $score += 10.0;
         }
 

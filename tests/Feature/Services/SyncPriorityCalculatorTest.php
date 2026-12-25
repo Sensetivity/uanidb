@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services;
 
 use App\Enums\AnimeStatusEnum;
+use App\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Services\Sync\SyncPriorityCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +30,7 @@ class SyncPriorityCalculatorTest extends TestCase
 
     public function test_combined_scoring(): void
     {
-        $anime = Anime::factory()->airing()->neverSynced()->create();
+        $anime = Anime::factory()->airing()->neverSynced()->create(['type' => AnimeTypeEnum::TV]);
         $anime->loadCount(['episodes', 'characters']);
 
         // Airing(50) + staleness(40) + demand(10) + episodes(10) + characters(10) + no media(10) + no synopsis(10)
@@ -41,13 +42,14 @@ class SyncPriorityCalculatorTest extends TestCase
     public function test_failure_penalty_caps_at_minus_30(): void
     {
         $anime = Anime::factory()->failedSync(5)->create([
+            'type' => AnimeTypeEnum::TV,
             'status' => AnimeStatusEnum::FINISHED,
             'synopsis' => 'test',
         ]);
         $anime->loadCount(['episodes', 'characters']);
 
         $priorityWith3 = $this->calculator->calculate(
-            Anime::factory()->failedSync(3)->create(['status' => AnimeStatusEnum::FINISHED, 'synopsis' => 'test'])->loadCount(['episodes', 'characters']),
+            Anime::factory()->failedSync(3)->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED, 'synopsis' => 'test'])->loadCount(['episodes', 'characters']),
             0,
             true,
         );
@@ -84,6 +86,17 @@ class SyncPriorityCalculatorTest extends TestCase
 
         // Should include 40 for staleness (never synced)
         $this->assertGreaterThanOrEqual(40, $priority);
+    }
+
+    public function test_no_episode_records_do_not_increase_movie_priority(): void
+    {
+        $movie = Anime::factory()->neverSynced()->create(['type' => AnimeTypeEnum::MOVIE, 'status' => AnimeStatusEnum::FINISHED]);
+        $movie->loadCount(['episodes', 'characters']);
+
+        $priority = $this->calculator->calculate($movie);
+        $movie->type = AnimeTypeEnum::TV;
+
+        $this->assertSame($priority + 10.0, $this->calculator->calculate($movie));
     }
 
     public function test_not_yet_aired_gets_boost(): void

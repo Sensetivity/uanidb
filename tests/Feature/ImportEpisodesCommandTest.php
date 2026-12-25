@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AnimeTypeEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportService;
@@ -17,7 +18,7 @@ class ImportEpisodesCommandTest extends TestCase
     public function test_dispatches_job_with_queue_flag(): void
     {
         Queue::fake();
-        $anime = Anime::factory()->create(['mal_id' => 200]);
+        $anime = Anime::factory()->create(['mal_id' => 200, 'type' => AnimeTypeEnum::TV]);
 
         $this->artisan('import:episodes', ['malId' => 200, '--queue' => true])
             ->expectsOutputToContain('Dispatched')
@@ -28,7 +29,7 @@ class ImportEpisodesCommandTest extends TestCase
 
     public function test_fails_gracefully_on_service_exception(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 300]);
+        $anime = Anime::factory()->create(['mal_id' => 300, 'type' => AnimeTypeEnum::TV]);
 
         $mock = Mockery::mock(AnimeImportService::class);
         $mock->shouldReceive('importEpisodes')
@@ -50,7 +51,7 @@ class ImportEpisodesCommandTest extends TestCase
 
     public function test_imports_episodes_for_existing_anime(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 100]);
+        $anime = Anime::factory()->create(['mal_id' => 100, 'type' => AnimeTypeEnum::TV]);
 
         $mock = Mockery::mock(AnimeImportService::class);
         $mock->shouldReceive('importEpisodes')
@@ -61,5 +62,16 @@ class ImportEpisodesCommandTest extends TestCase
         $this->artisan('import:episodes', ['malId' => 100])
             ->expectsOutputToContain('Successfully imported')
             ->assertExitCode(0);
+    }
+
+    public function test_skips_episode_import_for_movies(): void
+    {
+        Queue::fake([ImportEpisodesJob::class]);
+        $movie = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+
+        $this->artisan('import:episodes', ['malId' => $movie->mal_id, '--queue' => true])
+            ->expectsOutputToContain('Skipping')->assertSuccessful();
+
+        Queue::assertNotPushed(ImportEpisodesJob::class);
     }
 }

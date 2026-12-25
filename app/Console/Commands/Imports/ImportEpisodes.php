@@ -40,6 +40,12 @@ class ImportEpisodes extends Command
             return self::FAILURE;
         }
 
+        if (! $anime->type->supportsEpisodes()) {
+            $this->info("Skipping episode import for movie: {$anime->title}");
+
+            return self::SUCCESS;
+        }
+
         if ($this->option('queue')) {
             ImportEpisodesJob::dispatch($anime->id);
             $this->info("Dispatched episode import job for: {$anime->title}");
