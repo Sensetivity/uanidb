@@ -47,11 +47,11 @@ class PersonInfolist
                     ->schema([
                         TextEntry::make('animes_count')
                             ->label('Аніме')
-                            ->state(fn (Person $record): int => $record->animes()->count())
+                            ->state(fn (Person $record): int => $record->animes()->distinct()->count('animes.id'))
                             ->icon(Heroicon::OutlinedTv),
                         TextEntry::make('voiced_characters_count')
                             ->label('Озвучені персонажі')
-                            ->state(fn (Person $record): int => $record->voicedCharacters()->count())
+                            ->state(fn (Person $record): int => $record->voicedCharacters()->distinct()->count('characters.id'))
                             ->icon(Heroicon::OutlinedUserGroup),
                     ]),
 
@@ -60,8 +60,7 @@ class PersonInfolist
                     ->schema([
                         TextEntry::make('about')
                             ->hiddenLabel()
-                            ->markdown()
-                            ->prose()
+                            ->extraAttributes(['style' => 'white-space: pre-line'])
                             ->placeholder('Інформація відсутня'),
                     ])
                     ->collapsible(),
@@ -91,6 +90,10 @@ class PersonInfolist
                     ->openUrlInNewTab()
                     ->color('primary')
                     ->placeholder('—'),
+                TextEntry::make('details_synced_at')
+                    ->label('Оновлено з MAL')
+                    ->dateTime('d.m.Y H:i')
+                    ->placeholder('Ще не оновлено'),
             ])
             ->columnSpan(['default' => 1, 'md' => 4]);
     }

@@ -42,6 +42,8 @@ class VoiceActorsRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with('media'))
+            // One row per role, so detaching removes only that role.
+            ->allowDuplicates()
             ->recordTitleAttribute('name')
             ->columns([
                 ImageColumn::make('photo')

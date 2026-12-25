@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
+use App\Filament\Concerns\HasProfileDetailsFilters;
 use App\Models\Person;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -12,17 +13,27 @@ use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class PeopleTable
 {
+    use HasProfileDetailsFilters;
+
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('media'))
+            ->modifyQueryUsing(fn ($query) => $query->with([
+                'media',
+                'animes' => fn ($animes) => $animes->select('animes.id')->orderByPivot('id'),
+                'voicedCharacters' => fn ($characters) => $characters->select('characters.id'),
+            ]))
             ->columns([
                 ImageColumn::make('image')
                     ->label('Зображення')
@@ -32,15 +43,37 @@ class PeopleTable
                     ->defaultImageUrl(null),
                 TextColumn::make('name')
                     ->label("Ім'я")
-                    ->searchable(['name', 'mal_id'])
+                    ->description(fn (Person $record): ?string => $record->japanese_name)
+                    ->searchable(['name', 'japanese_name', 'mal_id'])
                     ->sortable(),
-                TextColumn::make('japanese_name')
-                    ->label("Японське ім'я")
-                    ->toggleable(),
+                TextColumn::make('roles')
+                    ->label('Ролі')
+                    ->state(fn (Person $record): array => $record->animes->pluck('pivot.role')
+                        ->when($record->voicedCharacters->isNotEmpty(), fn ($roles) => $roles->prepend('Сейю'))
+                        ->unique()->values()->all())
+                    ->badge()
+                    ->color('info')
+                    ->limitList(3)
+                    ->placeholder('—'),
+                TextColumn::make('anime_total')
+                    ->label('Аніме')
+                    ->state(fn (Person $record): int => $record->animes->pluck('id')
+                        ->concat($record->voicedCharacters->pluck('pivot.anime_id'))
+                        ->unique()->count())
+                    ->alignCenter(),
+                TextColumn::make('character_total')
+                    ->label('Персонажі')
+                    ->state(fn (Person $record): int => $record->voicedCharacters->unique('id')->count())
+                    ->alignCenter(),
                 TextColumn::make('birth_date')
                     ->label('Дата народження')
                     ->date()
                     ->sortable(),
+                IconColumn::make('has_about')
+                    ->label('Біографія')
+                    ->state(fn (Person $record): bool => filled($record->about))
+                    ->boolean()
+                    ->toggleable(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()
@@ -52,6 +85,22 @@ class PeopleTable
             ])
             ->defaultSort('name')
             ->filters([
+                SelectFilter::make('voice_language')
+                    ->label('Мова озвучення')
+                    ->options(fn (): array => DB::table('character_voice')->distinct()->orderBy('language')->pluck('language', 'language')->all())
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['value'] ?? null,
+                        fn (Builder $q, string $language) => $q->whereIn('people.id', DB::table('character_voice')->select('person_id')->where('language', $language)),
+                    )),
+                SelectFilter::make('staff_role')
+                    ->label('Роль у стафі')
+                    ->options(fn (): array => DB::table('anime_person')->distinct()->orderBy('role')->pluck('role', 'role')->all())
+                    ->searchable()
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['value'] ?? null,
+                        fn (Builder $q, string $role) => $q->whereIn('people.id', DB::table('anime_person')->select('person_id')->where('role', $role)),
+                    )),
+                ...self::profileDetailsFilters(),
                 TrashedFilter::make(),
             ])
             ->recordActions([

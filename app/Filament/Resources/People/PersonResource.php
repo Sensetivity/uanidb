@@ -39,7 +39,7 @@ class PersonResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['name'];
+        return ['name', 'japanese_name', 'mal_id'];
     }
 
     public static function getPages(): array

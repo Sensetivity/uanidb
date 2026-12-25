@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Models\Anime;
 use App\Models\Character;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -26,7 +27,11 @@ class VoicedCharactersRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('media'))
+            ->modifyQueryUsing(fn ($query) => $query->with('media')->addSelect([
+                'anime_title' => Anime::query()->select('title')->whereColumn('animes.id', 'character_voice.anime_id'),
+            ]))
+            // One row per role, so detaching removes only that role.
+            ->allowDuplicates()
             ->recordTitleAttribute('name')
             ->columns([
                 ImageColumn::make('image')
@@ -38,6 +43,10 @@ class VoicedCharactersRelationManager extends RelationManager
                     ->label("Ім'я")
                     ->searchable()
                     ->weight(FontWeight::Bold),
+                TextColumn::make('anime_title')
+                    ->label('Аніме')
+                    ->limit(50)
+                    ->placeholder('—'),
                 TextColumn::make('pivot.language')
                     ->label('Мова')
                     ->badge()

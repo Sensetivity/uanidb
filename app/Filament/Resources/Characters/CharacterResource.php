@@ -39,7 +39,7 @@ class CharacterResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['name', 'mal_id'];
+        return ['name', 'japanese_name', 'mal_id'];
     }
 
     public static function getPages(): array

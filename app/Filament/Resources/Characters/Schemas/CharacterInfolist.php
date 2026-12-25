@@ -41,6 +41,10 @@ class CharacterInfolist
                                     ->openUrlInNewTab()
                                     ->color('primary')
                                     ->placeholder('—'),
+                                TextEntry::make('details_synced_at')
+                                    ->label('Оновлено з MAL')
+                                    ->dateTime('d.m.Y H:i')
+                                    ->placeholder('Ще не оновлено'),
                             ])
                             ->columnSpan(['default' => 1, 'md' => 3]),
 
@@ -56,8 +60,7 @@ class CharacterInfolist
                                     ->placeholder('—'),
                                 TextEntry::make('about')
                                     ->label('Біографія')
-                                    ->markdown()
-                                    ->prose()
+                                    ->extraAttributes(['style' => 'white-space: pre-line'])
                                     ->placeholder('Інформація відсутня'),
                             ])
                             ->columnSpan(['default' => 1, 'md' => 9]),

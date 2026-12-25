@@ -168,7 +168,7 @@ class Character extends BaseModel implements HasMedia
     public function voiceActors(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'character_voice', 'character_id', 'person_id')
-            ->withPivot('anime_id', 'language')
+            ->withPivot('id', 'anime_id', 'language')
             ->withTimestamps();
     }
 
