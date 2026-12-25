@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Episodes\Tables;
 
 use App\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
+use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Models\Anime;
 use App\Models\Episode;
@@ -42,17 +43,26 @@ class EpisodesTable
                 TextColumn::make('number')
                     ->label('№')
                     ->sortable(),
+                TextColumn::make('display_title')
+                    ->label('Назва')
+                    ->state(fn (Episode $record): ?string => self::titles($record)[0] ?? null)
+                    ->description(fn (Episode $record): ?string => implode(' · ', array_slice(self::titles($record), 1)) ?: null)
+                    ->wrap()
+                    ->searchable(['title', 'title_en', 'title_uk', 'title_ja'])
+                    // Sort by the shown title, ignoring opening quotes.
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        "REPLACE(COALESCE(NULLIF(title_uk, ''), NULLIF(title_en, ''), title), '«', '') " . ($direction === 'desc' ? 'desc' : 'asc'),
+                    )),
                 TextColumn::make('title')
                     ->label('Назва (ромадзі)')
-                    ->limit(40),
+                    ->limit(40)
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('title_en')
                     ->label('Назва (EN)')
                     ->limit(40)
-                    ->toggleable(),
-                TextColumn::make('title_uk')
-                    ->label('Назва (UK)')
-                    ->limit(40)
-                    ->toggleable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('aired')
                     ->label('Дата виходу')
                     ->date()
@@ -66,7 +76,7 @@ class EpisodesTable
                     ->formatStateUsing(fn ($state): ?string => $state ? 'Видалено' : null)
                     ->color('danger')
                     ->placeholder('')
-                    ->toggleable()
+                    ->visible(fn (ListEpisodes $livewire): bool => filled($livewire->getTableFilterState('trashed')['value'] ?? null))
                     ->sortable(),
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('anime_id')->orderBy('number'))
@@ -153,5 +163,15 @@ class EpisodesTable
                 }
             }
         });
+    }
+
+    /**
+     * Distinct titles, Ukrainian first.
+     *
+     * @return list<string>
+     */
+    private static function titles(Episode $episode): array
+    {
+        return array_values(array_unique(array_filter([$episode->title_uk, $episode->title_en, $episode->title])));
     }
 }

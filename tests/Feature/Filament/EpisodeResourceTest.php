@@ -139,6 +139,28 @@ class EpisodeResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_titles_share_one_column_that_is_sorted_by_the_shown_title(): void
+    {
+        $quoted = Episode::factory()->create(['title' => 'Romaji', 'title_en' => 'English', 'title_uk' => '«Балада»']);
+        $plain = Episode::factory()->create(['title' => 'Aaa', 'title_en' => 'Aaa', 'title_uk' => 'Вальс']);
+        $untranslated = Episode::factory()->create(['title' => 'Zzz', 'title_en' => 'Blues', 'title_uk' => null]);
+
+        Livewire::test(ListEpisodes::class)
+            ->assertTableColumnStateSet('display_title', '«Балада»', $quoted)
+            ->assertTableColumnHasDescription('display_title', 'English · Romaji', $quoted)
+            ->assertTableColumnStateSet('display_title', 'Blues', $untranslated)
+            ->sortTable('display_title')
+            ->assertCanSeeTableRecords([$untranslated, $quoted, $plain], inOrder: true)
+            ->sortTable('display_title', 'desc')
+            ->assertCanSeeTableRecords([$plain, $quoted, $untranslated], inOrder: true)
+            ->searchTable('Romaji')
+            ->assertCanSeeTableRecords([$quoted])
+            ->assertCanNotSeeTableRecords([$plain, $untranslated])
+            ->assertTableColumnHidden('deleted_at')
+            ->filterTable('trashed', true)
+            ->assertTableColumnVisible('deleted_at');
+    }
+
     public function test_view_page_renders(): void
     {
         $episode = Episode::factory()->create();
