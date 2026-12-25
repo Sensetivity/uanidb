@@ -52,7 +52,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property AnimeRatingEnum|null $rating Age rating
  * @property float|null $score Average user score
  * @property int|null $rank Popularity rank
- * @property float|null $popularity Popularity score
+ * @property float|null $popularity MAL popularity rank, 1 is the most popular
  * @property string|null $source_image_url Original image URL from API
  * @property Carbon|null $last_synced_at When last successfully synced from API
  * @property float $sync_priority Cached priority score for sync ordering

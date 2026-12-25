@@ -110,6 +110,15 @@ class AnimeBuilder extends Builder
         return $this->where('sync_priority', '>', 0)->orderByDesc('sync_priority');
     }
 
+    /**
+     * Order by popularity. MAL stores it as a rank where 1 is the most popular, so "desc" sorts ranks ascending.
+     */
+    public function orderByPopularity(string $direction = 'desc'): self
+    {
+        return $this->orderByRaw('animes.popularity is null')
+            ->orderBy('animes.popularity', $direction === 'desc' ? 'asc' : 'desc');
+    }
+
     public function relatedPlaceholders(): self
     {
         return $this->where('type', AnimeTypeEnum::UNKNOWN)

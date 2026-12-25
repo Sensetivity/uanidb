@@ -38,7 +38,7 @@ class HomeService
     {
         return Anime::query()
             ->whereNotNull('score')
-            ->orderByDesc('popularity')
+            ->orderByPopularity()
             ->with(['genres', 'studios', 'media'])
             ->limit($limit)
             ->get();

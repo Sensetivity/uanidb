@@ -144,6 +144,15 @@ class AnimeIndexTest extends TestCase
             ->assertSee('TV Show');
     }
 
+    public function test_popularity_sort_puts_the_best_rank_first_and_unranked_last(): void
+    {
+        Anime::factory()->create(['title' => 'Unranked', 'popularity' => null]);
+        Anime::factory()->create(['title' => 'Obscure', 'popularity' => 30000]);
+        Anime::factory()->create(['title' => 'Naruto', 'popularity' => 9]);
+
+        Livewire::test(AnimeIndex::class)->assertSeeInOrder(['Naruto', 'Obscure', 'Unranked']);
+    }
+
     public function test_reset_filters_clears_all(): void
     {
         Anime::factory()->create(['type' => AnimeTypeEnum::TV]);

@@ -48,7 +48,11 @@ class AnimeService
             )
             ->when($filters->minScore, fn ($q, $score) => $q->byMinScore($score))
             ->with(['genres', 'studios', 'media'])
-            ->orderBy($filters->sortBy, $filters->sortDirection)
+            ->when(
+                $filters->sortBy === 'popularity',
+                fn ($q) => $q->orderByPopularity($filters->sortDirection),
+                fn ($q) => $q->orderBy($filters->sortBy, $filters->sortDirection),
+            )
             ->paginate($perPage);
     }
 
@@ -73,7 +77,7 @@ class AnimeService
         $query = Anime::query()->with(['genres', 'studios', 'media']);
 
         return match ($category) {
-            RankingCategoryEnum::Popular => $query->orderByDesc('popularity')->paginate($perPage),
+            RankingCategoryEnum::Popular => $query->orderByPopularity()->paginate($perPage),
             RankingCategoryEnum::Movies => $query->byType(AnimeTypeEnum::MOVIE)->whereNotNull('score')->orderByDesc('score')->paginate($perPage),
             RankingCategoryEnum::Ova => $query->byType(AnimeTypeEnum::OVA)->whereNotNull('score')->orderByDesc('score')->paginate($perPage),
             RankingCategoryEnum::Top => $query->whereNotNull('score')->orderByDesc('score')->paginate($perPage),
@@ -87,7 +91,7 @@ class AnimeService
     {
         return Anime::query()
             ->whereNotNull('score')
-            ->orderByDesc('popularity')
+            ->orderByPopularity()
             ->with(['genres', 'studios', 'media'])
             ->limit($limit)
             ->get();
