@@ -6,8 +6,10 @@ use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\TitleImport\TitleImportService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
 
@@ -83,6 +85,23 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
         ]);
     }
 
+    public function test_imports_titles_from_anidb_for_several_episodes(): void
+    {
+        $anime = Anime::factory()->create(['anidb_id' => 5373]);
+        Episode::factory()->for($anime)->count(2)->sequence(['number' => 1], ['number' => 2])->create(['title_uk' => null]);
+        Storage::fake('local')->put('anidb/anime_5373.xml', <<<'XML'
+            <anime id="5373"><episodes>
+                <episode id="1"><epno type="1">1</epno><title xml:lang="uk">Перший</title></episode>
+                <episode id="2"><epno type="1">2</epno><title xml:lang="uk">Другий</title></episode>
+            </episodes></anime>
+            XML);
+        Model::preventLazyLoading();
+
+        (new ImportAniDbEpisodeTitlesJob($anime->id))->handle($this->app->make(TitleImportService::class));
+
+        $this->assertSame(['Перший', 'Другий'], $anime->episodes()->orderBy('number')->pluck('title_uk')->all());
+    }
+
     public function test_skips_anime_without_anidb_id(): void
     {
         $anime = Anime::factory()->create(['anidb_id' => null]);
@@ -112,5 +131,12 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
 
         $job = new ImportAniDbEpisodeTitlesJob(99999);
         $job->handle($mock);
+    }
+
+    protected function tearDown(): void
+    {
+        Model::preventLazyLoading(false);
+
+        parent::tearDown();
     }
 }

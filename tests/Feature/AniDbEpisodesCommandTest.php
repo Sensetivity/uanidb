@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\TitleImport\TitleImportService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Mockery;
 use Tests\TestCase;
 
@@ -94,5 +96,24 @@ class AniDbEpisodesCommandTest extends TestCase
         $this->artisan('anidb:import-episodes', ['malId' => 100])
             ->expectsOutputToContain('Imported 3 episode title(s)')
             ->assertExitCode(0);
+    }
+
+    public function test_imports_titles_from_anidb_for_several_episodes(): void
+    {
+        $anime = Anime::factory()->create(['anidb_id' => 5373]);
+        Episode::factory()->for($anime)->count(2)->sequence(['number' => 1], ['number' => 2])->create(['title_uk' => null]);
+        Storage::fake('local')->put('anidb/anime_5373.xml', '<anime><episodes><episode><epno type="1">2</epno><title xml:lang="uk">Другий</title></episode></episodes></anime>');
+        Model::preventLazyLoading();
+
+        $this->artisan('anidb:import-episodes', ['malId' => $anime->mal_id])->assertSuccessful();
+
+        $this->assertSame([null, 'Другий'], $anime->episodes()->orderBy('number')->pluck('title_uk')->all());
+    }
+
+    protected function tearDown(): void
+    {
+        Model::preventLazyLoading(false);
+
+        parent::tearDown();
     }
 }

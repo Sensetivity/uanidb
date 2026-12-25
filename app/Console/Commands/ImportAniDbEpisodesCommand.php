@@ -75,7 +75,8 @@ class ImportAniDbEpisodesCommand extends Command
 
         Episode::query()
             ->where('anime_id', $anime->id)
-            ->chunk(100, function ($episodes) use ($service, $force, &$count): void {
+            ->with('anime')
+            ->chunkById(100, function ($episodes) use ($service, $force, &$count): void {
                 foreach ($episodes as $episode) {
                     if ($service->importEpisode($episode, $force)) {
                         $count++;

@@ -49,6 +49,7 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
             $count = 0;
 
             $query
+                ->with('anime')
                 ->chunkById(100, function ($episodes) use ($service, &$count): void {
                     foreach ($episodes as $episode) {
                         if ($service->importEpisode($episode, $this->force)) {
