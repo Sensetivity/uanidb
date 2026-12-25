@@ -52,6 +52,11 @@ interface AnimeDataProvider
     public function getCharacterDetails(int $id): ?ProfileDetailsDto;
 
     /**
+     * Get an episode with its synopsis and duration, or null when it does not exist.
+     */
+    public function getEpisodeDetails(int $animeId, int $episodeId): ?EpisodeDto;
+
+    /**
      * Get a person's profile, or null when it does not exist.
      */
     public function getPersonDetails(int $id): ?ProfileDetailsDto;

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Episodes\Pages;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Concerns\FullWidthPage;
 use App\Filament\Resources\Episodes\EpisodeResource;
 use Filament\Actions\EditAction;
@@ -16,6 +17,7 @@ class ViewEpisode extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            UpdateProfileDetailsAction::make(),
             EditAction::make(),
         ];
     }

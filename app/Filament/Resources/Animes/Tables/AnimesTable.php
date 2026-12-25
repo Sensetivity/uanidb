@@ -11,10 +11,12 @@ use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Jobs\ImportAniDbTitlesJob;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Jobs\ImportEpisodesJob;
+use App\Jobs\ImportProfileDetailsJob;
 use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
+use App\Models\Episode;
 use App\Models\Season;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -28,6 +30,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -135,6 +138,16 @@ class AnimesTable
                         fn (Anime $record): ImportEpisodesJob => new ImportEpisodesJob($record->id),
                         'gray'
                     )->hidden(fn (Anime $record): bool => ! $record->type->supportsEpisodes()),
+                    Action::make('import_episode_details')
+                        ->label('Описи епізодів з MAL')
+                        ->icon(Heroicon::OutlinedDocumentText)
+                        ->color('gray')
+                        ->visible(fn (Anime $record): bool => ! $record->trashed() && $record->mal_id > 0 && $record->type->supportsEpisodes())
+                        ->requiresConfirmation()
+                        ->modalHeading('Завантажити описи епізодів з MAL?')
+                        ->modalDescription('Заповняться лише порожні описи й тривалість. Кожен епізод — окремий запит, приблизно один за секунду.')
+                        ->modalSubmitActionLabel('Завантажити')
+                        ->action(fn (Anime $record) => self::queueEpisodeDetails($record)),
                     self::dispatchAction(
                         'reimport_characters',
                         'Повторний імпорт персонажів',
@@ -250,5 +263,16 @@ class AnimesTable
                     'year' => filled($data['year'] ?? null) ? 'Рік ' . (int) $data['year'] : null,
                 ]);
             });
+    }
+
+    private static function queueEpisodeDetails(Anime $anime): void
+    {
+        $episodes = Episode::query()->withMissingDetails()->where('anime_id', $anime->id)->orderBy('number')->get();
+        $episodes->each(fn (Episode $episode) => ImportProfileDetailsJob::dispatch($episode));
+
+        Notification::make()
+            ->title($episodes->isEmpty() ? 'Немає епізодів без опису чи тривалості' : "Епізодів у черзі — {$episodes->count()}")
+            ->status($episodes->isEmpty() ? 'warning' : 'success')
+            ->send();
     }
 }

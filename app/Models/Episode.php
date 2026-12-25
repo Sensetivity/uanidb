@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EpisodeTypeEnum;
+use App\Models\Builders\EpisodeBuilder;
 use Carbon\Carbon;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Collection;
@@ -37,12 +38,15 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $duration Duration in minutes
  * @property float|null $rating Episode rating
  * @property int|null $status Episode status
+ * @property Carbon|null $details_synced_at When MAL details were last imported
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  *
  * @property-read Anime $anime The anime this episode belongs to
  * @property-read Collection|Comment[] $comments Comments on this episode
+ *
+ * @method static EpisodeBuilder query()
  */
 class Episode extends BaseModel
 {
@@ -68,6 +72,7 @@ class Episode extends BaseModel
         'duration' => 'integer',
         'rating' => 'float',
         'status' => 'integer',
+        'details_synced_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
@@ -119,6 +124,14 @@ class Episode extends BaseModel
         }
 
         return $this->aired && $this->aired->isPast();
+    }
+
+    /**
+     * @param \Illuminate\Database\Query\Builder $query
+     */
+    public function newEloquentBuilder($query): EpisodeBuilder
+    {
+        return new EpisodeBuilder($query);
     }
 
     /**

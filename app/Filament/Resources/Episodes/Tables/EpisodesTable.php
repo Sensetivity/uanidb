@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Episodes\Tables;
 
 use App\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
+use App\Filament\Actions\UpdateProfileDetailsAction;
+use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Models\Anime;
@@ -106,6 +108,7 @@ class EpisodesTable
                 EditAction::make()->iconButton(),
                 RestoreAction::make()->iconButton(),
                 ActionGroup::make([
+                    UpdateProfileDetailsAction::make(),
                     Action::make('import_anidb_title')
                         ->label('Імпорт назви AniDB')
                         ->icon(Heroicon::OutlinedTag)
@@ -125,6 +128,7 @@ class EpisodesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    UpdateProfileDetailsBulkAction::make(),
                     BulkAction::make('importAniDbTitles')
                         ->label('Імпорт назв AniDB')
                         ->icon(Heroicon::OutlinedTag)

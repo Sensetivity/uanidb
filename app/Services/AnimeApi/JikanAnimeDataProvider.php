@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Jikan\Exception\ParserException;
 use Jikan\Model\Anime\Anime;
 use Jikan\Model\Anime\AnimeCharactersAndStaff;
+use Jikan\Model\Anime\AnimeEpisode;
 use Jikan\Model\Anime\AnimeVideos;
 use Jikan\Model\Anime\Episodes;
 use Jikan\Model\Character\Character;
@@ -30,6 +31,7 @@ use Jikan\Model\Top\TopAnime;
 use Jikan\Model\Top\TopAnimeListItem;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeCharactersAndStaffRequest;
+use Jikan\Request\Anime\AnimeEpisodeRequest;
 use Jikan\Request\Anime\AnimeEpisodesRequest;
 use Jikan\Request\Anime\AnimeRequest;
 use Jikan\Request\Anime\AnimeVideosRequest;
@@ -185,6 +187,19 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             about: $this->plainText($character->getAbout()),
             japaneseName: $this->plainText($character->getNameKanji()),
         ) : null;
+    }
+
+    public function getEpisodeDetails(int $animeId, int $episodeId): ?EpisodeDto
+    {
+        $request = new AnimeEpisodeRequest($animeId, $episodeId);
+        $episode = $this->fetchOrNull($request, fn (): AnimeEpisode => $this->client->getAnimeEpisode($request));
+
+        return $episode ? EpisodeDto::fromJikanArray([
+            'mal_id' => $episodeId,
+            'title' => $episode->getTitle(),
+            'synopsis' => $this->plainText($episode->getSynopsis()),
+            'duration' => $episode->getDuration(),
+        ], $episodeId) : null;
     }
 
     public function getPersonDetails(int $id): ?ProfileDetailsDto

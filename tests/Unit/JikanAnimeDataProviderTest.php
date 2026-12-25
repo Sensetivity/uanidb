@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeApi\JikanAnimeDataProvider;
 use Jikan\Exception\BadResponseException;
+use Jikan\Model\Anime\AnimeEpisode;
 use Jikan\Model\Anime\AnimeVideos;
 use Jikan\Model\Anime\EpisodeListItem;
 use Jikan\Model\Anime\Episodes;
@@ -56,10 +57,26 @@ class JikanAnimeDataProviderTest extends TestCase
         $client = $this->createStub(MalClient::class);
         $client->method('getCharacter')->willThrowException(new BadResponseException('Missing', 404));
         $client->method('getPerson')->willThrowException(new BadResponseException('Missing', 404));
+        $client->method('getAnimeEpisode')->willThrowException(new BadResponseException('Missing', 404));
         $provider = new JikanAnimeDataProvider($client);
 
         $this->assertNull($provider->getCharacterDetails(1));
         $this->assertNull($provider->getPersonDetails(1));
+        $this->assertNull($provider->getEpisodeDetails(1, 1));
+    }
+
+    public function test_episode_details_are_mapped(): void
+    {
+        $episode = $this->createStub(AnimeEpisode::class);
+        $episode->method('getTitle')->willReturn('Asteroid Blues');
+        $episode->method('getSynopsis')->willReturn('Spike &amp; Jet');
+        $episode->method('getDuration')->willReturn(1435);
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnimeEpisode')->willReturn($episode);
+
+        $details = (new JikanAnimeDataProvider($client))->getEpisodeDetails(1, 5);
+
+        $this->assertSame(['Spike & Jet', 24, 5], [$details->synopsis, $details->duration, $details->number]);
     }
 
     public function test_episode_pagination_preserves_mal_episode_numbers(): void

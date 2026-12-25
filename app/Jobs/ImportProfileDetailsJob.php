@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Person;
 use App\Services\ProfileDetails\ProfileDetailsImporter;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,7 +19,7 @@ class ImportProfileDetailsJob implements ShouldQueue
     public int $maxExceptions = 3;
     public int $tries = 5;
 
-    public function __construct(public readonly Character|Person $record) {}
+    public function __construct(public readonly Character|Person|Episode $record) {}
 
     public function handle(ProfileDetailsImporter $importer): void
     {

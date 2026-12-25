@@ -3,8 +3,10 @@
 namespace App\Services\ProfileDetails;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Dto\EpisodeDto;
 use App\Enums\CharacterRoleEnum;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Person;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Illuminate\Support\Collection;
@@ -27,11 +29,13 @@ final readonly class ProfileDetailsImporter
      *
      * @throws JikanAnimeApiClientException
      */
-    public function import(Character|Person $record): bool
+    public function import(Character|Person|Episode $record): bool
     {
-        $details = $record instanceof Character
-            ? $this->provider->getCharacterDetails((int) $record->mal_id)
-            : $this->provider->getPersonDetails((int) $record->mal_id);
+        $details = match (true) {
+            $record instanceof Character => $this->provider->getCharacterDetails((int) $record->mal_id),
+            $record instanceof Person => $this->provider->getPersonDetails((int) $record->mal_id),
+            $record instanceof Episode => $this->episodeDetails($record),
+        };
 
         if (! $details) {
             Log::warning('MAL profile not found.', $this->logContext($record));
@@ -42,13 +46,20 @@ final readonly class ProfileDetailsImporter
 
         // The request takes a while, so reload to keep edits saved in the meantime.
         $record->refresh();
-        $values = [
-            // Stay within the TEXT column's byte limit.
-            'about' => $details->about === null ? null : mb_strcut($details->about, 0, 65535),
-            'japanese_name' => $details->japaneseName === null ? null : mb_substr($details->japaneseName, 0, 255),
-        ];
-        if ($record instanceof Person) {
-            $values['birth_date'] = $details->birthDate;
+        // Long texts are cut to the TEXT column's byte limit.
+        if ($details instanceof EpisodeDto) {
+            $values = [
+                'synopsis' => $details->synopsis === null ? null : mb_strcut($details->synopsis, 0, 65535),
+                'duration' => $details->duration,
+            ];
+        } else {
+            $values = [
+                'about' => $details->about === null ? null : mb_strcut($details->about, 0, 65535),
+                'japanese_name' => $details->japaneseName === null ? null : mb_substr($details->japaneseName, 0, 255),
+            ];
+            if ($record instanceof Person) {
+                $values['birth_date'] = $details->birthDate;
+            }
         }
 
         foreach ($values as $field => $value) {
@@ -99,28 +110,36 @@ final readonly class ProfileDetailsImporter
         return ['processed' => $processed, 'failed' => $failed, 'stopped' => false];
     }
 
+    private function episodeDetails(Episode $episode): ?EpisodeDto
+    {
+        // A deleted anime is not returned by the relation.
+        $anime = $episode->anime()->first();
+
+        return $anime ? $this->provider->getEpisodeDetails((int) $anime->mal_id, (int) $episode->mal_id) : null;
+    }
+
     /** @return array{type: string, id: int, mal_id: int|null} */
-    private function logContext(Character|Person $record): array
+    private function logContext(Character|Person|Episode $record): array
     {
         return ['type' => class_basename($record), 'id' => $record->id, 'mal_id' => $record->mal_id];
     }
 
-    private function markAsProcessed(Character|Person $record): void
+    private function markAsProcessed(Character|Person|Episode $record): void
     {
         $record->setAttribute('details_synced_at', now());
         $record->save();
     }
 
-    /** @return Collection<int, Character|Person> */
+    /** @return Collection<int, Character|Person|Episode> */
     private function nextBatch(int $limit): Collection
     {
         $mainCharacters = Character::query()->pendingDetails()
             ->whereHas('animes', fn ($animes) => $animes->where('anime_character.role', CharacterRoleEnum::Main));
         $people = Person::query()->pendingDetails()->withKeyRoles();
 
-        /** @var Collection<int, Character|Person> $batch */
+        /** @var Collection<int, Character|Person|Episode> $batch */
         $batch = collect();
-        foreach ([$mainCharacters, $people, Character::query()->pendingDetails()] as $query) {
+        foreach ([$mainCharacters, $people, Character::query()->pendingDetails(), Episode::query()->pendingDetails()] as $query) {
             $remaining = $limit - $batch->count();
             if ($remaining < 1) {
                 break;

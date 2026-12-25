@@ -14,7 +14,7 @@ class ImportDetails extends Command
      *
      * @var string
      */
-    protected $description = 'Import missing character and people details from MAL';
+    protected $description = 'Import missing character, people and episode details from MAL';
 
     /**
      * The name and signature of the console command.

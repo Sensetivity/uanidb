@@ -30,7 +30,7 @@ readonly class EpisodeDto
             title: self::normalizeTitle($data['title'] ?? null) ?? 'Episode ' . $number,
             titleJa: self::normalizeTitle($data['title_japanese'] ?? null),
             titleRo: self::normalizeTitle($data['title_romanji'] ?? null),
-            synopsis: null,
+            synopsis: $data['synopsis'] ?? null,
             aired: isset($data['aired']) ? Carbon::parse($data['aired']) : null,
             duration: isset($data['duration']) ? (int) round($data['duration'] / 60) : null,
             filler: $data['filler'] ?? false,

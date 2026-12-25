@@ -4,12 +4,18 @@ namespace Tests\Feature\Filament;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\ProfileDetailsDto;
+use App\Enums\AnimeTypeEnum;
+use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\Pages\ViewCharacter;
+use App\Filament\Resources\Episodes\Pages\ListEpisodes;
+use App\Filament\Resources\Episodes\Pages\ViewEpisode;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Jobs\ImportProfileDetailsJob;
+use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Person;
 use App\Models\User;
 use App\Services\ProfileDetails\ProfileDetailsImporter;
@@ -30,8 +36,27 @@ class ProfileDetailsActionsTest extends TestCase
     {
         return [
             'character' => [Character::class, ListCharacters::class, ViewCharacter::class],
+            'episode' => [Episode::class, ListEpisodes::class, ViewEpisode::class],
             'person' => [Person::class, ListPeople::class, ViewPerson::class],
         ];
+    }
+
+    public function test_anime_action_queues_only_its_episodes_with_missing_details(): void
+    {
+        Bus::fake(ImportProfileDetailsJob::class);
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $missing = Episode::factory()->for($anime)->create(['details_synced_at' => now()]);
+        Episode::factory()->for($anime)->create(['synopsis' => 'Є', 'duration' => 24]);
+        Episode::factory()->create();
+        $movie = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+
+        Livewire::test(ListAnimes::class)
+            ->assertActionHidden(TestAction::make('import_episode_details')->table($movie))
+            ->callAction(TestAction::make('import_episode_details')->table($anime))
+            ->assertNotified('Епізодів у черзі — 1');
+
+        Bus::assertDispatchedTimes(ImportProfileDetailsJob::class, 1);
+        Bus::assertDispatched(ImportProfileDetailsJob::class, fn (ImportProfileDetailsJob $job): bool => $missing->is($job->record));
     }
 
     public function test_job_updates_a_person_outside_the_key_staff(): void

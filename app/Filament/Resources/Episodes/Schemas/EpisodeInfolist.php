@@ -38,6 +38,10 @@ class EpisodeInfolist
                 TextEntry::make('synopsis_uk')
                     ->label('Опис (українською)')
                     ->columnSpanFull(),
+                TextEntry::make('details_synced_at')
+                    ->label('Перевірено на MAL')
+                    ->dateTime()
+                    ->placeholder('Ще ні'),
                 TextEntry::make('created_at')
                     ->label('Створено')
                     ->dateTime(),

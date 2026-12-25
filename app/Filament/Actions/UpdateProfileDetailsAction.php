@@ -4,6 +4,7 @@ namespace App\Filament\Actions;
 
 use App\Jobs\ImportProfileDetailsJob;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\Person;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -25,8 +26,8 @@ class UpdateProfileDetailsAction extends Action
             ->tooltip('Заповнити порожні поля даними з MAL')
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('gray')
-            ->visible(fn (Character|Person $record): bool => ! $record->trashed() && $record->mal_id > 0)
-            ->action(function (Character|Person $record): void {
+            ->visible(fn (Character|Person|Episode $record): bool => ! $record->trashed() && $record->mal_id > 0)
+            ->action(function (Character|Person|Episode $record): void {
                 ImportProfileDetailsJob::dispatch($record);
 
                 Notification::make()

@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Dto\EpisodeDto;
 use App\Dto\ProfileDetailsDto;
 use App\Enums\CharacterRoleEnum;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\Person;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
@@ -23,6 +25,36 @@ class ImportDetailsCommandTest extends TestCase
     use RefreshDatabase;
 
     private MockInterface $provider;
+
+    public function test_batch_fills_missing_episode_details_after_characters_and_skips_recent_episodes(): void
+    {
+        $anime = Anime::factory()->create();
+        $edited = Episode::factory()->for($anime)->create(['number' => 1, 'mal_id' => 1, 'synopsis' => 'Мій опис', 'duration' => null]);
+        $empty = Episode::factory()->for($anime)->create(['number' => 2, 'mal_id' => 2, 'aired' => now()->subDays(8)]);
+        $missing = Episode::factory()->for($anime)->create(['number' => 3, 'mal_id' => 3]);
+        Episode::factory()->for($anime)->create(['number' => 4, 'mal_id' => 4, 'synopsis' => 'Є', 'duration' => 24]);
+        Episode::factory()->for($anime)->create(['number' => 5, 'mal_id' => 5, 'aired' => now()->subDays(2)]);
+        Episode::factory()->for($anime)->create(['number' => 6, 'mal_id' => null]);
+        Episode::factory()->for($anime)->create(['number' => 7, 'mal_id' => 6])->delete();
+        $deletedAnime = Anime::factory()->create();
+        Episode::factory()->for($deletedAnime)->create();
+        $deletedAnime->delete();
+        $character = Character::factory()->create();
+        $this->provider->shouldReceive('getCharacterDetails')->once()->ordered()->with($character->mal_id)->andReturn(new ProfileDetailsDto());
+        foreach ([1, 2] as $number) {
+            $this->provider->shouldReceive('getEpisodeDetails')->once()->ordered()->with($anime->mal_id, $number)
+                ->andReturn(new EpisodeDto($number, $number, 'Title from MAL', synopsis: 'MAL', duration: 24));
+        }
+        $this->provider->shouldReceive('getEpisodeDetails')->once()->ordered()->with($anime->mal_id, 3)->andReturnNull();
+
+        $this->artisan('import:details')->assertSuccessful();
+        $this->artisan('import:details')->expectsOutputToContain('Processed 0 profile(s)')->assertSuccessful();
+
+        $this->assertSame(['Мій опис', 24], [$edited->refresh()->synopsis, $edited->duration]);
+        $this->assertSame(['MAL', 24, $empty->title], [$empty->refresh()->synopsis, $empty->duration, $empty->title]);
+        $this->assertNotNull($missing->refresh()->details_synced_at);
+        $this->assertNull($missing->synopsis);
+    }
 
     public function test_batch_imports_main_characters_then_key_people_then_other_characters(): void
     {
