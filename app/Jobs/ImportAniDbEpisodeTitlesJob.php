@@ -18,9 +18,11 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
 
     public int $timeout = 600;
 
+    /** @param list<int>|null $episodeIds Limit the import to these episodes. */
     public function __construct(
         private readonly int $animeId,
         private readonly bool $force = false,
+        private readonly ?array $episodeIds = null,
     ) {}
 
     public function handle(TitleImportService $service): void
@@ -38,14 +40,16 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
                 return;
             }
 
-            $totalEpisodes = Episode::query()->where('anime_id', $anime->id)->count();
+            $query = Episode::query()
+                ->where('anime_id', $anime->id)
+                ->when($this->episodeIds !== null, fn ($episodes) => $episodes->whereKey($this->episodeIds));
+            $totalEpisodes = $query->count();
             Log::info("ImportAniDbEpisodeTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->anidb_id}), {$totalEpisodes} episode(s).");
 
             $count = 0;
 
-            Episode::query()
-                ->where('anime_id', $anime->id)
-                ->chunk(100, function ($episodes) use ($service, &$count): void {
+            $query
+                ->chunkById(100, function ($episodes) use ($service, &$count): void {
                     foreach ($episodes as $episode) {
                         if ($service->importEpisode($episode, $this->force)) {
                             $count++;

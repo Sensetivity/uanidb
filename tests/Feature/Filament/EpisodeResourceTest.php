@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Contracts\Services\TitleImport\TitleImportProvider;
 use App\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Episodes\Pages\CreateEpisode;
 use App\Filament\Resources\Episodes\Pages\EditEpisode;
@@ -9,7 +10,10 @@ use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Filament\Resources\Episodes\Pages\ViewEpisode;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\ImportLog;
 use App\Models\User;
+use App\Services\TitleImport\Dto\EpisodeTitleImportDto;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -19,6 +23,28 @@ class EpisodeResourceTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    public function test_bulk_anidb_import_updates_only_selected_episodes_with_a_mapping(): void
+    {
+        $mapped = Anime::factory()->create(['anidb_id' => 23]);
+        [$selected, $translated, $unselected] = Episode::factory()->count(3)->for($mapped)
+            ->sequence(['number' => 1, 'title_uk' => null], ['number' => 2, 'title_uk' => 'Ручна назва'], ['number' => 3, 'title_uk' => null])
+            ->create()->all();
+        $unmapped = Episode::factory()->for(Anime::factory()->create(['anidb_id' => null]))->create(['title_uk' => null]);
+        $this->mock(TitleImportProvider::class)->shouldReceive('getEpisodeUkTitle')->once()
+            ->andReturn(new EpisodeTitleImportDto('Перший'));
+
+        Livewire::test(ListEpisodes::class)
+            ->selectTableRecords([$selected, $translated, $unmapped])
+            ->callAction(TestAction::make('importAniDbTitles')->table()->bulk())
+            ->assertNotified();
+
+        $this->assertSame('Перший', $selected->refresh()->title_uk);
+        $this->assertSame('Ручна назва', $translated->refresh()->title_uk);
+        $this->assertNull($unselected->refresh()->title_uk);
+        $this->assertNull($unmapped->refresh()->title_uk);
+        $this->assertSame($mapped->id, ImportLog::query()->sole()->anime_id);
+    }
 
     public function test_can_create_episode(): void
     {
@@ -89,6 +115,20 @@ class EpisodeResourceTest extends TestCase
 
         Livewire::test(EditEpisode::class, ['record' => $episode->id])
             ->assertOk();
+    }
+
+    public function test_episodes_are_ordered_by_anime_and_number(): void
+    {
+        [$first, $second] = Anime::factory()->count(2)->create()->all();
+        $episodes = [
+            Episode::factory()->for($second)->create(['number' => 1]),
+            Episode::factory()->for($first)->create(['number' => 10]),
+            Episode::factory()->for($first)->create(['number' => 2]),
+        ];
+
+        Livewire::test(ListEpisodes::class)
+            ->assertTableColumnExists('number')
+            ->assertCanSeeTableRecords([$episodes[2], $episodes[1], $episodes[0]], inOrder: true);
     }
 
     public function test_list_page_renders(): void

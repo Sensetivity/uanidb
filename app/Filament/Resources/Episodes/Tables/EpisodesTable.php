@@ -3,10 +3,14 @@
 namespace App\Filament\Resources\Episodes\Tables;
 
 use App\Enums\EpisodeTypeEnum;
+use App\Filament\Actions\ImportRun;
+use App\Jobs\ImportAniDbEpisodeTitlesJob;
+use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\TitleImport\TitleImportService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -21,6 +25,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class EpisodesTable
 {
@@ -33,6 +39,9 @@ class EpisodesTable
                     ->limit(30)
                     ->sortable()
                     ->searchable(),
+                TextColumn::make('number')
+                    ->label('№')
+                    ->sortable(),
                 TextColumn::make('title')
                     ->label('Назва (ромадзі)')
                     ->limit(40),
@@ -60,7 +69,7 @@ class EpisodesTable
                     ->toggleable()
                     ->sortable(),
             ])
-            ->defaultSort('aired', 'desc')
+            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('anime_id')->orderBy('number'))
             ->filters([
                 SelectFilter::make('anime_id')
                     ->label('Аніме')
@@ -106,10 +115,43 @@ class EpisodesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('importAniDbTitles')
+                        ->label('Імпорт назв AniDB')
+                        ->icon(Heroicon::OutlinedTag)
+                        ->requiresConfirmation()
+                        ->modalHeading('Імпортувати назви вибраних епізодів з AniDB?')
+                        ->modalDescription('Наявні українські назви залишаться без змін. Епізоди аніме без AniDB ID буде пропущено.')
+                        ->modalSubmitActionLabel('Імпортувати')
+                        ->action(fn (Collection $records) => self::queueAniDbTitles($records))
+                        ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** @param Collection<int, Episode> $episodes */
+    private static function queueAniDbTitles(Collection $episodes): void
+    {
+        $animes = Anime::query()->whereNotNull('anidb_id')->findMany($episodes->pluck('anime_id')->unique());
+        $episodes = $episodes->filter(fn (Episode $episode): bool => ! $episode->trashed()
+            && blank($episode->title_uk)
+            && $animes->contains($episode->anime_id));
+
+        if ($episodes->isEmpty()) {
+            Notification::make()->title('Немає епізодів для імпорту назв')->warning()->send();
+
+            return;
+        }
+
+        ImportRun::start("Епізодів у черзі — {$episodes->count()}", function () use ($animes, $episodes): void {
+            foreach ($animes as $anime) {
+                $episodeIds = array_values($episodes->where('anime_id', $anime->id)->map(fn (Episode $episode): int => $episode->id)->all());
+                if ($episodeIds !== []) {
+                    (new ImportAniDbEpisodeTitlesJob($anime->id, episodeIds: $episodeIds))->dispatchTracked($anime->mal_id, $anime->id);
+                }
+            }
+        });
     }
 }
