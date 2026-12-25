@@ -77,7 +77,11 @@ class AnimeInfolist
                                     ->label('Рейтинг')
                                     ->placeholder('—'),
                                 TextEntry::make('broadcast')
-                                    ->label('Трансляція')
+                                    ->label('Час виходу (Київ)')
+                                    ->formatStateUsing(fn (Anime $record, string $state): string => $record->broadcastSchedule()['kyiv'] ?? $state)
+                                    ->helperText(fn (Anime $record): ?string => ($schedule = $record->broadcastSchedule())
+                                        ? "Японія: {$schedule['japan']}"
+                                        : null)
                                     ->placeholder('—'),
                             ]),
                         TextEntry::make('genres_list')

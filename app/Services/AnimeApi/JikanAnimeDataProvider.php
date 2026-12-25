@@ -97,6 +97,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             'producers' => $this->entries($anime->getProducers()),
             'licensors' => $this->entries($anime->getLicensors()),
             'source' => $anime->getSource(),
+            'broadcast' => $anime->getBroadcast(),
             'season' => isset($premiered[1]) ? strtolower($premiered[1]) : null,
             'year' => $premiered[2] ?? null,
             'relations' => $relations,

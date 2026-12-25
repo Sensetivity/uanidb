@@ -10,6 +10,7 @@ use App\Enums\CharacterRoleEnum;
 use App\Enums\SourceTypeEnum;
 use App\Models\Builders\AnimeBuilder;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Database\Factories\AnimeFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -117,6 +118,31 @@ class Anime extends BaseModel implements HasMedia
         'sync_priority' => 'float',
         'failed_sync_count' => 'integer',
     ];
+
+    /**
+     * Broadcast day and time in Kyiv and Japan, or null when MAL gives no exact slot.
+     *
+     * Japan has no daylight saving time, so the Kyiv time depends on the date: the current
+     * one for airing anime and the premiere for the rest.
+     *
+     * @return array{kyiv: string, japan: string}|null
+     */
+    public function broadcastSchedule(): ?array
+    {
+        if (! preg_match('/^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days? at (\d{1,2}):(\d{2}) \(JST\)$/i', $this->broadcast ?? '', $slot)) {
+            return null;
+        }
+
+        $date = $this->status === AnimeStatusEnum::AIRING || ! $this->aired_from
+            ? CarbonImmutable::now('Asia/Tokyo')
+            : CarbonImmutable::parse($this->aired_from->toDateString(), 'Asia/Tokyo');
+        $japan = $date->subDay()->next("{$slot[1]}day")->setTime((int) $slot[2], (int) $slot[3]);
+
+        return [
+            'kyiv' => $japan->setTimezone('Europe/Kyiv')->translatedFormat('l, H:i'),
+            'japan' => $japan->translatedFormat('l, H:i'),
+        ];
+    }
 
     /**
      * Get all characters associated with this anime.

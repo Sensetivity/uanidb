@@ -73,7 +73,9 @@ class AnimesTable
                     ->state(fn (Anime $record): string => $record->seasons->pluck('name')->join(', '))
                     ->tooltip(fn (Anime $record): ?string => implode(' · ', array_filter([
                         $record->aired_from?->format('d M Y'),
-                        $record->broadcast,
+                        ($schedule = $record->broadcastSchedule())
+                            ? "{$schedule['kyiv']} (Київ) / {$schedule['japan']} (Японія)"
+                            : $record->broadcast,
                     ])) ?: null),
                 TextColumn::make('aired_from')
                     ->label('Рік прем’єри')
