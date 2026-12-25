@@ -33,7 +33,7 @@ class BatchImportFromMalAction extends Action
             ->action(function (array $data): void {
                 $ids = array_filter(
                     array_map('trim', explode(',', $data['mal_ids'])),
-                    fn (string $id): bool => is_numeric($id) && (int) $id > 0,
+                    fn (string $id): bool => ctype_digit($id) && (int) $id > 0 && (int) $id <= 4294967295,
                 );
 
                 $ids = array_unique(array_map('intval', $ids));
@@ -47,16 +47,12 @@ class BatchImportFromMalAction extends Action
                     return;
                 }
 
-                foreach ($ids as $malId) {
-                    ImportAnimeJob::dispatch($malId, false, true);
-                }
-
                 $count = count($ids);
-
-                Notification::make()
-                    ->title("Поставлено в чергу імпорт {$count} аніме")
-                    ->success()
-                    ->send();
+                ImportRun::start("Поставлено в чергу імпорт {$count} аніме", function () use ($ids): void {
+                    foreach ($ids as $malId) {
+                        (new ImportAnimeJob($malId, translate: true))->dispatchTracked($malId);
+                    }
+                });
             });
     }
 }

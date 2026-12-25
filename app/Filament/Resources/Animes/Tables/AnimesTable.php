@@ -5,9 +5,10 @@ namespace App\Filament\Resources\Animes\Tables;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\SeasonOfYearEnum;
+use App\Filament\Actions\ImportRun;
+use App\Filament\Actions\ReimportAnimeAction;
 use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Jobs\ImportAniDbTitlesJob;
-use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Jobs\ImportEpisodesJob;
 use App\Jobs\ImportVideosJob;
@@ -27,7 +28,6 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
-use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -117,6 +117,7 @@ class AnimesTable
             ->recordActions([
                 ViewAction::make()->iconButton(),
                 EditAction::make()->iconButton(),
+                ReimportAnimeAction::make()->iconButton()->tooltip('Оновити з MAL'),
                 RestoreAction::make()->iconButton(),
                 ActionGroup::make([
                     self::dispatchAction(
@@ -124,30 +125,22 @@ class AnimesTable
                         'Перекласти',
                         Heroicon::OutlinedLanguage,
                         'Переклад поставлено в чергу',
-                        fn (Anime $record) => TranslateAnimeJob::dispatch($record->id, withEpisodes: true)
-                    ),
-                    self::dispatchAction(
-                        'reimport',
-                        'Повторний імпорт',
-                        Heroicon::OutlinedArrowPath,
-                        'Повторний імпорт поставлено в чергу',
-                        fn (Anime $record) => ImportAnimeJob::dispatch($record->mal_id, true),
-                        'warning'
+                        fn (Anime $record): TranslateAnimeJob => new TranslateAnimeJob($record->id, withEpisodes: true)
                     ),
                     self::dispatchAction(
                         'reimport_episodes',
                         'Повторний імпорт епізодів',
                         Heroicon::OutlinedFilm,
                         'Імпорт епізодів поставлено в чергу',
-                        fn (Anime $record) => ImportEpisodesJob::dispatch($record->id),
+                        fn (Anime $record): ImportEpisodesJob => new ImportEpisodesJob($record->id),
                         'gray'
-                    ),
+                    )->hidden(fn (Anime $record): bool => ! $record->type->supportsEpisodes()),
                     self::dispatchAction(
                         'reimport_characters',
                         'Повторний імпорт персонажів',
                         Heroicon::OutlinedUsers,
                         'Імпорт персонажів поставлено в чергу',
-                        fn (Anime $record) => ImportCharactersStaffJob::dispatch($record->id),
+                        fn (Anime $record): ImportCharactersStaffJob => new ImportCharactersStaffJob($record->id),
                         'gray'
                     ),
                     self::dispatchAction(
@@ -155,7 +148,7 @@ class AnimesTable
                         'Повторний імпорт відео',
                         Heroicon::OutlinedVideoCamera,
                         'Імпорт відео поставлено в чергу',
-                        fn (Anime $record) => ImportVideosJob::dispatch($record->id),
+                        fn (Anime $record): ImportVideosJob => new ImportVideosJob($record->id),
                         'gray'
                     ),
                     self::dispatchAction(
@@ -163,7 +156,7 @@ class AnimesTable
                         'Імпорт назв AniDB',
                         Heroicon::OutlinedTag,
                         'Імпорт назв AniDB поставлено в чергу',
-                        fn (Anime $record) => ImportAniDbTitlesJob::dispatch($record->id),
+                        fn (Anime $record): ImportAniDbTitlesJob => new ImportAniDbTitlesJob($record->id),
                         'info'
                     ),
                     self::dispatchAction(
@@ -171,9 +164,9 @@ class AnimesTable
                         'Імпорт назв епізодів AniDB',
                         Heroicon::OutlinedQueueList,
                         'Імпорт назв епізодів AniDB поставлено в чергу',
-                        fn (Anime $record) => ImportAniDbEpisodeTitlesJob::dispatch($record->id),
+                        fn (Anime $record): ImportAniDbEpisodeTitlesJob => new ImportAniDbEpisodeTitlesJob($record->id),
                         'info'
-                    ),
+                    )->hidden(fn (Anime $record): bool => ! $record->type->supportsEpisodes()),
                 ])
                     ->icon(Heroicon::OutlinedEllipsisVertical)
                     ->tooltip('Більше дій'),
@@ -185,15 +178,13 @@ class AnimesTable
                         ->icon(Heroicon::OutlinedLanguage)
                         ->visible()
                         ->action(function (Collection $records): void {
-                            /** @var Anime $record */
-                            foreach ($records as $record) {
-                                TranslateAnimeJob::dispatch($record->id, withEpisodes: true);
-                            }
-
-                            Notification::make()
-                                ->title('Переклад поставлено в чергу')
-                                ->success()
-                                ->send();
+                            ImportRun::start('Переклад поставлено в чергу', function () use ($records): void {
+                                /** @var Anime $record */
+                                foreach ($records as $record) {
+                                    (new TranslateAnimeJob($record->id, withEpisodes: true))
+                                        ->dispatchTracked($record->mal_id, $record->id);
+                                }
+                            });
                         })
                         ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
@@ -208,20 +199,17 @@ class AnimesTable
         string $label,
         string|BackedEnum $icon,
         string $notification,
-        \Closure $dispatch,
+        \Closure $makeJob,
         ?string $color = null,
     ): Action {
         $action = Action::make($name)
             ->label($label)
             ->icon($icon)
-            ->visible()
-            ->action(function (Anime $record) use ($dispatch, $notification): void {
-                $dispatch($record);
-
-                Notification::make()
-                    ->title($notification)
-                    ->success()
-                    ->send();
+            ->visible(fn (Anime $record): bool => ! $record->trashed())
+            ->action(function (Anime $record) use ($makeJob, $notification): void {
+                ImportRun::start($notification, function () use ($record, $makeJob): void {
+                    $makeJob($record)->dispatchTracked($record->mal_id, $record->id);
+                });
             });
 
         if ($color) {

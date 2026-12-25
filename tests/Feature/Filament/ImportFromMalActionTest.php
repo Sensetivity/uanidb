@@ -2,14 +2,25 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Enums\AnimeTypeEnum;
+use App\Enums\ImportStatusEnum;
 use App\Filament\Actions\BatchImportFromMalAction;
 use App\Filament\Actions\ImportFromMalAction;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
+use App\Filament\Resources\Animes\Pages\ViewAnime;
+use App\Filament\Resources\ImportLogs\ImportLogResource;
+use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
 use App\Jobs\ImportAnimeJob;
+use App\Jobs\ImportEpisodesJob;
+use App\Models\Anime;
+use App\Models\ImportLog;
 use App\Models\User;
+use App\Services\AnimeImport\AnimeImportService;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 class ImportFromMalActionTest extends TestCase
@@ -17,6 +28,24 @@ class ImportFromMalActionTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    public function test_anime_page_queues_an_update_and_tracks_it_before_the_worker_starts(): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+        $anime = Anime::factory()->create();
+
+        Livewire::test(ViewAnime::class, ['record' => $anime->id])
+            ->assertActionHasUrl('importHistory', ImportLogResource::getUrl('index', ['malId' => $anime->mal_id]))
+            ->callAction('reimport')
+            ->assertNotified('Оновлення з MAL поставлено в чергу');
+
+        Bus::assertDispatched(ImportAnimeJob::class);
+        $log = ImportLog::query()->sole();
+        $this->assertSame(ImportStatusEnum::Pending, $log->status);
+        $this->assertSame($anime->id, $log->anime_id);
+        $this->assertSame($anime->mal_id, $log->mal_id);
+        $this->assertSame($this->admin->id, $log->user_id);
+    }
 
     public function test_batch_import_action_is_visible(): void
     {
@@ -51,7 +80,7 @@ class ImportFromMalActionTest extends TestCase
         Bus::fake(ImportAnimeJob::class);
 
         Livewire::test(ListAnimes::class)
-            ->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => '1, abc, 5, -1'])
+            ->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => '1, abc, 5, -1, 2.5, 1e3, 4294967296'])
             ->assertNotified();
 
         Bus::assertDispatchedTimes(ImportAnimeJob::class, 2);
@@ -77,6 +106,55 @@ class ImportFromMalActionTest extends TestCase
             ->assertNotified();
 
         Bus::assertNotDispatched(ImportAnimeJob::class);
+    }
+
+    public function test_batch_progress_excludes_other_runs_even_for_the_same_anime(): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+        $list = Livewire::test(ListAnimes::class)
+            ->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => '1, 5, 5']);
+        $batch = ImportLog::query()->get();
+        $this->assertCount(2, $batch);
+        $run = $batch->first()->metadata['run_id'];
+        Livewire::test(ListImportLogs::class)
+            ->assertActionHasUrl(TestAction::make('progress')->table($batch->first()), ImportLogResource::getUrl('index', ['run' => $run]));
+        $list->callAction(ImportFromMalAction::class, data: ['mal_id' => 1]);
+        $other = ImportLog::query()->latest('id')->firstOrFail();
+
+        Livewire::withQueryParams(['run' => $run])->test(ListImportLogs::class)
+            ->assertCanSeeTableRecords($batch)
+            ->assertCanNotSeeTableRecords([$other])
+            ->assertSee('Очікує');
+    }
+
+    public function test_dispatch_failure_is_reported_in_the_journal_and_notification(): void
+    {
+        Bus::shouldReceive('dispatch')->once()->andThrow(new RuntimeException('Queue unavailable'));
+
+        Livewire::test(ListAnimes::class)
+            ->callAction(ImportFromMalAction::class, data: ['mal_id' => 42])
+            ->assertNotified('Не всі завдання вдалося запустити');
+
+        $log = ImportLog::query()->sole();
+        $this->assertSame(ImportStatusEnum::Failed, $log->status);
+        Livewire::withQueryParams(['run' => $log->metadata['run_id']])->test(ListImportLogs::class)
+            ->assertSee('Не вдалося поставити завдання в чергу.');
+    }
+
+    public function test_episode_update_is_visible_in_the_anime_import_history(): void
+    {
+        Bus::fake(ImportEpisodesJob::class);
+        $anime = Anime::factory()->create(['mal_id' => 42, 'type' => AnimeTypeEnum::TV]);
+        $other = ImportLog::factory()->create(['mal_id' => 142]);
+
+        Livewire::test(ListAnimes::class)
+            ->callAction(TestAction::make('reimport_episodes')->table($anime))
+            ->assertNotified();
+
+        Bus::assertDispatched(ImportEpisodesJob::class);
+        Livewire::withQueryParams(['malId' => 42])->test(ListImportLogs::class)
+            ->assertCanSeeTableRecords([ImportLog::query()->where('mal_id', 42)->sole()])
+            ->assertCanNotSeeTableRecords([$other]);
     }
 
     public function test_import_from_mal_action_is_visible(): void
@@ -116,6 +194,31 @@ class ImportFromMalActionTest extends TestCase
             ->assertHasFormErrors(['mal_id' => 'numeric']);
 
         Bus::assertNotDispatched(ImportAnimeJob::class);
+    }
+
+    public function test_list_update_forces_a_refresh_of_existing_data(): void
+    {
+        Bus::fake([ImportEpisodesJob::class]);
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $this->mock(AnimeImportService::class)
+            ->shouldReceive('importBaseAnimeByMalId')->once()->with($anime->mal_id, true)->andReturn($anime);
+
+        Livewire::test(ListAnimes::class)
+            ->callAction(TestAction::make('reimport')->table($anime))
+            ->assertNotified('Оновлення з MAL поставлено в чергу');
+
+        Bus::assertDispatched(ImportEpisodesJob::class);
+        $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->sole()->status);
+    }
+
+    public function test_movies_have_no_episode_import_actions(): void
+    {
+        $movie = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+
+        Livewire::test(ListAnimes::class)
+            ->assertActionHidden(TestAction::make('reimport_episodes')->table($movie))
+            ->assertActionHidden(TestAction::make('import_anidb_episode_titles')->table($movie))
+            ->assertActionVisible(TestAction::make('reimport')->table($movie));
     }
 
     protected function setUp(): void

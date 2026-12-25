@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\ImportJobTypeEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
+use App\Models\ImportLog;
 use App\Services\Translation\TranslationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -35,13 +36,18 @@ class TranslateAnimeJob implements ShouldQueue
     {
         $anime = Anime::query()->find($this->animeId);
 
-        $this->runWithImportLog($anime, function ($importLog) use ($anime, $translationService): void {
+        $this->runWithImportLog($anime, function (ImportLog $importLog) use ($translationService): void {
             if (! $anime = $this->resolveAnimeOrSkip($this->animeId, $importLog)) {
                 return;
             }
 
-            $translationService->translateAnimeSynopsis($anime);
-            Log::info("TranslateAnimeJob: Synopsis translated for \"{$anime->title}\".");
+            if ($translationService->translateAnimeSynopsis($anime)) {
+                Log::info("TranslateAnimeJob: Synopsis translated for \"{$anime->title}\".");
+            } elseif (! $this->withEpisodes && blank($anime->synopsis_uk)) {
+                $importLog->markAsFailed('Не вдалося отримати переклад опису.');
+
+                return;
+            }
 
             if ($this->withEpisodes) {
                 $episodes = $anime->episodes()

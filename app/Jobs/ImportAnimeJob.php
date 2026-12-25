@@ -34,6 +34,7 @@ class ImportAnimeJob implements ShouldQueue
 
             if (! $anime) {
                 Log::warning("ImportAnimeJob: Anime MAL ID {$this->malId} not found on API.");
+                $importLog->markAsFailed("Аніме з MAL ID {$this->malId} не знайдено на MyAnimeList.");
 
                 return;
             }

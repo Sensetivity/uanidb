@@ -7,13 +7,16 @@ use App\Dto\AnimeDto;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\ImportSourceEnum;
+use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Jobs\ImportEpisodesJob;
 use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
+use App\Models\Anime;
 use App\Models\ImportLog;
+use App\Services\AnimeImport\AnimeImportService;
 use Filament\Events\ServingFilament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -71,6 +74,9 @@ class ImportAnimeJobTest extends TestCase
         $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
 
         Bus::assertNothingDispatched();
+        $log = ImportLog::query()->sole();
+        $this->assertSame(ImportStatusEnum::Failed, $log->status);
+        $this->assertStringContainsString('999', $log->error_message);
     }
 
     public function test_job_includes_translate_when_flag_set(): void
@@ -99,5 +105,32 @@ class ImportAnimeJobTest extends TestCase
             DownloadAnimeImagesJob::class,
             TranslateAnimeJob::class,
         ]);
+    }
+
+    public function test_movie_import_skips_episodes_and_keeps_the_rest_of_the_chain(): void
+    {
+        Bus::fake();
+        $movie = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+
+        (new ImportAnimeJob($movie->mal_id))->handle($this->app->make(AnimeImportService::class));
+
+        Bus::assertChained([ImportCharactersStaffJob::class, ImportVideosJob::class, DownloadAnimeImagesJob::class]);
+    }
+
+    public function test_worker_updates_the_queued_log_in_place(): void
+    {
+        Bus::fake()->serializeAndRestore();
+        $anime = Anime::factory()->create();
+        (new ImportAnimeJob($anime->mal_id))->dispatchTracked($anime->mal_id);
+        $queued = ImportLog::query()->sole();
+        $this->assertSame(ImportStatusEnum::Pending, $queued->status);
+
+        $job = Bus::dispatched(ImportAnimeJob::class)->sole();
+        $job->handle($this->app->make(AnimeImportService::class));
+
+        $log = ImportLog::query()->sole();
+        $this->assertSame($queued->id, $log->id);
+        $this->assertSame($anime->id, $log->anime_id);
+        $this->assertSame(ImportStatusEnum::Completed, $log->status);
     }
 }

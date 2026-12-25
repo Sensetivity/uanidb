@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\ImportJobTypeEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
+use App\Models\ImportLog;
 use App\Services\TitleImport\TitleImportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -24,13 +25,14 @@ class ImportAniDbTitlesJob implements ShouldQueue
     {
         $anime = Anime::query()->find($this->animeId);
 
-        $this->runWithImportLog($anime, function ($importLog) use ($anime, $service): void {
+        $this->runWithImportLog($anime, function (ImportLog $importLog) use ($service): void {
             if (! $anime = $this->resolveAnimeOrSkip($this->animeId, $importLog)) {
                 return;
             }
 
             if (! $anime->anidb_id) {
                 Log::warning("ImportAniDbTitlesJob: Anime \"{$anime->title}\" has no anidb_id, skipping.");
+                $importLog->markAsFailed('У картці немає AniDB ID.');
 
                 return;
             }
@@ -38,6 +40,11 @@ class ImportAniDbTitlesJob implements ShouldQueue
             Log::info("ImportAniDbTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->anidb_id}).");
 
             $count = $service->importAnime($anime, $this->force);
+            if ($count === 0 && ! $anime->titles()->where('language', 'uk')->where('title', '!=', '')->exists()) {
+                $importLog->markAsFailed('В AniDB не знайдено української назви.');
+
+                return;
+            }
 
             Log::info("ImportAniDbTitlesJob: Completed — imported {$count} title(s) for \"{$anime->title}\".");
         });

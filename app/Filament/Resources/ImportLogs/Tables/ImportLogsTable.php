@@ -2,16 +2,22 @@
 
 namespace App\Filament\Resources\ImportLogs\Tables;
 
+use App\Enums\CatalogIssueEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use App\Filament\Resources\Animes\AnimeResource;
+use App\Filament\Resources\ImportLogs\ImportLogResource;
+use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
 use App\Models\ImportLog;
+use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 class ImportLogsTable
 {
@@ -19,13 +25,15 @@ class ImportLogsTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('anime'))
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('id')
                     ->label('ID')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
                 TextColumn::make('job_type')
                     ->label('Тип завдання')
+                    ->description(fn (ImportLog $record): ?string => CatalogIssueEnum::tryFrom($record->metadata['catalog_issue'] ?? '')?->actionLabel())
                     ->badge()
                     ->sortable(),
                 TextColumn::make('source')
@@ -42,10 +50,15 @@ class ImportLogsTable
                         : null),
                 TextColumn::make('mal_id')
                     ->label('MAL ID')
+                    ->searchable()
                     ->sortable(),
                 TextColumn::make('status')
                     ->label('Статус')
                     ->badge()
+                    ->description(fn (ImportLog $record): ?string => $record->error_message
+                        ? Str::limit($record->error_message, 45)
+                        : null)
+                    ->wrap()
                     ->sortable(),
                 TextColumn::make('started_at')
                     ->label('Початок')
@@ -99,6 +112,15 @@ class ImportLogsTable
                     ->options(ImportJobTypeEnum::class),
             ])
             ->recordActions([
+                Action::make('progress')
+                    ->label('Усі етапи запуску')
+                    ->icon(Heroicon::OutlinedQueueList)
+                    ->iconButton()
+                    ->tooltip('Усі етапи запуску')
+                    ->visible(fn (ImportLog $record, ListImportLogs $livewire): bool => filled($record->metadata['run_id'] ?? null) && blank($livewire->run))
+                    ->url(fn (ImportLog $record): ?string => isset($record->metadata['run_id'])
+                        ? ImportLogResource::getUrl('index', ['run' => $record->metadata['run_id']])
+                        : null),
                 ViewAction::make()->iconButton(),
             ]);
     }

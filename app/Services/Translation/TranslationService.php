@@ -55,7 +55,7 @@ class TranslationService
             return false;
         }
 
-        if (! empty($anime->synopsis_uk)) {
+        if (filled($anime->synopsis_uk)) {
             return false;
         }
 
