@@ -149,6 +149,27 @@ class EpisodeProcessorTest extends TestCase
         $this->assertDatabaseHas('episodes', ['anime_id' => $anime->id, 'title_en' => 'Updated Title']);
     }
 
+    public function test_sync_updates_in_place_preserving_manual_data_and_removing_stale_episodes(): void
+    {
+        $anime = Anime::factory()->create();
+        $kept = Episode::factory()->for($anime)->create(['number' => 1, 'title_uk' => 'Перший', 'duration' => 24]);
+        $trashed = Episode::factory()->for($anime)->create(['number' => 2]);
+        $trashed->delete();
+        $stale = Episode::factory()->for($anime)->create(['number' => 3]);
+
+        (new EpisodeProcessor())->sync($anime, $this->makeDto([
+            new EpisodeDto(malId: 1, number: 1, title: 'Updated'),
+            new EpisodeDto(malId: 2, number: 2, title: 'Second'),
+        ]));
+
+        $kept->refresh();
+        $this->assertSame('Updated', $kept->title);
+        $this->assertSame('Перший', $kept->title_uk);
+        $this->assertSame(24, $kept->duration);
+        $this->assertNotSoftDeleted($trashed);
+        $this->assertModelMissing($stale);
+    }
+
     public function test_sync_uses_title_ro_over_title_when_available(): void
     {
         $anime = Anime::factory()->create();

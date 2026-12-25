@@ -16,6 +16,14 @@ class EpisodeProcessor implements RelationProcessor
 
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
+        if ($dto->episodes === []) {
+            return;
+        }
+
+        $anime->episodes()->withTrashed()
+            ->whereNotIn('number', array_column($dto->episodes, 'number'))
+            ->forceDelete();
+
         foreach ($dto->episodes as $episodeDto) {
             $type = match (true) {
                 $episodeDto->filler => EpisodeTypeEnum::Filler,
@@ -23,7 +31,7 @@ class EpisodeProcessor implements RelationProcessor
                 default => EpisodeTypeEnum::Regular,
             };
 
-            Episode::query()->updateOrCreate(
+            $episode = Episode::query()->withTrashed()->updateOrCreate(
                 [
                     'anime_id' => $anime->id,
                     'number' => $episodeDto->number,
@@ -34,10 +42,15 @@ class EpisodeProcessor implements RelationProcessor
                     'title_ja' => $episodeDto->titleJa,
                     'title_en' => $episodeDto->title,
                     'aired' => $episodeDto->aired,
-                    'duration' => $episodeDto->duration,
                     'type' => $type,
+                    // MAL episode lists omit the duration, so keep the stored one.
+                    ...($episodeDto->duration === null ? [] : ['duration' => $episodeDto->duration]),
                 ],
             );
+
+            if ($episode->trashed()) {
+                $episode->restore();
+            }
         }
     }
 }

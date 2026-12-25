@@ -102,7 +102,7 @@ class AnimeImportService
                 if ($existingAnime) {
                     $existingAnime->update($fullDto->anime->toModelAttributes());
 
-                    $this->clearBaseProcessors($existingAnime);
+                    $this->clearProcessors($existingAnime, $this->baseProcessors);
                     $this->syncBaseProcessors($existingAnime, $fullDto);
 
                     Log::info("Updated base anime: {$existingAnime->title} (ID: {$existingAnime->id})");
@@ -170,9 +170,7 @@ class AnimeImportService
             $fullDto = $this->buildPartialDto($anime, episodes: $episodes);
 
             DB::transaction(function () use ($anime, $fullDto) {
-                $processor = $this->findProcessor(Processors\EpisodeProcessor::class);
-                $processor->clear($anime);
-                $processor->sync($anime, $fullDto);
+                $this->findProcessor(Processors\EpisodeProcessor::class)->sync($anime, $fullDto);
             });
 
             Log::info("Imported episodes for anime: {$anime->title} (ID: {$anime->id})");
@@ -342,16 +340,20 @@ class AnimeImportService
         );
     }
 
-    private function clearBaseProcessors(Anime $anime): void
+    /** @param array<RelationProcessor> $processors */
+    private function clearProcessors(Anime $anime, array $processors): void
     {
-        foreach ($this->baseProcessors as $processor) {
-            $processor->clear($anime);
-        }
-    }
+        foreach ($processors as $processor) {
+            // MAL detail pages report only the premiere, not every season of broadcast.
+            if ($processor instanceof Processors\SeasonProcessor) {
+                continue;
+            }
 
-    private function clearProcessors(Anime $anime): void
-    {
-        foreach ($this->processors as $processor) {
+            // Episodes are updated in place to keep translations and manual edits.
+            if ($processor instanceof Processors\EpisodeProcessor) {
+                continue;
+            }
+
             $processor->clear($anime);
         }
     }
@@ -462,7 +464,7 @@ class AnimeImportService
     {
         $anime->update($fullDto->anime->toModelAttributes());
 
-        $this->clearProcessors($anime);
+        $this->clearProcessors($anime, $this->processors);
         $this->syncProcessors($anime, $fullDto);
 
         Log::info("Updated anime: {$anime->title} (ID: {$anime->id})");
