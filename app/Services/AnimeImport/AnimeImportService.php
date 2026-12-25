@@ -6,10 +6,12 @@ use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\CatalogIssueEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
+use App\Models\Genre;
 use App\Models\ImportLog;
 use App\Models\Season;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
@@ -31,6 +33,56 @@ class AnimeImportService
         private readonly int               $rateLimitDelay = 2,
         private readonly array             $baseProcessors = [],
     ) {}
+
+    public function fillMissingData(Anime $anime, CatalogIssueEnum $issue): bool
+    {
+        $missing = Anime::query()->whereKey($anime->id)->withCatalogIssue($issue);
+        if (! $missing->exists()) {
+            return true;
+        }
+
+        $dto = match ($issue) {
+            CatalogIssueEnum::Episodes => $this->buildPartialDto($anime, episodes: $this->apiClient->getAnimeEpisodes($anime->mal_id)),
+            CatalogIssueEnum::Characters => $this->buildPartialDto($anime, characters: $this->apiClient->getAnimeCharacters($anime->mal_id)),
+            CatalogIssueEnum::Genres, CatalogIssueEnum::Poster, CatalogIssueEnum::Synopsis => $this->apiClient->getAnime($anime->mal_id),
+            default => throw new \InvalidArgumentException('Unsupported catalog issue'),
+        };
+
+        return DB::transaction(function () use ($missing, $dto, $issue): bool {
+            $record = (clone $missing)->lockForUpdate()->first();
+            if (! $record) {
+                return true;
+            }
+
+            if ($dto instanceof AnimeFullDto) {
+                if ($dto->episodes) {
+                    $this->findProcessor(Processors\EpisodeProcessor::class)->sync($record, $dto);
+                } elseif ($dto->characters) {
+                    $this->findProcessor(Processors\CharacterProcessor::class)->sync($record, $dto);
+                } else {
+                    return false;
+                }
+
+                return true;
+            }
+
+            if (! $dto) {
+                return false;
+            }
+
+            if ($issue === CatalogIssueEnum::Genres && $dto->genres) {
+                (new Processors\TaxonomyProcessor('genres', Genre::class, 'genres'))->sync($record, new AnimeFullDto($dto));
+
+                return true;
+            }
+
+            return match ($issue) {
+                CatalogIssueEnum::Poster => filled($dto->imageUrl) && $record->update(['source_image_url' => $dto->imageUrl]),
+                CatalogIssueEnum::Synopsis => filled($dto->synopsis) && $record->update(['synopsis' => $dto->synopsis]),
+                default => false,
+            };
+        });
+    }
 
     /**
      * Import anime by MAL ID.
@@ -449,13 +501,7 @@ class AnimeImportService
     private function isRelatedPlaceholder(Anime $anime): bool
     {
         return $anime->type === AnimeTypeEnum::UNKNOWN
-            && $anime->synopsis === null
-            && $anime->source_image_url === null
-            && $anime->episode_count === null
-            && DB::table('related_anime')->where('related_anime_id', $anime->id)->exists()
-            && !$anime->titles()->exists()
-            && !$anime->episodes()->exists()
-            && !$anime->characters()->exists();
+            && Anime::query()->whereKey($anime->id)->relatedPlaceholders()->exists();
     }
 
     private function performFullImport(int $malId, bool $forceUpdate): ?Anime

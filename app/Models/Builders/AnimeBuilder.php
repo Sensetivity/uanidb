@@ -4,6 +4,7 @@ namespace App\Models\Builders;
 
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\CatalogIssueEnum;
 use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Builder;
@@ -109,8 +110,48 @@ class AnimeBuilder extends Builder
         return $this->where('sync_priority', '>', 0)->orderByDesc('sync_priority');
     }
 
+    public function relatedPlaceholders(): self
+    {
+        return $this->where('type', AnimeTypeEnum::UNKNOWN)
+            ->whereNull('synopsis')
+            ->whereNull('source_image_url')
+            ->whereNull('episode_count')
+            ->whereIn('animes.id', $this->getConnection()->table('related_anime')->select('related_anime_id'))
+            ->doesntHave('titles')
+            ->doesntHave('episodes')
+            ->doesntHave('characters');
+    }
+
     public function search(string $search): self
     {
         return $this->where('title', 'like', "%{$search}%");
+    }
+
+    public function withCatalogIssue(CatalogIssueEnum $issue): self
+    {
+        if ($issue === CatalogIssueEnum::Placeholder) {
+            return $this->relatedPlaceholders();
+        }
+
+        if ($issue === CatalogIssueEnum::FailedSync) {
+            return $this->where('failed_sync_count', '>', 0);
+        }
+
+        $this->whereNotIn('animes.id', Anime::query()->relatedPlaceholders()->select('animes.id'));
+
+        return match ($issue) {
+            CatalogIssueEnum::Poster => $this->whereRaw("nullif(trim(source_image_url), '') is null")
+                ->whereDoesntHave('media', fn (Builder $media) => $media->where('collection_name', 'main_poster')),
+            CatalogIssueEnum::Synopsis => $this->whereRaw("nullif(trim(synopsis), '') is null"),
+            CatalogIssueEnum::Translation => $this->whereRaw("nullif(trim(synopsis), '') is not null")
+                ->whereRaw("nullif(trim(synopsis_uk), '') is null"),
+            CatalogIssueEnum::UkrainianTitle => $this->whereDoesntHave('titles', fn (Builder $titles) => $titles
+                ->where('language', 'uk')->whereRaw("nullif(trim(title), '') is not null")),
+            CatalogIssueEnum::Genres => $this->doesntHave('genres'),
+            CatalogIssueEnum::Episodes => $this->where('type', '!=', AnimeTypeEnum::MOVIE)
+                ->whereIn('status', [AnimeStatusEnum::AIRING, AnimeStatusEnum::FINISHED])
+                ->doesntHave('episodes'),
+            CatalogIssueEnum::Characters => $this->doesntHave('characters'),
+        };
     }
 }
