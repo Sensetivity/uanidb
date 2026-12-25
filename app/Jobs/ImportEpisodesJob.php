@@ -17,6 +17,7 @@ class ImportEpisodesJob implements ShouldQueue
     use TracksImportLog;
 
     public int $maxExceptions = 3;
+    public int $timeout = 300;
     public int $tries = 5;
 
     public function __construct(

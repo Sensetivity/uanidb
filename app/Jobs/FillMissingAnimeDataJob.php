@@ -19,6 +19,7 @@ class FillMissingAnimeDataJob implements ShouldQueue
 
     public int $backoff = 30;
     public int $maxExceptions = 3;
+    public int $timeout = 600;
     public int $tries = 5;
 
     public function __construct(

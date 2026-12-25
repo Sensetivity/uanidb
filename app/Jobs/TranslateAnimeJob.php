@@ -17,6 +17,7 @@ class TranslateAnimeJob implements ShouldQueue
     use TracksImportLog;
 
     public int $maxExceptions = 2;
+    public int $timeout = 600;
     public int $tries = 3;
 
     public function __construct(

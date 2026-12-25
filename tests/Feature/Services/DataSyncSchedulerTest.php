@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\Sync\DataSyncScheduler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
 
 class DataSyncSchedulerTest extends TestCase
@@ -187,6 +188,17 @@ class DataSyncSchedulerTest extends TestCase
         $finished->refresh();
 
         $this->assertGreaterThan($finished->sync_priority, $airing->sync_priority);
+    }
+
+    public function test_scheduled_sync_forces_a_refresh(): void
+    {
+        Bus::fake();
+        $anime = Anime::factory()->neverSynced()->create();
+
+        $this->scheduler->dispatchSyncForAnime($anime);
+
+        $job = Bus::dispatched(ImportAnimeJob::class)->sole();
+        $this->assertTrue((fn (): bool => $this->forceUpdate)->call($job));
     }
 
     public function test_zero_priority_excluded_from_batch(): void

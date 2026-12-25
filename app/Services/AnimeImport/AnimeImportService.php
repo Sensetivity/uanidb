@@ -143,8 +143,8 @@ class AnimeImportService
     public function importBaseAnimeByMalId(int $malId, bool $forceUpdate = false): ?Anime
     {
         try {
-            $existingAnime = Anime::query()->where('mal_id', $malId)->first();
-            if ($existingAnime && !$forceUpdate && !$this->isRelatedPlaceholder($existingAnime)) {
+            $existingAnime = Anime::query()->withTrashed()->where('mal_id', $malId)->first();
+            if ($existingAnime && !$forceUpdate && !$existingAnime->trashed() && !$this->isRelatedPlaceholder($existingAnime)) {
                 return $existingAnime;
             }
 
@@ -157,9 +157,9 @@ class AnimeImportService
 
             return DB::transaction(function () use ($fullDto, $existingAnime) {
                 if ($existingAnime) {
-                    $existingAnime->update($fullDto->anime->toModelAttributes());
+                    $this->updateAttributes($existingAnime, $fullDto);
 
-                    $this->clearProcessors($existingAnime, $this->baseProcessors);
+                    $this->clearProcessors($existingAnime, $this->baseProcessors, $fullDto);
                     $this->syncBaseProcessors($existingAnime, $fullDto);
 
                     Log::info("Updated base anime: {$existingAnime->title} (ID: {$existingAnime->id})");
@@ -197,13 +197,15 @@ class AnimeImportService
             $fullDto = $this->buildPartialDto($anime, characters: $characters, staff: $staff);
 
             DB::transaction(function () use ($anime, $fullDto) {
-                $characterProcessor = $this->findProcessor(Processors\CharacterProcessor::class);
-                $staffProcessor = $this->findProcessor(Processors\StaffProcessor::class);
+                $processors = [
+                    $this->findProcessor(Processors\CharacterProcessor::class),
+                    $this->findProcessor(Processors\StaffProcessor::class),
+                ];
 
-                $characterProcessor->clear($anime);
-                $staffProcessor->clear($anime);
-                $characterProcessor->sync($anime, $fullDto);
-                $staffProcessor->sync($anime, $fullDto);
+                $this->clearProcessors($anime, $processors, $fullDto);
+                foreach ($processors as $processor) {
+                    $processor->sync($anime, $fullDto);
+                }
             });
 
             Log::info("Imported characters and staff for anime: {$anime->title} (ID: {$anime->id})");
@@ -256,7 +258,7 @@ class AnimeImportService
 
             DB::transaction(function () use ($anime, $fullDto) {
                 $processor = $this->findProcessor(Processors\PromotionVideoProcessor::class);
-                $processor->clear($anime);
+                $this->clearProcessors($anime, [$processor], $fullDto);
                 $processor->sync($anime, $fullDto);
             });
 
@@ -434,7 +436,7 @@ class AnimeImportService
     }
 
     /** @param array<RelationProcessor> $processors */
-    private function clearProcessors(Anime $anime, array $processors): void
+    private function clearProcessors(Anime $anime, array $processors, AnimeFullDto $fullDto): void
     {
         foreach ($processors as $processor) {
             // MAL detail pages report only the premiere, not every season of broadcast.
@@ -447,7 +449,17 @@ class AnimeImportService
                 continue;
             }
 
-            $processor->clear($anime);
+            // MAL sometimes answers with an empty list, so keep what is already stored.
+            $isEmpty = match (true) {
+                $processor instanceof Processors\CharacterProcessor => $fullDto->characters === [],
+                $processor instanceof Processors\StaffProcessor => $fullDto->staff === [],
+                $processor instanceof Processors\PromotionVideoProcessor => $fullDto->promotionVideos === [],
+                default => false,
+            };
+
+            if (! $isEmpty) {
+                $processor->clear($anime);
+            }
         }
     }
 
@@ -507,8 +519,8 @@ class AnimeImportService
     private function performFullImport(int $malId, bool $forceUpdate): ?Anime
     {
         try {
-            $existingAnime = Anime::query()->where('mal_id', $malId)->first();
-            if ($existingAnime && !$forceUpdate && !$this->isRelatedPlaceholder($existingAnime)) {
+            $existingAnime = Anime::query()->withTrashed()->where('mal_id', $malId)->first();
+            if ($existingAnime && !$forceUpdate && !$existingAnime->trashed() && !$this->isRelatedPlaceholder($existingAnime)) {
                 return $existingAnime;
             }
 
@@ -549,13 +561,25 @@ class AnimeImportService
 
     private function updateAnime(Anime $anime, AnimeFullDto $fullDto): Anime
     {
-        $anime->update($fullDto->anime->toModelAttributes());
+        $this->updateAttributes($anime, $fullDto);
 
-        $this->clearProcessors($anime, $this->processors);
+        $this->clearProcessors($anime, $this->processors, $fullDto);
         $this->syncProcessors($anime, $fullDto);
 
         Log::info("Updated anime: {$anime->title} (ID: {$anime->id})");
 
         return $anime;
+    }
+
+    /**
+     * Update the base fields. Importing a deleted anime brings it back.
+     */
+    private function updateAttributes(Anime $anime, AnimeFullDto $fullDto): void
+    {
+        if ($anime->trashed()) {
+            $anime->restore();
+        }
+
+        $anime->update($fullDto->anime->toModelAttributes());
     }
 }

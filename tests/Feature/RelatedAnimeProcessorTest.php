@@ -30,6 +30,23 @@ class RelatedAnimeProcessorTest extends TestCase
         $this->assertCount(0, $anime->relatedAnime()->get());
     }
 
+    public function test_sync_accepts_a_deleted_related_anime(): void
+    {
+        $anime = Anime::factory()->create();
+        $deleted = Anime::factory()->create(['mal_id' => 9002]);
+        $deleted->delete();
+
+        (new RelatedAnimeProcessor())->sync($anime, $this->makeDto([
+            new RelatedAnimeGroupDto(
+                relation: AnimeRelationEnum::SEQUEL,
+                entries: [new RelatedAnimeEntryDto(malId: 9002, type: MalEntryTypeEnum::Anime, name: 'Deleted')],
+            ),
+        ]));
+
+        $this->assertTrue($deleted->refresh()->trashed());
+        $this->assertDatabaseHas('related_anime', ['anime_id' => $anime->id, 'related_anime_id' => $deleted->id]);
+    }
+
     public function test_sync_creates_stub_anime_and_attaches_relation(): void
     {
         $anime = Anime::factory()->create();

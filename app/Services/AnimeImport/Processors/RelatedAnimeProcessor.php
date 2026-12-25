@@ -29,7 +29,7 @@ class RelatedAnimeProcessor implements RelationProcessor
                     continue;
                 }
 
-                $relatedAnime = Anime::query()->firstOrCreate(
+                $relatedAnime = Anime::query()->withTrashed()->firstOrCreate(
                     ['mal_id' => $entry->malId],
                     [
                         'title' => $entry->name,

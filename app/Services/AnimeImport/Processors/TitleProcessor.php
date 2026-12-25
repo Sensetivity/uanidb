@@ -11,7 +11,8 @@ class TitleProcessor implements RelationProcessor
 {
     public function clear(Anime $anime): void
     {
-        $anime->titles()->delete();
+        // Titles from AniDB and manual ones do not come from MAL, so they stay.
+        $anime->titles()->where('source', AnimeTitleTypeEnum::Jikan)->delete();
     }
 
     public function sync(Anime $anime, AnimeFullDto $dto): void
@@ -34,6 +35,7 @@ class TitleProcessor implements RelationProcessor
             ];
         }
 
-        AnimeTitle::query()->insert(array_values($titles));
+        // A kept title can have the same text.
+        AnimeTitle::query()->insertOrIgnore(array_values($titles));
     }
 }

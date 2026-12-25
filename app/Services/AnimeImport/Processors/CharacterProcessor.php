@@ -18,6 +18,10 @@ class CharacterProcessor implements RelationProcessor
 
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
+        if ($dto->characters === []) {
+            return;
+        }
+
         $characterPivot = [];
 
         foreach ($dto->characters as $charDto) {

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\ImportJobTypeEnum;
 use App\Jobs\Concerns\TracksImportLog;
+use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -27,7 +28,9 @@ class ImportAnimeJob implements ShouldQueue
 
     public function handle(AnimeImportService $importService): void
     {
-        $this->runWithImportLog(null, function ($importLog) use ($importService): void {
+        $existing = Anime::query()->where('mal_id', $this->malId)->first();
+
+        $this->runWithImportLog($existing, function ($importLog) use ($importService, $existing): void {
             Log::info("ImportAnimeJob: Starting import for MAL ID {$this->malId}.");
 
             $anime = $importService->importBaseAnimeByMalId($this->malId, $this->forceUpdate);
@@ -35,6 +38,7 @@ class ImportAnimeJob implements ShouldQueue
             if (! $anime) {
                 Log::warning("ImportAnimeJob: Anime MAL ID {$this->malId} not found on API.");
                 $importLog->markAsFailed("Аніме з MAL ID {$this->malId} не знайдено на MyAnimeList.");
+                $existing?->markSyncFailed();
 
                 return;
             }
@@ -60,7 +64,10 @@ class ImportAnimeJob implements ShouldQueue
 
             Bus::chain($jobs)->dispatch();
 
-            $anime->markAsSynced();
+            // An existing anime is marked together with its log.
+            if (! $existing) {
+                $anime->markAsSynced();
+            }
 
             Log::info("ImportAnimeJob: Completed base import for '{$anime->title}' (MAL ID: {$this->malId}), chain dispatched.");
         }, $this->malId);

@@ -83,7 +83,7 @@ class DataSyncScheduler
 
         foreach ($jobs as $jobClass) {
             match ($jobClass) { // @phpstan-ignore match.unhandled
-                ImportAnimeJob::class => ImportAnimeJob::dispatch($anime->mal_id),
+                ImportAnimeJob::class => ImportAnimeJob::dispatch($anime->mal_id, forceUpdate: true),
                 ImportEpisodesJob::class => ImportEpisodesJob::dispatch($anime->id),
                 ImportCharactersStaffJob::class => ImportCharactersStaffJob::dispatch($anime->id),
                 DownloadAnimeImagesJob::class => DownloadAnimeImagesJob::dispatch($anime->id),

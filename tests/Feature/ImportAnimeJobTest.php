@@ -18,6 +18,7 @@ use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Services\AnimeImport\AnimeImportService;
 use Filament\Events\ServingFilament;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Mockery;
@@ -26,6 +27,31 @@ use Tests\TestCase;
 class ImportAnimeJobTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_failed_refresh_is_counted_and_successful_one_resets_the_counter(): void
+    {
+        Bus::fake();
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'failed_sync_count' => 0, 'last_synced_at' => null]);
+        $provider = Mockery::mock(AnimeDataProvider::class);
+        $provider->shouldReceive('getAnime')->once()->andThrow(new \RuntimeException('MAL is down'));
+        $provider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto($anime->mal_id, 'New title', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING));
+        $this->app->instance(AnimeDataProvider::class, $provider);
+        $service = $this->app->make(AnimeImportService::class);
+
+        try {
+            (new ImportAnimeJob($anime->mal_id, true))->handle($service);
+            $this->fail('The job must rethrow the error.');
+        } catch (\App\Services\AnimeImport\AnimeImportServiceException) {
+            $this->assertSame(1, $anime->refresh()->failed_sync_count);
+        }
+
+        (new ImportAnimeJob($anime->mal_id, true))->handle($service);
+
+        $anime->refresh();
+        $this->assertSame(0, $anime->failed_sync_count);
+        $this->assertSame('New title', $anime->title);
+        $this->assertNotNull($anime->last_synced_at);
+    }
 
     public function test_job_always_includes_image_download_in_chain(): void
     {
@@ -107,6 +133,29 @@ class ImportAnimeJobTest extends TestCase
         ]);
     }
 
+    public function test_log_of_an_attempt_killed_by_the_worker_is_closed(): void
+    {
+        Bus::fake();
+        $anime = Anime::factory()->create();
+        $killed = ImportLog::factory()->running()->create(['metadata' => ['job_uuid' => 'uuid-1']]);
+        $other = ImportLog::factory()->running()->create(['metadata' => ['job_uuid' => 'uuid-2']]);
+        $queueJob = Mockery::mock(Job::class);
+        $queueJob->shouldReceive('uuid')->andReturn('uuid-1');
+
+        $job = (new ImportAnimeJob($anime->mal_id))->setJob($queueJob);
+        $job->handle($this->app->make(AnimeImportService::class));
+
+        $this->assertSame(ImportStatusEnum::Failed, $killed->refresh()->status);
+        $this->assertSame(ImportStatusEnum::Running, $other->refresh()->status);
+        $retry = ImportLog::query()->latest('id')->first();
+        $this->assertSame(ImportStatusEnum::Completed, $retry->status);
+        $this->assertSame('uuid-1', $retry->metadata['job_uuid']);
+
+        $retry->update(['status' => ImportStatusEnum::Running]);
+        (new ImportAnimeJob($anime->mal_id))->setJob($queueJob)->failed(new \RuntimeException('Timed out'));
+        $this->assertSame('Timed out', $retry->refresh()->error_message);
+    }
+
     public function test_movie_import_skips_episodes_and_keeps_the_rest_of_the_chain(): void
     {
         Bus::fake();
@@ -115,6 +164,14 @@ class ImportAnimeJobTest extends TestCase
         (new ImportAnimeJob($movie->mal_id))->handle($this->app->make(AnimeImportService::class));
 
         Bus::assertChained([ImportCharactersStaffJob::class, ImportVideosJob::class, DownloadAnimeImagesJob::class]);
+    }
+
+    public function test_queue_retry_delay_exceeds_every_job_timeout(): void
+    {
+        foreach (glob(app_path('Jobs/*.php')) as $file) {
+            $timeout = (new \ReflectionClass('App\\Jobs\\' . basename($file, '.php')))->getDefaultProperties()['timeout'] ?? 60;
+            $this->assertGreaterThan($timeout, config('queue.connections.redis.retry_after'), $file);
+        }
     }
 
     public function test_worker_updates_the_queued_log_in_place(): void

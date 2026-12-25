@@ -17,7 +17,7 @@ class TitleProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_deletes_all_anime_titles(): void
+    public function test_clear_deletes_mal_titles(): void
     {
         $anime = Anime::factory()->create();
         $anime->titles()->createMany([
@@ -28,6 +28,25 @@ class TitleProcessorTest extends TestCase
         (new TitleProcessor())->clear($anime);
 
         $this->assertEquals(0, $anime->titles()->count());
+    }
+
+    public function test_refresh_keeps_anidb_and_manual_titles(): void
+    {
+        $anime = Anime::factory()->create();
+        $anime->titles()->createMany([
+            ['title' => 'Наруто', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official],
+            ['title' => 'Naruto', 'language' => 'en', 'source' => AnimeTitleTypeEnum::Manual],
+            ['title' => 'Old title', 'language' => 'en', 'source' => AnimeTitleTypeEnum::Jikan],
+        ]);
+        $processor = new TitleProcessor();
+
+        $processor->clear($anime);
+        $processor->sync($anime, $this->makeDto([
+            new AnimeTitleDto(AnimeTitleLanguageEnum::English, 'Naruto'),
+            new AnimeTitleDto(AnimeTitleLanguageEnum::Japanese, 'ナルト'),
+        ]));
+
+        $this->assertEqualsCanonicalizing(['Наруто', 'Naruto', 'ナルト'], $anime->titles()->pluck('title')->all());
     }
 
     public function test_romaji_type_is_excluded_at_dto_parsing_level(): void

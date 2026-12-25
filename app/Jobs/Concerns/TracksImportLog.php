@@ -35,14 +35,16 @@ trait TracksImportLog
 
     public function failed(?Throwable $exception): void
     {
-        if (! $this->pendingImportLogId) {
-            return;
+        $error = $exception?->getMessage() ?: 'Завдання не вдалося виконати.';
+
+        if ($this->pendingImportLogId) {
+            ImportLog::query()
+                ->whereIn('status', [ImportStatusEnum::Pending, ImportStatusEnum::Running])
+                ->find($this->pendingImportLogId)
+                ?->markAsFailed($error);
         }
 
-        ImportLog::query()
-            ->whereIn('status', [ImportStatusEnum::Pending, ImportStatusEnum::Running])
-            ->find($this->pendingImportLogId)
-            ?->markAsFailed($exception?->getMessage() ?: 'Завдання не вдалося виконати.');
+        $this->failUnfinishedAttempts($error);
     }
 
     protected function resolveAnimeOrSkip(int $animeId, ImportLog $importLog): ?Anime
@@ -67,6 +69,12 @@ trait TracksImportLog
             ? ImportLog::query()->where('status', ImportStatusEnum::Pending)->find($this->pendingImportLogId)
             : null;
         $importLog ??= $this->createPendingLog($malId ?? $anime?->mal_id, $anime?->id);
+
+        $this->failUnfinishedAttempts('Попередню спробу перервано до завершення.');
+
+        if ($jobUuid = $this->job?->uuid()) {
+            $importLog->metadata = [...($importLog->metadata ?? []), 'job_uuid' => $jobUuid];
+        }
 
         $importLog->markAsRunning();
 
@@ -99,5 +107,22 @@ trait TracksImportLog
             'user_id' => $userId,
             'status' => ImportStatusEnum::Pending,
         ]);
+    }
+
+    /**
+     * Close logs left running by an attempt that the worker killed, for example on timeout.
+     */
+    private function failUnfinishedAttempts(string $error): void
+    {
+        $jobUuid = $this->job?->uuid();
+        if (! $jobUuid) {
+            return;
+        }
+
+        ImportLog::query()
+            ->where('status', ImportStatusEnum::Running)
+            ->where('metadata->job_uuid', $jobUuid)
+            ->get()
+            ->each(fn (ImportLog $log) => $log->markAsFailed($error));
     }
 }

@@ -20,8 +20,10 @@ use App\Enums\CharacterRoleEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Episode;
 use App\Models\ImportLog;
+use App\Models\Person;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\AnimeImportServiceException;
@@ -77,6 +79,26 @@ class AnimeImportTest extends TestCase
         $this->assertSame('import:anime', $log->metadata['command']);
         $this->assertSame(42, $log->anime->mal_id);
         $this->assertNotNull($log->completed_at);
+    }
+
+    public function test_empty_mal_answer_keeps_characters_and_staff(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+        $anime->characters()->attach(Character::factory()->create(), ['role' => CharacterRoleEnum::Main->value]);
+        $anime->people()->attach(Person::factory()->create(), ['role' => 'Director']);
+        $provider = \Mockery::mock(AnimeDataProvider::class);
+        $provider->shouldReceive('getAnime')->andReturn(new AnimeDto($anime->mal_id, 'New title', AnimeTypeEnum::MOVIE, status: AnimeStatusEnum::FINISHED));
+        $provider->shouldReceive('getAnimeCharacters', 'getAnimeStaff', 'getAnimeVideos')->andReturn([]);
+        $this->app->instance(AnimeDataProvider::class, $provider);
+        $this->app->forgetInstance(AnimeImportService::class);
+        $service = $this->app->make(AnimeImportService::class);
+
+        $service->importCharactersAndStaff($anime);
+        $service->importAnimeByMalId($anime->mal_id, forceUpdate: true);
+
+        $this->assertSame('New title', $anime->refresh()->title);
+        $this->assertSame(1, $anime->characters()->count());
+        $this->assertSame(1, $anime->people()->count());
     }
 
     public function test_failed_detail_request_preserves_existing_anime_on_force_update(): void
@@ -369,6 +391,21 @@ class AnimeImportTest extends TestCase
 
         $this->assertEquals($existingAnime->id, $anime->id);
         $this->assertEquals('New Title', $anime->fresh()->title);
+    }
+
+    public function test_importing_a_deleted_anime_restores_and_updates_it(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $anime->delete();
+        $provider = \Mockery::mock(AnimeDataProvider::class);
+        $provider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto($anime->mal_id, 'New title', AnimeTypeEnum::TV, status: AnimeStatusEnum::FINISHED));
+        $this->app->instance(AnimeDataProvider::class, $provider);
+        $this->app->forgetInstance(AnimeImportService::class);
+
+        $imported = $this->app->make(AnimeImportService::class)->importBaseAnimeByMalId($anime->mal_id);
+
+        $this->assertTrue($anime->is($imported));
+        $this->assertSame('New title', Anime::query()->sole()->title);
     }
 
     public function test_mal_tv_special_maps_to_special(): void

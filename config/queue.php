@@ -38,7 +38,7 @@ return [
             'driver' => 'database',
             'table' => 'jobs',
             'queue' => 'default',
-            'retry_after' => 90,
+            'retry_after' => 900,
             'after_commit' => false,
         ],
 
@@ -66,7 +66,8 @@ return [
             'driver' => 'redis',
             'connection' => 'default',
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => 90,
+            // Must exceed the longest job timeout (600), or a running job starts twice.
+            'retry_after' => 900,
             'block_for' => null,
             'after_commit' => false,
         ],
