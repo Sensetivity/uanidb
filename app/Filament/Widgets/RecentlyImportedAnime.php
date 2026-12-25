@@ -14,14 +14,15 @@ use Filament\Widgets\TableWidget;
 class RecentlyImportedAnime extends TableWidget
 {
     protected int|string|array $columnSpan = 'full';
-    protected static ?string $heading = 'Нещодавно імпортовано';
-    protected static ?int $sort = 6;
+    protected static ?string $heading = 'Нещодавно додані аніме';
+    protected static ?int $sort = 7;
 
     public function table(Table $table): Table
     {
         return $table
             ->query(
                 Anime::query()
+                    ->withoutPlaceholders()
                     ->latest()
                     ->limit(10)
             )

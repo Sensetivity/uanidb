@@ -137,7 +137,7 @@ class AnimeBuilder extends Builder
             return $this->where('failed_sync_count', '>', 0);
         }
 
-        $this->whereNotIn('animes.id', Anime::query()->relatedPlaceholders()->select('animes.id'));
+        $this->withoutPlaceholders();
 
         return match ($issue) {
             CatalogIssueEnum::Poster => $this->whereRaw("nullif(trim(source_image_url), '') is null")
@@ -153,5 +153,13 @@ class AnimeBuilder extends Builder
                 ->doesntHave('episodes'),
             CatalogIssueEnum::Characters => $this->doesntHave('characters'),
         };
+    }
+
+    /**
+     * Exclude empty records created only because another anime links to them.
+     */
+    public function withoutPlaceholders(): self
+    {
+        return $this->whereNotIn('animes.id', Anime::query()->relatedPlaceholders()->select('animes.id'));
     }
 }

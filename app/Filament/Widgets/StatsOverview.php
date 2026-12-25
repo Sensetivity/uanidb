@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\AnimeStatusEnum;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -16,15 +17,17 @@ use Illuminate\Support\Facades\Cache;
 
 class StatsOverview extends StatsOverviewWidget
 {
+    protected ?string $heading = 'Каталог';
     protected ?string $pollingInterval = null;
-    protected static ?int $sort = 1;
+    protected static ?int $sort = 4;
 
     protected function getStats(): array
     {
         $weekAgo = Carbon::now()->subWeek();
 
-        $animeCount = Cache::remember('stats.anime_count', 300, fn () => Anime::query()->count());
-        $animeWeek = Cache::remember('stats.anime_week', 300, fn () => Anime::query()->where('created_at', '>=', $weekAgo)->count());
+        $animeCount = Cache::remember('stats.catalog_anime_count', 300, fn () => Anime::query()->withoutPlaceholders()->count());
+        $airingCount = Cache::remember('stats.catalog_airing', 300, fn () => Anime::query()->where('status', AnimeStatusEnum::AIRING)->count());
+        $animeWeek = Cache::remember('stats.catalog_anime_week', 300, fn () => Anime::query()->withoutPlaceholders()->where('created_at', '>=', $weekAgo)->count());
 
         $episodeCount = Cache::remember('stats.episode_count', 300, fn () => Episode::query()->count());
         $episodeWeek = Cache::remember('stats.episode_week', 300, fn () => Episode::query()->where('created_at', '>=', $weekAgo)->count());
@@ -37,21 +40,21 @@ class StatsOverview extends StatsOverviewWidget
         $userCount = Cache::remember('stats.user_count', 300, fn () => User::query()->count());
 
         return [
-            Stat::make('Аніме', $animeCount)
-                ->description("+{$animeWeek} за тиждень")
+            Stat::make('Аніме', number_format($animeCount, thousands_separator: ' '))
+                ->description("+{$animeWeek} за тиждень · зараз виходить {$airingCount}")
                 ->descriptionIcon(Heroicon::ArrowTrendingUp)
                 ->color('primary'),
-            Stat::make('Епізоди', $episodeCount)
+            Stat::make('Епізоди', number_format($episodeCount, thousands_separator: ' '))
                 ->description("+{$episodeWeek} за тиждень")
                 ->descriptionIcon(Heroicon::ArrowTrendingUp)
                 ->color('success'),
-            Stat::make('Персонажі', $characterCount)
+            Stat::make('Персонажі', number_format($characterCount, thousands_separator: ' '))
                 ->description("+{$characterWeek} за тиждень")
                 ->descriptionIcon(Heroicon::ArrowTrendingUp)
                 ->color('info'),
-            Stat::make('Люди', $personCount),
-            Stat::make('Студії', $studioCount),
-            Stat::make('Користувачі', $userCount),
+            Stat::make('Люди', number_format($personCount, thousands_separator: ' ')),
+            Stat::make('Студії', number_format($studioCount, thousands_separator: ' ')),
+            Stat::make('Користувачі', number_format($userCount, thousands_separator: ' ')),
         ];
     }
 }

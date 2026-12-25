@@ -61,7 +61,7 @@ class CatalogQuality extends Page implements HasTable
     }
 
     /** @return array<string, int> */
-    public function issueCounts(): array
+    public static function issueCounts(): array
     {
         $counts = DB::query();
 

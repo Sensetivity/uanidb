@@ -9,7 +9,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 class TranslationUsage extends StatsOverviewWidget
 {
     protected ?string $pollingInterval = null;
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 6;
 
     protected function getStats(): array
     {

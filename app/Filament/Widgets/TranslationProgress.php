@@ -9,13 +9,15 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class TranslationProgress extends StatsOverviewWidget
 {
+    protected ?string $heading = 'Переклад';
     protected ?string $pollingInterval = null;
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 5;
 
     protected function getStats(): array
     {
-        $totalAnime = Anime::query()->count();
+        $totalAnime = Anime::query()->withoutPlaceholders()->count();
         $translatedAnime = Anime::query()
+            ->withoutPlaceholders()
             ->whereNotNull('synopsis_uk')
             ->where('synopsis_uk', '!=', '')
             ->count();

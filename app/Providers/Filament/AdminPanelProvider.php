@@ -2,12 +2,12 @@
 
 namespace App\Providers\Filament;
 
-use App\Filament\Widgets\AnimeByTypeChart;
-use App\Filament\Widgets\ImportActivityChart;
+use App\Filament\Widgets\ImportStatus;
+use App\Filament\Widgets\NeedsAttention;
+use App\Filament\Widgets\ProfileDetailsProgress;
 use App\Filament\Widgets\RecentActivityWidget;
 use App\Filament\Widgets\RecentlyImportedAnime;
 use App\Filament\Widgets\StatsOverview;
-use App\Filament\Widgets\SyncStatusWidget;
 use App\Filament\Widgets\TranslationProgress;
 use App\Filament\Widgets\TranslationUsage;
 use Filament\Http\Middleware\Authenticate;
@@ -45,12 +45,12 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
+                NeedsAttention::class,
+                ImportStatus::class,
+                ProfileDetailsProgress::class,
                 StatsOverview::class,
-                SyncStatusWidget::class,
                 TranslationProgress::class,
                 TranslationUsage::class,
-                AnimeByTypeChart::class,
-                ImportActivityChart::class,
                 RecentlyImportedAnime::class,
                 RecentActivityWidget::class,
             ])

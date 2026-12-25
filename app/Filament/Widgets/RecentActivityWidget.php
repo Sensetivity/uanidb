@@ -12,14 +12,15 @@ use Spatie\Activitylog\Models\Activity;
 class RecentActivityWidget extends TableWidget
 {
     protected int|string|array $columnSpan = 'full';
-    protected static ?string $heading = 'Останні дії';
-    protected static ?int $sort = 10;
+    protected static ?string $heading = 'Останні дії користувачів';
+    protected static ?int $sort = 8;
 
     public function table(Table $table): Table
     {
         return $table
             ->query(
                 Activity::query()
+                    ->whereNotNull('causer_id')
                     ->with('causer')
                     ->latest()
                     ->limit(10)
@@ -52,6 +53,7 @@ class RecentActivityWidget extends TableWidget
                         'deleted' => 'Видалено',
                     ]),
             ])
+            ->emptyStateHeading('Дій користувачів ще немає')
             ->paginated(false);
     }
 }
