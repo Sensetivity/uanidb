@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\People\Tables;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
+use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Models\Person;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -55,10 +57,12 @@ class PeopleTable
             ->recordActions([
                 ViewAction::make()->iconButton(),
                 EditAction::make()->iconButton(),
+                UpdateProfileDetailsAction::make()->iconButton(),
                 RestoreAction::make()->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    UpdateProfileDetailsBulkAction::make(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),

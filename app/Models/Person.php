@@ -28,6 +28,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $about Person description/biography
  * @property string|null $source_image_url Original image URL from API
  * @property \Carbon\Carbon|null $birth_date Birth date
+ * @property \Carbon\Carbon|null $details_synced_at When MAL details were last imported
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
  * @property \Carbon\Carbon|null $deleted_at
@@ -55,6 +56,7 @@ class Person extends BaseModel implements HasMedia
      */
     protected $casts = [
         'birth_date' => 'date',
+        'details_synced_at' => 'datetime',
     ];
 
     /**

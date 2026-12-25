@@ -19,4 +19,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('import:details')->everyFiveMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('telescope:prune --hours=48')->daily();

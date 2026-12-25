@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Characters\Pages;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Concerns\FullWidthPage;
 use App\Filament\Resources\Characters\CharacterResource;
 use Filament\Actions\EditAction;
@@ -23,6 +24,7 @@ class ViewCharacter extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            UpdateProfileDetailsAction::make(),
             EditAction::make(),
         ];
     }

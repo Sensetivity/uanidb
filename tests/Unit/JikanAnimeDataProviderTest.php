@@ -9,7 +9,9 @@ use Jikan\Model\Anime\AnimeVideos;
 use Jikan\Model\Anime\EpisodeListItem;
 use Jikan\Model\Anime\Episodes;
 use Jikan\Model\Anime\PromoListItem;
+use Jikan\Model\Character\Character;
 use Jikan\Model\Common\YoutubeMeta;
+use Jikan\Model\Person\Person;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeEpisodesRequest;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +24,42 @@ class JikanAnimeDataProviderTest extends TestCase
         $client->method('getAnime')->willThrowException(new BadResponseException('Missing', 404));
 
         $this->assertNull((new JikanAnimeDataProvider($client))->getAnime(1));
+    }
+
+    public function test_character_and_person_details_are_mapped(): void
+    {
+        $character = $this->createStub(Character::class);
+        $character->method('getAbout')->willReturn("Tom &amp; Jerry\nHeight: 185 cm");
+        $character->method('getNameKanji')->willReturn('スパイク');
+        $person = $this->createStub(Person::class);
+        $person->method('getAbout')->willReturn(null);
+        $person->method('getFamilyName')->willReturn('石塚');
+        $person->method('getGivenName')->willReturn('運昇');
+        $person->method('getBirthday')->willReturn(new \DateTimeImmutable('1951-05-16'));
+        $client = $this->createStub(MalClient::class);
+        $client->method('getCharacter')->willReturn($character);
+        $client->method('getPerson')->willReturn($person);
+        $provider = new JikanAnimeDataProvider($client);
+
+        $details = $provider->getCharacterDetails(1);
+        $this->assertSame("Tom & Jerry\nHeight: 185 cm", $details->about);
+        $this->assertSame('スパイク', $details->japaneseName);
+
+        $details = $provider->getPersonDetails(1);
+        $this->assertNull($details->about);
+        $this->assertSame('石塚運昇', $details->japaneseName);
+        $this->assertSame('1951-05-16', $details->birthDate->toDateString());
+    }
+
+    public function test_details_not_found_returns_null(): void
+    {
+        $client = $this->createStub(MalClient::class);
+        $client->method('getCharacter')->willThrowException(new BadResponseException('Missing', 404));
+        $client->method('getPerson')->willThrowException(new BadResponseException('Missing', 404));
+        $provider = new JikanAnimeDataProvider($client);
+
+        $this->assertNull($provider->getCharacterDetails(1));
+        $this->assertNull($provider->getPersonDetails(1));
     }
 
     public function test_episode_pagination_preserves_mal_episode_numbers(): void

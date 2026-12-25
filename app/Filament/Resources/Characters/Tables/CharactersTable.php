@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Characters\Tables;
 
 use App\Enums\CharacterRoleEnum;
+use App\Filament\Actions\UpdateProfileDetailsAction;
+use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Models\Character;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -61,10 +63,12 @@ class CharactersTable
             ->recordActions([
                 ViewAction::make()->iconButton(),
                 EditAction::make()->iconButton(),
+                UpdateProfileDetailsAction::make()->iconButton(),
                 RestoreAction::make()->iconButton(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    UpdateProfileDetailsBulkAction::make(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),

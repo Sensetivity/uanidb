@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Jobs\Middleware\JikanRateLimitMiddleware;
+use App\Models\Character;
+use App\Models\Person;
+use App\Services\ProfileDetails\ProfileDetailsImporter;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+
+class ImportProfileDetailsJob implements ShouldQueue
+{
+    use Queueable;
+
+    public int $backoff = 30;
+    public bool $deleteWhenMissingModels = true;
+    public int $maxExceptions = 3;
+    public int $tries = 5;
+
+    public function __construct(public readonly Character|Person $record) {}
+
+    public function handle(ProfileDetailsImporter $importer): void
+    {
+        $importer->import($this->record);
+    }
+
+    /** @return list<JikanRateLimitMiddleware> */
+    public function middleware(): array
+    {
+        return [new JikanRateLimitMiddleware()];
+    }
+}

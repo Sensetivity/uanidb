@@ -7,17 +7,21 @@ use App\Dto\AnimeDto;
 use App\Dto\CharacterDto;
 use App\Dto\EpisodeDto;
 use App\Dto\PersonDto;
+use App\Dto\ProfileDetailsDto;
 use App\Dto\PromotionVideoDto;
 use App\Dto\VoiceActorDto;
 use App\Enums\CharacterRoleEnum;
+use Carbon\CarbonImmutable;
 use Jikan\Exception\ParserException;
 use Jikan\Model\Anime\Anime;
 use Jikan\Model\Anime\AnimeCharactersAndStaff;
 use Jikan\Model\Anime\AnimeVideos;
 use Jikan\Model\Anime\Episodes;
+use Jikan\Model\Character\Character;
 use Jikan\Model\Common\MalUrl;
 use Jikan\Model\Common\Title;
 use Jikan\Model\Common\Url;
+use Jikan\Model\Person\Person;
 use Jikan\Model\Search\AnimeSearch;
 use Jikan\Model\Search\AnimeSearchListItem;
 use Jikan\Model\Seasonal\Seasonal;
@@ -29,6 +33,8 @@ use Jikan\Request\Anime\AnimeCharactersAndStaffRequest;
 use Jikan\Request\Anime\AnimeEpisodesRequest;
 use Jikan\Request\Anime\AnimeRequest;
 use Jikan\Request\Anime\AnimeVideosRequest;
+use Jikan\Request\Character\CharacterRequest;
+use Jikan\Request\Person\PersonRequest;
 use Jikan\Request\RequestInterface;
 use Jikan\Request\Search\AnimeSearchRequest;
 use Jikan\Request\Seasonal\SeasonalRequest;
@@ -170,6 +176,34 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
         return $videos;
     }
 
+    public function getCharacterDetails(int $id): ?ProfileDetailsDto
+    {
+        $request = new CharacterRequest($id);
+        $character = $this->fetchOrNull($request, fn (): Character => $this->client->getCharacter($request));
+
+        return $character ? new ProfileDetailsDto(
+            about: $this->plainText($character->getAbout()),
+            japaneseName: $this->plainText($character->getNameKanji()),
+        ) : null;
+    }
+
+    public function getPersonDetails(int $id): ?ProfileDetailsDto
+    {
+        $request = new PersonRequest($id);
+        $person = $this->fetchOrNull($request, fn (): Person => $this->client->getPerson($request));
+        if (! $person) {
+            return null;
+        }
+
+        $birthday = $person->getBirthday();
+
+        return new ProfileDetailsDto(
+            about: $this->plainText($person->getAbout()),
+            japaneseName: $this->plainText($person->getFamilyName() . $person->getGivenName()),
+            birthDate: $birthday ? CarbonImmutable::instance($birthday) : null,
+        );
+    }
+
     public function getSeasonalAnime(int $year, string $season, int $page = 1): array
     {
         $request = new SeasonalRequest($year, $season);
@@ -249,6 +283,24 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
     }
 
     /**
+     * @template T of object
+     * @param \Closure(): T $fetch
+     * @return T|null
+     */
+    private function fetchOrNull(RequestInterface $request, \Closure $fetch): ?object
+    {
+        try {
+            return $this->fetch($request, $fetch);
+        } catch (JikanAnimeApiClientException $error) {
+            if ($error->getCode() === 404) {
+                return null;
+            }
+
+            throw $error;
+        }
+    }
+
+    /**
      * MAL returns 50 results per ranking or search page.
      * @template T
      * @param array<T> $items
@@ -257,6 +309,13 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
     private function halfPage(array $items, int $page): array
     {
         return array_slice($items, (($page - 1) % 2) * self::PAGE_SIZE, self::PAGE_SIZE);
+    }
+
+    private function plainText(?string $text): ?string
+    {
+        $text = trim(html_entity_decode($text ?? '', ENT_QUOTES | ENT_HTML5));
+
+        return $text === '' ? null : $text;
     }
 
     /** @return array<string, mixed> */

@@ -6,6 +6,7 @@ use App\Dto\AnimeDto;
 use App\Dto\CharacterDto;
 use App\Dto\EpisodeDto;
 use App\Dto\PersonDto;
+use App\Dto\ProfileDetailsDto;
 use App\Dto\PromotionVideoDto;
 
 interface AnimeDataProvider
@@ -44,6 +45,16 @@ interface AnimeDataProvider
      * @return array<PromotionVideoDto>
      */
     public function getAnimeVideos(int $id): array;
+
+    /**
+     * Get a character's profile, or null when it does not exist.
+     */
+    public function getCharacterDetails(int $id): ?ProfileDetailsDto;
+
+    /**
+     * Get a person's profile, or null when it does not exist.
+     */
+    public function getPersonDetails(int $id): ?ProfileDetailsDto;
 
     /**
      * Get seasonal anime.

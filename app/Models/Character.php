@@ -31,6 +31,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $japanese_name Character's name in Japanese
  * @property string|null $about Character description/biography
  * @property string|null $source_image_url Original image URL from API
+ * @property Carbon|null $details_synced_at When MAL details were last imported
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -60,6 +61,7 @@ class Character extends BaseModel implements HasMedia
      */
     protected $casts = [
         'mal_id' => 'integer',
+        'details_synced_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',

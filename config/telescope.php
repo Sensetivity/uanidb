@@ -100,6 +100,7 @@ return [
     ],
 
     'ignore_commands' => [
+        'import:details',
         'import:seasonal',
     ],
 
