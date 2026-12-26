@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Characters\RelationManagers;
 
+use App\Enums\VoiceLanguageEnum;
 use App\Models\Anime;
 use App\Models\Person;
 use Filament\Actions\AttachAction;
@@ -9,7 +10,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
@@ -28,13 +28,14 @@ class VoiceActorsRelationManager extends RelationManager
         return $schema
             ->components([
                 Select::make('anime_id')
-                    ->label('Anime')
+                    ->label('Аніме')
                     ->options(Anime::query()->pluck('title', 'id'))
                     ->searchable()
                     ->required(),
-                TextInput::make('language')
-                    ->required()
-                    ->maxLength(10),
+                Select::make('language')
+                    ->label('Мова')
+                    ->options(VoiceLanguageEnum::class)
+                    ->required(),
             ]);
     }
 
@@ -58,14 +59,9 @@ class VoiceActorsRelationManager extends RelationManager
                     ->weight(FontWeight::Bold),
                 TextColumn::make('pivot.language')
                     ->label('Мова')
+                    ->formatStateUsing(fn (string $state): string => VoiceLanguageEnum::labelFor($state))
                     ->badge()
-                    ->color(fn (string $state): string => match (strtolower($state)) {
-                        'japanese' => 'danger',
-                        'english' => 'info',
-                        'korean' => 'success',
-                        'german' => 'warning',
-                        default => 'gray',
-                    }),
+                    ->color(fn (string $state): string => VoiceLanguageEnum::colorFor($state)),
                 TextColumn::make('anime_title')
                     ->label('Аніме')
                     ->state(function (Person $record): string {
@@ -91,11 +87,11 @@ class VoiceActorsRelationManager extends RelationManager
                         /** @var \App\Models\Character $owner */
                         $owner = $this->getOwnerRecord();
 
-                        return $owner->voiceActors()
+                        return VoiceLanguageEnum::optionsFor($owner->voiceActors()
                             ->select('character_voice.language')
                             ->distinct()
-                            ->pluck('character_voice.language', 'character_voice.language')
-                            ->toArray();
+                            ->pluck('character_voice.language')
+                            ->all());
                     })
                     ->attribute('language'),
             ])
@@ -105,13 +101,14 @@ class VoiceActorsRelationManager extends RelationManager
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
                         Select::make('anime_id')
-                            ->label('Anime')
+                            ->label('Аніме')
                             ->options(Anime::query()->pluck('title', 'id'))
                             ->searchable()
                             ->required(),
-                        TextInput::make('language')
-                            ->required()
-                            ->maxLength(10),
+                        Select::make('language')
+                            ->label('Мова')
+                            ->options(VoiceLanguageEnum::class)
+                            ->required(),
                     ]),
             ])
             ->recordActions([

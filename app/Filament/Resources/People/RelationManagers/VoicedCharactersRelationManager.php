@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Enums\VoiceLanguageEnum;
 use App\Models\Anime;
 use App\Models\Character;
 use Filament\Actions\BulkActionGroup;
@@ -49,13 +50,9 @@ class VoicedCharactersRelationManager extends RelationManager
                     ->placeholder('—'),
                 TextColumn::make('pivot.language')
                     ->label('Мова')
+                    ->formatStateUsing(fn (string $state): string => VoiceLanguageEnum::labelFor($state))
                     ->badge()
-                    ->color(fn (string $state): string => match (strtolower($state)) {
-                        'japanese' => 'danger',
-                        'english' => 'info',
-                        'korean' => 'success',
-                        default => 'gray',
-                    }),
+                    ->color(fn (string $state): string => VoiceLanguageEnum::colorFor($state)),
             ])
             ->filters([])
             ->recordActions([

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Filament;
 
 use App\Enums\CharacterRoleEnum;
+use App\Enums\VoiceLanguageEnum;
+use App\Filament\Resources\Characters\Pages\EditCharacter;
 use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\Pages\ViewCharacter;
 use App\Filament\Resources\Characters\RelationManagers\VoiceActorsRelationManager;
@@ -14,6 +16,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Person;
 use App\Models\User;
+use Filament\Actions\AttachAction;
 use Filament\Actions\DetachAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Tables\Columns\TextColumn;
@@ -102,7 +105,7 @@ class ProfileListsTest extends TestCase
         $this->assertSame([$second->id], DB::table('character_voice')->pluck('anime_id')->all());
 
         Livewire::test(VoiceActorsRelationManager::class, ['ownerRecord' => $character, 'pageClass' => ViewCharacter::class])
-            ->assertSee('Second Season')->assertDontSee('First Season');
+            ->assertSee('Second Season')->assertSee('Японська')->assertDontSee('First Season');
     }
 
     public function test_people_can_be_filtered_by_voice_language_and_staff_role(): void
@@ -115,6 +118,7 @@ class ProfileListsTest extends TestCase
         $director->animes()->attach($anime, ['role' => 'Director']);
 
         Livewire::test(ListPeople::class)
+            ->assertSee('Японська')
             ->filterTable('voice_language', 'Japanese')
             ->assertCanSeeTableRecords([$japanese])->assertCanNotSeeTableRecords([$english, $director])
             ->resetTableFilters()
@@ -149,6 +153,21 @@ class ProfileListsTest extends TestCase
             Livewire::test($page)->searchTable('石塚')
                 ->assertCanSeeTableRecords([$match])->assertCanNotSeeTableRecords([$other]);
         }
+    }
+
+    public function test_voice_actor_is_attached_with_a_language_chosen_from_the_list(): void
+    {
+        $anime = Anime::factory()->create();
+        $character = Character::factory()->create();
+        $person = Person::factory()->create();
+
+        Livewire::test(VoiceActorsRelationManager::class, ['ownerRecord' => $character, 'pageClass' => EditCharacter::class])
+            ->callAction(TestAction::make(AttachAction::class)->table(), [
+                'recordId' => $person->id, 'anime_id' => $anime->id, 'language' => VoiceLanguageEnum::Korean,
+            ])
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('character_voice', ['person_id' => $person->id, 'language' => 'Korean']);
     }
 
     protected function setUp(): void

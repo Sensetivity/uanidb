@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Tables;
 
 use App\Enums\PersonJobPosition;
+use App\Enums\VoiceLanguageEnum;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Concerns\HasProfileDetailsFilters;
@@ -90,7 +91,7 @@ class PeopleTable
             ->filters([
                 SelectFilter::make('voice_language')
                     ->label('Мова озвучення')
-                    ->options(fn (): array => DB::table('character_voice')->distinct()->orderBy('language')->pluck('language', 'language')->all())
+                    ->options(fn (): array => VoiceLanguageEnum::optionsFor(DB::table('character_voice')->distinct()->pluck('language')->all()))
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
                         $data['value'] ?? null,
                         fn (Builder $q, string $language) => $q->whereIn('people.id', DB::table('character_voice')->select('person_id')->where('language', $language)),
