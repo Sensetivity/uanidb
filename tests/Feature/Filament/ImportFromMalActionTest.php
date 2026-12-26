@@ -17,6 +17,7 @@ use App\Models\ImportLog;
 use App\Models\User;
 use App\Services\AnimeImport\AnimeImportService;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
@@ -60,6 +61,23 @@ class ImportFromMalActionTest extends TestCase
         $this->assertSame($anime->id, $log->anime_id);
         $this->assertSame($anime->mal_id, $log->mal_id);
         $this->assertSame($this->admin->id, $log->user_id);
+    }
+
+    public function test_batch_import_accepts_addresses_and_reports_unrecognized_entries(): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+
+        Livewire::test(ListAnimes::class)
+            ->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => "https://myanimelist.net/anime/52991/Sousou_no_Frieren\n5114, 52991\r\nhttps://myanimelist.net/manga/2 <b>abc</b>"])
+            ->assertNotified(
+                Notification::make()
+                    ->title('Не розпізнано й пропущено: 2')
+                    ->body('https://myanimelist.net/manga/2<br>&lt;b&gt;abc&lt;/b&gt;')
+                    ->warning()
+                    ->persistent(),
+            );
+
+        $this->assertEqualsCanonicalizing([52991, 5114], ImportLog::query()->pluck('mal_id')->all());
     }
 
     public function test_batch_import_action_is_visible(): void
@@ -118,7 +136,8 @@ class ImportFromMalActionTest extends TestCase
 
         Livewire::test(ListAnimes::class)
             ->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => 'abc, -1, 0'])
-            ->assertNotified();
+            ->assertNotified('Не знайдено жодного MAL ID чи посилання на аніме')
+            ->assertActionMounted(BatchImportFromMalAction::class);
 
         Bus::assertNotDispatched(ImportAnimeJob::class);
     }
