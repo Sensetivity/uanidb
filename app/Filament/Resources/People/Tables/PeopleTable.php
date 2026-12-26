@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\People\Tables;
 
+use App\Enums\PersonJobPosition;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Concerns\HasProfileDetailsFilters;
 use App\Models\Person;
+use Collator;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -51,6 +53,7 @@ class PeopleTable
                     ->state(fn (Person $record): array => $record->animes->pluck('pivot.role')
                         ->when($record->voicedCharacters->isNotEmpty(), fn ($roles) => $roles->prepend('Сейю'))
                         ->unique()->values()->all())
+                    ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
                     ->badge()
                     ->color('info')
                     ->limitList(3)
@@ -94,7 +97,7 @@ class PeopleTable
                     )),
                 SelectFilter::make('staff_role')
                     ->label('Роль у стафі')
-                    ->options(fn (): array => DB::table('anime_person')->distinct()->orderBy('role')->pluck('role', 'role')->all())
+                    ->options(self::staffRoleOptions(...))
                     ->searchable()
                     ->query(fn (Builder $query, array $data): Builder => $query->when(
                         $data['value'] ?? null,
@@ -117,5 +120,14 @@ class PeopleTable
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** @return array<string, string> Ukrainian names keyed by the stored MAL role */
+    private static function staffRoleOptions(): array
+    {
+        $options = DB::table('anime_person')->distinct()->pluck('role', 'role')->map(PersonJobPosition::labelFor(...))->all();
+        (new Collator('uk_UA'))->asort($options);
+
+        return $options;
     }
 }

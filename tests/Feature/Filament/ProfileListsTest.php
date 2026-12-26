@@ -16,6 +16,7 @@ use App\Models\Person;
 use App\Models\User;
 use Filament\Actions\DetachAction;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -80,7 +81,7 @@ class ProfileListsTest extends TestCase
         $directorRow = DB::table('anime_person')->where('role', 'Director')->value('id');
 
         Livewire::test(AnimesRelationManager::class, ['ownerRecord' => $person, 'pageClass' => EditPerson::class])
-            ->assertSee('Director')->assertSee('Script')
+            ->assertSee('Режисер')->assertSee('Сценарист')
             ->callAction(TestAction::make(DetachAction::class)->table((string) $directorRow));
 
         $this->assertSame(['Script'], DB::table('anime_person')->pluck('role')->all());
@@ -117,6 +118,7 @@ class ProfileListsTest extends TestCase
             ->filterTable('voice_language', 'Japanese')
             ->assertCanSeeTableRecords([$japanese])->assertCanNotSeeTableRecords([$english, $director])
             ->resetTableFilters()
+            ->assertSee('Режисер')
             ->filterTable('staff_role', 'Director')
             ->assertCanSeeTableRecords([$director])->assertCanNotSeeTableRecords([$japanese, $english]);
     }
@@ -133,6 +135,7 @@ class ProfileListsTest extends TestCase
 
         Livewire::test(ListPeople::class)
             ->assertTableColumnStateSet('roles', ['Сейю', 'Director', 'Script'], $person)
+            ->assertTableColumnExists('roles', fn (TextColumn $column): bool => $column->formatState('Script') === 'Сценарист', $person)
             ->assertTableColumnStateSet('anime_total', 2, $person)
             ->assertTableColumnStateSet('character_total', 1, $person);
     }

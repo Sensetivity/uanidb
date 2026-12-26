@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
+use App\Enums\PersonJobPosition;
 use App\Models\Anime;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -43,6 +44,7 @@ class AnimesRelationManager extends RelationManager
                     ->limit(50),
                 TextColumn::make('pivot.role')
                     ->label('Роль')
+                    ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
                     ->badge()
                     ->color('info'),
                 TextColumn::make('type')
