@@ -14,6 +14,7 @@ use App\Models\Season;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Mockery;
 use Tests\TestCase;
 
@@ -83,6 +84,25 @@ class ImportSeasonalCommandTest extends TestCase
             ->assertExitCode(0);
     }
 
+    public function test_listed_season_is_the_premiere_of_a_new_anime_that_started_days_before_it(): void
+    {
+        $this->travelTo('2026-10-05');
+        $provider = $this->mock(AnimeDataProvider::class);
+        config(['services.anime_import.rate_limit_delay' => 0]);
+        $dto = new AnimeDto(77, 'Early ONA', AnimeTypeEnum::ONA, status: AnimeStatusEnum::AIRING, airedFrom: Carbon::parse('2026-09-30'));
+        $provider->shouldReceive('getSeasonalAnime')->once()->with(2026, 'fall', 1)->andReturn([$dto]);
+        $provider->shouldReceive('getAnime')->once()->with(77)->andReturn($dto);
+        foreach (['getAnimeEpisodes', 'getAnimeCharacters', 'getAnimeStaff', 'getAnimeVideos'] as $method) {
+            $provider->shouldReceive($method)->once()->andReturn([]);
+        }
+
+        $this->artisan('import:seasonal', ['year' => 2026, 'season' => 'fall', '--pages' => 1])->assertSuccessful();
+
+        $anime = Anime::query()->where('mal_id', 77)->sole();
+        $this->assertSame('Осінь 2026', $anime->premiereSeasons()->sole()->name);
+        $this->assertSame(1, $anime->seasons()->count());
+    }
+
     public function test_passes_force_and_pages_options(): void
     {
         $mock = Mockery::mock(AnimeImportService::class);
@@ -130,6 +150,7 @@ class ImportSeasonalCommandTest extends TestCase
 
     public function test_refresh_preserves_season_membership_beyond_the_premiere(): void
     {
+        $this->travelTo('2024-02-01');
         config(['services.anime_import.rate_limit_delay' => 0]);
         $provider = $this->mock(AnimeDataProvider::class);
         $anime = Anime::factory()->create(['mal_id' => 21, 'type' => AnimeTypeEnum::TV]);

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
+use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
@@ -74,6 +75,44 @@ class SeasonProcessorTest extends TestCase
         ]);
         $this->assertCount(1, $anime->fresh()->seasons);
         $this->assertSame('Весна 2023', $anime->fresh()->seasons->first()->name);
+    }
+
+    public function test_sync_keeps_a_manual_premiere_of_an_aired_anime(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::AIRING]);
+        $manual = Season::factory()->create(['year' => 2024, 'season_of_year' => SeasonOfYearEnum::Spring]);
+        $anime->seasons()->attach($manual, ['is_premiere' => true]);
+        $anime->update(['status' => AnimeStatusEnum::FINISHED]);
+
+        $this->processor->sync($anime, $this->makeFullDto($anime, season: 'winter', year: 2024));
+
+        $this->assertSame([$manual->id], $anime->premiereSeasons()->pluck('seasons.id')->all());
+        $this->assertSame(1, $anime->seasons()->count());
+    }
+
+    public function test_sync_links_the_premiere_and_the_seasons_it_continued_in(): void
+    {
+        $anime = Anime::factory()->create([
+            'type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED,
+            'aired_from' => '2023-09-29', 'aired_to' => '2024-03-22',
+        ]);
+
+        $this->processor->sync($anime, $this->makeFullDto($anime, season: 'fall', year: 2023));
+
+        $this->assertSame(['Осінь 2023'], $anime->premiereSeasons()->get()->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['Осінь 2023', 'Зима 2024'], $anime->seasons()->get()->pluck('name')->all());
+    }
+
+    public function test_sync_moves_a_postponed_premiere_even_when_airing_has_just_started(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::NOT_YET_AIRED]);
+        $this->processor->sync($anime, $this->makeFullDto($anime, season: 'winter', year: 2024));
+
+        $anime->update(['status' => AnimeStatusEnum::FINISHED]);
+        $this->processor->sync($anime, $this->makeFullDto($anime, season: 'spring', year: 2024));
+
+        $this->assertSame(['Весна 2024'], $anime->seasons()->get()->pluck('name')->all());
+        $this->assertSame(1, $anime->premiereSeasons()->count());
     }
 
     public function test_sync_skips_unknown_season_string(): void

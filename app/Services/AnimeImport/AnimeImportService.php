@@ -16,6 +16,8 @@ use App\Models\ImportLog;
 use App\Models\Season;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeImport\Processors\RelationProcessor;
+use App\Services\Seasons\AnimeSeasonLinker;
+use App\Services\Seasons\SeasonPeriod;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -32,6 +34,7 @@ class AnimeImportService
         private readonly array             $processors,
         private readonly int               $rateLimitDelay = 2,
         private readonly array             $baseProcessors = [],
+        private readonly AnimeSeasonLinker $seasonLinker = new AnimeSeasonLinker(),
     ) {}
 
     public function fillMissingData(Anime $anime, CatalogIssueEnum $issue): bool
@@ -99,9 +102,10 @@ class AnimeImportService
         ]);
 
         try {
+            $premiereIsNew = $season && ! Anime::query()->withTrashed()->where('mal_id', $malId)->whereHas('premiereSeasons')->exists();
             $anime = $this->performFullImport($malId, $forceUpdate);
             if ($anime && $season) {
-                $anime->seasons()->syncWithoutDetaching([$season->id]);
+                $this->seasonLinker->attachListed($anime, $season, $premiereIsNew);
             }
         } catch (Throwable $error) {
             $log->markAsFailed($error->getMessage());
@@ -295,7 +299,7 @@ class AnimeImportService
                     break;
                 }
 
-                $target ??= (new Processors\SeasonProcessor())->resolve($year, $seasonEnum);
+                $target ??= $this->seasonLinker->resolve(new SeasonPeriod($year, $seasonEnum));
                 $before = count($seen);
                 foreach ($pageResults as $item) {
                     if (isset($seen[$item->malId])) {
