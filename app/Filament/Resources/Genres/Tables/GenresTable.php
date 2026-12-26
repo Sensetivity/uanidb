@@ -28,8 +28,8 @@ class GenresTable
                 //
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
+                EditAction::make()->iconButton()->tooltip('Редагувати'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

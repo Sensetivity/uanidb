@@ -59,7 +59,7 @@ class ActivityLogsTable
                         ->toArray()),
             ])
             ->recordActions([
-                ViewAction::make()->iconButton(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
             ]);
     }
 

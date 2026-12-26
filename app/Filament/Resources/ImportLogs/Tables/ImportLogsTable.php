@@ -121,7 +121,7 @@ class ImportLogsTable
                     ->url(fn (ImportLog $record): ?string => isset($record->metadata['run_id'])
                         ? ImportLogResource::getUrl('index', ['run' => $record->metadata['run_id']])
                         : null),
-                ViewAction::make()->iconButton(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
             ]);
     }
 }

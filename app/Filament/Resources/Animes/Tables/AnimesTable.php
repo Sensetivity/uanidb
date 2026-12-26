@@ -121,10 +121,10 @@ class AnimesTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make()->iconButton(),
-                EditAction::make()->iconButton(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
+                EditAction::make()->iconButton()->tooltip('Редагувати'),
                 ReimportAnimeAction::make()->iconButton()->tooltip('Оновити з MAL'),
-                RestoreAction::make()->iconButton(),
+                RestoreAction::make()->iconButton()->tooltip('Відновити'),
                 ActionGroup::make([
                     self::dispatchAction(
                         'translate',

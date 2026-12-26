@@ -46,9 +46,9 @@ class StudiosTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                RestoreAction::make(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
+                EditAction::make()->iconButton()->tooltip('Редагувати'),
+                RestoreAction::make()->iconButton()->tooltip('Відновити'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

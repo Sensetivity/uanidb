@@ -102,10 +102,10 @@ class CharactersTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make()->iconButton(),
-                EditAction::make()->iconButton(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
+                EditAction::make()->iconButton()->tooltip('Редагувати'),
                 UpdateProfileDetailsAction::make()->iconButton(),
-                RestoreAction::make()->iconButton(),
+                RestoreAction::make()->iconButton()->tooltip('Відновити'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

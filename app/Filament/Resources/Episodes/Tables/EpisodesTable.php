@@ -111,9 +111,9 @@ class EpisodesTable
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                ViewAction::make()->iconButton(),
-                EditAction::make()->iconButton(),
-                RestoreAction::make()->iconButton(),
+                ViewAction::make()->iconButton()->tooltip('Переглянути'),
+                EditAction::make()->iconButton()->tooltip('Редагувати'),
+                RestoreAction::make()->iconButton()->tooltip('Відновити'),
                 ActionGroup::make([
                     UpdateProfileDetailsAction::make(),
                     Action::make('import_anidb_title')
