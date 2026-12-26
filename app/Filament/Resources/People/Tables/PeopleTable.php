@@ -97,7 +97,7 @@ class PeopleTable
                         fn (Builder $q, string $language) => $q->whereIn('people.id', DB::table('character_voice')->select('person_id')->where('language', $language)),
                     )),
                 SelectFilter::make('staff_role')
-                    ->label('Роль у стафі')
+                    ->label('Роль у команді')
                     ->options(self::staffRoleOptions(...))
                     ->searchable()
                     ->query(fn (Builder $query, array $data): Builder => $query->when(

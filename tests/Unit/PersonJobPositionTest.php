@@ -15,7 +15,7 @@ class PersonJobPositionTest extends TestCase
             'plain' => ['Director', 'Режисер'],
             'several words' => ['Director of Photography', 'Оператор-постановник'],
             'hyphen' => ['In-Between Animation', 'Проміжна анімація'],
-            'leading digit' => ['2nd Key Animation', 'Вторинна ключова анімація'],
+            'leading digit' => ['2nd Key Animation', 'Друга ключова анімація'],
             'truncated by MAL' => ['Assistant Production Coordinat', 'Помічник координатора виробництва'],
             'unknown role stays as is' => ['Script Doctor', 'Script Doctor'],
         ];
