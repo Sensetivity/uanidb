@@ -6,8 +6,9 @@ use App\Enums\SeasonOfYearEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rules\Unique;
 
 class SeasonForm
 {
@@ -16,14 +17,19 @@ class SeasonForm
         return $schema
             ->components([
                 TextInput::make('year')
+                    ->label('Рік')
                     ->numeric()
-                    ->required(),
+                    ->required()
+                    ->unique(modifyRuleUsing: fn (Unique $rule, Get $get): Unique => $rule->where('season_of_year', $get('season_of_year')))
+                    ->validationMessages(['unique' => 'Такий сезон уже є, можливо, серед видалених.']),
                 Select::make('season_of_year')
+                    ->label('Пора року')
                     ->options(SeasonOfYearEnum::class)
                     ->required(),
-                DatePicker::make('start_date'),
-                DatePicker::make('end_date'),
-                Toggle::make('is_current'),
+                DatePicker::make('start_date')
+                    ->label('Початок'),
+                DatePicker::make('end_date')
+                    ->label('Кінець'),
             ]);
     }
 }
