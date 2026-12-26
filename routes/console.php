@@ -20,4 +20,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('import:details')->everyFiveMinutes()->withoutOverlapping(30)->runInBackground();
+Schedule::command('seasons:refresh')->daily()->withoutOverlapping(30);
 Schedule::command('telescope:prune --hours=48')->daily();
