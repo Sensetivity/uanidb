@@ -59,6 +59,7 @@ class PeopleTable
                         ->when(self::voiceRole($record), fn (Collection $roles, string $voiceRole) => $roles->prepend($voiceRole))
                         ->unique()->values()->all())
                     ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
+                    ->tooltip(fn (?string $state): ?string => self::roleDescription($state))
                     ->badge()
                     ->color('info')
                     ->limitList(3)
@@ -125,6 +126,16 @@ class PeopleTable
                     RestoreBulkAction::make(),
                 ]),
             ]);
+    }
+
+    private static function roleDescription(?string $role): ?string
+    {
+        return match ($role) {
+            null => null,
+            self::SEIYUU => 'Озвучує персонажів японською.',
+            self::VOICE_ACTOR => 'Озвучує персонажів іншими мовами.',
+            default => PersonJobPosition::descriptionFor($role),
+        };
     }
 
     /** @return array<string, string> Ukrainian names keyed by the stored MAL role */

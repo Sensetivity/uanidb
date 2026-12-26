@@ -21,6 +21,15 @@ class PersonJobPositionTest extends TestCase
         ];
     }
 
+    public function test_every_role_has_its_own_description(): void
+    {
+        $descriptions = array_map(fn (PersonJobPosition $role): string => $role->getDescription(), PersonJobPosition::cases());
+
+        $this->assertNotContains('', $descriptions);
+        $this->assertSame($descriptions, array_unique($descriptions));
+        $this->assertNull(PersonJobPosition::descriptionFor('Script Doctor'));
+    }
+
     #[DataProvider('malRoles')]
     public function test_translates_a_role_as_mal_spells_it(string $role, string $label): void
     {

@@ -2,9 +2,10 @@
 
 namespace App\Enums;
 
+use Filament\Support\Contracts\HasDescription;
 use Filament\Support\Contracts\HasLabel;
 
-enum PersonJobPosition: int implements HasLabel
+enum PersonJobPosition: int implements HasDescription, HasLabel
 {
     case ADR_DIRECTOR = 47;
     case ANIMATION_CHECK = 18;
@@ -84,11 +85,111 @@ enum PersonJobPosition: int implements HasLabel
         'Assistant Production Coordinat' => self::ASSISTANT_PRODUCTION_COORDINATOR,
     ];
 
+    /**
+     * What the role stored as MAL spells it means. Unknown roles have no description.
+     */
+    public static function descriptionFor(string $role): ?string
+    {
+        return self::fromMal($role)?->getDescription();
+    }
+
     public static function fromMal(string $role): ?self
     {
         $name = strtoupper(str_replace([' ', '-'], '_', $role));
 
         return self::MAL_SPELLINGS[$role] ?? array_column(self::cases(), null, 'name')[$name] ?? null;
+    }
+
+    /**
+     * What a person in this role does, in one sentence.
+     *
+     * Sources:
+     * - https://kanzenshuu.com/animation-production/positions-and-roles (describes Toei Animation)
+     * - https://blog.sakugabooru.com/glossary/ (pages 1 and 2)
+     * - https://www.animenewsnetwork.com/feature/2016-03-16/your-ultimate-guide-to-anime-ending-credits-part-i/.99852
+     * - https://www.animenewsnetwork.com/feature/2016-08-17/your-ultimate-guide-to-anime-ending-credits-part-iv/.105472
+     * - https://animecorner.me/the-different-roles-of-animation-directors-in-anime
+     * - https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Japan/Film_credits_glossary (Mechanical Design, songs)
+     *
+     * These sources do not explain the following roles, so their descriptions rest on general knowledge:
+     * ADR Director, Animation Check, Principle Drawing, Setting, Setting Manager, Spotting, Re-Recording Mixing,
+     * Executive, Associate, Chief, Co- and Planning Producer, Co-Director, Series Production Director,
+     * Production Coordination and its assistant, Casting Director and its associate, Dialogue Editing, Sound Manager,
+     * Sound Supervisor, Recording Engineer, Recording Assistant, Assistant Engineer, Post-Production Assistant.
+     */
+    public function getDescription(): string
+    {
+        return match ($this) {
+            self::ADR_DIRECTOR => 'Керує записом іншомовного дубляжу та грою акторів.',
+            self::ANIMATION_CHECK => 'Перевіряє готові малюнки на помилки перед наступним етапом.',
+            self::ANIMATION_DIRECTOR => 'Виправляє ключові малюнки епізоду, щоб стиль і якість були однаковими.',
+            self::ART_DIRECTOR => 'Відповідає за вигляд фонів і керує художниками, які їх малюють.',
+            self::ASSISTANT_ANIMATION_DIRECTOR => 'Допомагає режисеру анімації виправляти малюнки.',
+            self::ASSISTANT_DIRECTOR => 'Допомагає режисеру з постановкою та поточною роботою.',
+            self::ASSISTANT_ENGINEER => 'Допомагає звукоінженеру на студії.',
+            self::ASSISTANT_PRODUCER => 'Допомагає продюсеру й стежить за графіком.',
+            self::ASSISTANT_PRODUCTION_COORDINATOR => 'Допомагає узгоджувати роботу учасників виробництва.',
+            self::ASSOCIATE_CASTING_DIRECTOR => 'Разом із кастинг-директором добирає акторів озвучення.',
+            self::ASSOCIATE_PRODUCER => 'Бере на себе частину обов’язків продюсера.',
+            self::BACKGROUND_ART => 'Малює фони, на яких відбувається дія.',
+            self::CASTING_DIRECTOR => 'Добирає акторів озвучення на ролі.',
+            self::CHARACTER_DESIGN => 'Створює зразки персонажів, за якими їх малюють аніматори.',
+            self::CHIEF_ANIMATION_DIRECTOR => 'Стежить за єдиним стилем малюнка та роботою режисерів анімації.',
+            self::CHIEF_PRODUCER => 'Очолює продюсерську групу проєкту.',
+            self::COLOR_DESIGN => 'Визначає основну палітру кольорів аніме.',
+            self::COLOR_SETTING => 'Призначає кольори персонажам і предметам у сценах.',
+            self::CO_DIRECTOR => 'Ділить режисерську роботу з головним режисером.',
+            self::CO_PRODUCER => 'Ділить обов’язки продюсера з іншими продюсерами.',
+            self::CREATOR => 'Придумав ідею твору.',
+            self::DIALOGUE_EDITING => 'Чистить і зводить записані репліки.',
+            self::DIGITAL_PAINT => 'Розфарбовує готові малюнки на комп’ютері.',
+            self::DIRECTOR => 'Відповідає за аніме загалом і ухвалює головні творчі рішення.',
+            self::DIRECTOR_OF_PHOTOGRAPHY => 'Керує зведенням малюнків, фонів та ефектів у готовий кадр.',
+            self::EDITING => 'Складає готові сцени разом і підганяє їхню тривалість.',
+            self::EPISODE_DIRECTOR => 'Керує створенням окремого епізоду за задумом режисера.',
+            self::EXECUTIVE_PRODUCER => 'Представляє керівництво компанії та відповідає за проєкт на найвищому рівні.',
+            self::INSERTED_SONG_PERFORMANCE => 'Виконує пісню, що звучить усередині епізоду.',
+            self::IN_BETWEEN_ANIMATION => 'Малює проміжні кадри між ключовими, щоб рух був плавним.',
+            self::KEY_ANIMATION => 'Малює ключові пози, які визначають рух у сцені.',
+            self::LAYOUT => 'Розробляє побудову кадру: розташування персонажів, фон і рух камери.',
+            self::MECHANICAL_DESIGN => 'Розробляє вигляд роботів, машин та іншої техніки.',
+            self::MUSIC => 'Пише фонову музику.',
+            self::ONLINE_EDITING_SUPERVISION => 'Керує остаточним складанням відео та звуку.',
+            self::ONLINE_EDITOR => 'Зводить відео та звук в остаточну версію.',
+            self::ORIGINAL_CHARACTER_DESIGN => 'Намалював початковий вигляд персонажів, з якого зробили дизайн для анімації.',
+            self::ORIGINAL_CREATOR => 'Створив твір, за яким зняли аніме, або його початкову ідею.',
+            self::PLANNING => 'Готує проєкт до запуску: задум, план і добір головної команди.',
+            self::PLANNING_PRODUCER => 'Відповідає за підготовку проєкту до початку виробництва.',
+            self::POST_PRODUCTION_ASSISTANT => 'Допомагає з роботою після анімації: монтажем і звуком.',
+            self::PRINCIPLE_DRAWING => 'Малює основні кадри сцени.',
+            self::PRODUCER => 'Відповідає за проєкт від своєї компанії: гроші, строки та просування.',
+            self::PRODUCTION_ASSISTANT => 'Збирає матеріали в художників і стежить за строками епізоду.',
+            self::PRODUCTION_COORDINATION => 'Узгоджує роботу людей і студій під час виробництва.',
+            self::PRODUCTION_MANAGER => 'Стежить за графіком, бюджетом і перебігом виробництва.',
+            self::PUBLICITY => 'Займається рекламою та зв’язками з громадськістю.',
+            self::RECORDING => 'Записує голоси та зводить їх із музикою й ефектами.',
+            self::RECORDING_ASSISTANT => 'Допомагає під час запису звуку на студії.',
+            self::RECORDING_ENGINEER => 'Відповідає за технічну якість запису звуку.',
+            self::RE_RECORDING_MIXING => 'Зводить голоси, музику й ефекти в остаточну звукову доріжку.',
+            self::SCREENPLAY => 'Пише сценарій фільму або серіалу.',
+            self::SCRIPT => 'Пише сценарії епізодів.',
+            self::SECOND_KEY_ANIMATION => 'Доопрацьовує чорнові ключові малюнки: чистить лінії та домальовує деталі.',
+            self::SERIES_COMPOSITION => 'Головний сценарист: планує сюжет серіалу й ділить його на епізоди.',
+            self::SERIES_PRODUCTION_DIRECTOR => 'Керує виробництвом усього серіалу.',
+            self::SETTING => 'Готує довідкові матеріали про світ аніме: місця, предмети, деталі.',
+            self::SETTING_MANAGER => 'Упорядковує довідкові матеріали про світ аніме та передає їх команді.',
+            self::SOUND_DIRECTOR => 'Керує озвученням і вирішує, як звучатимуть голоси, музика та ефекти.',
+            self::SOUND_EFFECTS => 'Добирає і створює звукові ефекти.',
+            self::SOUND_MANAGER => 'Організовує роботу над звуком.',
+            self::SOUND_SUPERVISOR => 'Наглядає за роботою над звуком загалом.',
+            self::SPECIAL_EFFECTS => 'Створює візуальні ефекти: вогонь, дим, блискавки, вибухи.',
+            self::SPOTTING => 'Визначає, де саме мають звучати музика або репліки.',
+            self::STORYBOARD => 'Малює план епізоду сцена за сценою.',
+            self::THEME_SONG_ARRANGEMENT => 'Робить аранжування опенінгу або ендингу.',
+            self::THEME_SONG_COMPOSITION => 'Пише музику опенінгу або ендингу.',
+            self::THEME_SONG_LYRICS => 'Пише слова опенінгу або ендингу.',
+            self::THEME_SONG_PERFORMANCE => 'Виконує опенінг або ендинг.',
+        };
     }
 
     public function getLabel(): string

@@ -153,7 +153,10 @@ class ProfileListsTest extends TestCase
 
         Livewire::test(ListPeople::class)
             ->assertTableColumnStateSet('roles', ['Сейю', 'Director', 'Script'], $person)
-            ->assertTableColumnExists('roles', fn (TextColumn $column): bool => $column->formatState('Script') === 'Сценарист', $person)
+            ->assertTableColumnExists('roles', fn (TextColumn $column): bool => $column->formatState('Script') === 'Сценарист'
+                && $column->getTooltip('Script') === 'Пише сценарії епізодів.'
+                && $column->getTooltip('Сейю') === 'Озвучує персонажів японською.'
+                && $column->getTooltip('Script Doctor') === null, $person)
             ->assertTableColumnStateSet('anime_total', 2, $person)
             ->assertTableColumnStateSet('character_total', 1, $person);
     }

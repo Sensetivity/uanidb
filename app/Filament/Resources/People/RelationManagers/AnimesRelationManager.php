@@ -45,6 +45,7 @@ class AnimesRelationManager extends RelationManager
                 TextColumn::make('pivot.role')
                     ->label('Роль')
                     ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
+                    ->tooltip(fn (?string $state): ?string => $state === null ? null : PersonJobPosition::descriptionFor($state))
                     ->badge()
                     ->color('info'),
                 TextColumn::make('type')
