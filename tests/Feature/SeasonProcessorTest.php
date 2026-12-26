@@ -50,7 +50,7 @@ class SeasonProcessorTest extends TestCase
 
     public function test_sync_attaches_existing_season(): void
     {
-        $anime  = Anime::factory()->create();
+        $anime  = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
         $season = Season::query()->create([
             'year'           => 2024,
             'season_of_year' => SeasonOfYearEnum::Winter,
@@ -65,7 +65,7 @@ class SeasonProcessorTest extends TestCase
 
     public function test_sync_creates_season_when_missing(): void
     {
-        $anime = Anime::factory()->create();
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
 
         $this->processor->sync($anime, $this->makeFullDto($anime, season: 'spring', year: 2023));
 
