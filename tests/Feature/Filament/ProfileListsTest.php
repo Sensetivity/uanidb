@@ -108,6 +108,20 @@ class ProfileListsTest extends TestCase
             ->assertSee('Second Season')->assertSee('Японська')->assertDontSee('First Season');
     }
 
+    public function test_only_japanese_voice_actors_are_called_seiyuu(): void
+    {
+        $anime = Anime::factory()->create();
+        $character = Character::factory()->create();
+        [$japanese, $english] = Person::factory()->count(2)->create()->all();
+        $this->voice($character, $japanese, $anime);
+        $this->voice($character, $japanese, $anime, 'English');
+        $this->voice($character, $english, $anime, 'English');
+
+        Livewire::test(ListPeople::class)
+            ->assertTableColumnStateSet('roles', ['Сейю'], $japanese)
+            ->assertTableColumnStateSet('roles', ['Актор озвучення'], $english);
+    }
+
     public function test_people_can_be_filtered_by_voice_language_and_staff_role(): void
     {
         $anime = Anime::factory()->create();

@@ -21,7 +21,7 @@ use Filament\Tables\Table;
 class VoiceActorsRelationManager extends RelationManager
 {
     protected static string $relationship = 'voiceActors';
-    protected static ?string $title = 'Сейю';
+    protected static ?string $title = 'Актори озвучення';
 
     public function form(Schema $schema): Schema
     {

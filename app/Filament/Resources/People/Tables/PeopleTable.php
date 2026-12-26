@@ -23,11 +23,15 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class PeopleTable
 {
     use HasProfileDetailsFilters;
+
+    private const SEIYUU = 'Сейю';
+    private const VOICE_ACTOR = 'Актор озвучення';
 
     public static function configure(Table $table): Table
     {
@@ -52,7 +56,7 @@ class PeopleTable
                 TextColumn::make('roles')
                     ->label('Ролі')
                     ->state(fn (Person $record): array => $record->animes->pluck('pivot.role')
-                        ->when($record->voicedCharacters->isNotEmpty(), fn ($roles) => $roles->prepend('Сейю'))
+                        ->when(self::voiceRole($record), fn (Collection $roles, string $voiceRole) => $roles->prepend($voiceRole))
                         ->unique()->values()->all())
                     ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
                     ->badge()
@@ -130,5 +134,17 @@ class PeopleTable
         (new Collator('uk_UA'))->asort($options);
 
         return $options;
+    }
+
+    /**
+     * Only Japanese voice actors are called seiyuu.
+     */
+    private static function voiceRole(Person $person): ?string
+    {
+        return match (true) {
+            $person->voicedCharacters->isEmpty() => null,
+            $person->voicedCharacters->contains('pivot.language', VoiceLanguageEnum::Japanese->value) => self::SEIYUU,
+            default => self::VOICE_ACTOR,
+        };
     }
 }
