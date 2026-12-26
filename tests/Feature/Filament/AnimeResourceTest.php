@@ -131,6 +131,15 @@ class AnimeResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_list_shows_only_the_premiere_season(): void
+    {
+        $anime = Anime::factory()->create();
+        $anime->seasons()->attach(Season::factory()->create(['season_of_year' => SeasonOfYearEnum::Spring, 'year' => 2005]), ['is_premiere' => true]);
+        $anime->seasons()->attach(Season::factory()->create(['season_of_year' => SeasonOfYearEnum::Fall, 'year' => 2026]));
+
+        Livewire::test(ListAnimes::class)->assertTableColumnStateSet('premiere_season', 'Весна 2005', $anime);
+    }
+
     public function test_list_shows_stored_episode_count_when_episodes_are_not_imported(): void
     {
         $movie = Anime::factory()->create(['episode_count' => 1]);

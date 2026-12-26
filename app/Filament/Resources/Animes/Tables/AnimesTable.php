@@ -47,7 +47,7 @@ class AnimesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['seasons', 'media']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['premiereSeasons', 'media']))
             ->columns([
                 ImageColumn::make('poster')
                     ->label('Постер')
@@ -68,9 +68,10 @@ class AnimesTable
                     ->label('Статус')
                     ->badge()
                     ->sortable(),
-                TextColumn::make('seasons.season_of_year')
+                TextColumn::make('premiere_season')
                     ->label('Сезон')
-                    ->state(fn (Anime $record): string => $record->seasons->pluck('name')->join(', '))
+                    ->state(fn (Anime $record): ?string => $record->premiereSeasons->first()?->name)
+                    ->placeholder('—')
                     ->tooltip(fn (Anime $record): ?string => implode(' · ', array_filter([
                         $record->aired_from?->format('d M Y'),
                         ($schedule = $record->broadcastSchedule())
