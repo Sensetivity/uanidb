@@ -34,8 +34,18 @@ class Season extends BaseModel
     public function animes(): BelongsToMany
     {
         return $this->belongsToMany(Anime::class, 'anime_season')
-            ->withPivot('part')
+            ->withPivot('part', 'is_premiere')
             ->withTimestamps();
+    }
+
+    /**
+     * Anime that started in an earlier season and keep airing in this one.
+     *
+     * @return BelongsToMany<Anime, $this>
+     */
+    public function continuing(): BelongsToMany
+    {
+        return $this->animes()->wherePivot('is_premiere', false);
     }
 
     public static function findByYearAndSlug(string $year, string $seasonSlug): ?self
@@ -58,6 +68,16 @@ class Season extends BaseModel
         return LogOptions::defaults()
             ->logOnly(['*'])
             ->logOnlyDirty();
+    }
+
+    /**
+     * Anime that started in this season.
+     *
+     * @return BelongsToMany<Anime, $this>
+     */
+    public function premieres(): BelongsToMany
+    {
+        return $this->animes()->wherePivot('is_premiere', true);
     }
 
     /** @return array<string, string> */

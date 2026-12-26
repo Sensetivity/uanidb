@@ -271,6 +271,16 @@ class Anime extends BaseModel implements HasMedia
     }
 
     /**
+     * Get the season in which this anime premiered (at most one).
+     *
+     * @return BelongsToMany<Season, $this>
+     */
+    public function premiereSeasons(): BelongsToMany
+    {
+        return $this->seasons()->wherePivot('is_premiere', true);
+    }
+
+    /**
      * Get prequels for this anime.
      *
      * @return BelongsToMany<Anime, $this>
@@ -369,7 +379,7 @@ class Anime extends BaseModel implements HasMedia
     public function seasons(): BelongsToMany
     {
         return $this->belongsToMany(Season::class, 'anime_season')
-            ->withPivot('part')
+            ->withPivot('part', 'is_premiere')
             ->withTimestamps();
     }
 
