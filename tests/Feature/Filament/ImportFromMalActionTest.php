@@ -20,6 +20,7 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -28,6 +29,20 @@ class ImportFromMalActionTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    /** @return array<string, array{string}> */
+    public static function malInputs(): array
+    {
+        return [
+            'id' => ['52991'],
+            'id with spaces' => [' 52991 '],
+            'full address' => ['https://myanimelist.net/anime/52991/Sousou_no_Frieren'],
+            'address without title' => ['https://myanimelist.net/anime/52991'],
+            'address of a tab with a query' => ['https://myanimelist.net/anime/52991/Sousou_no_Frieren/episode?offset=100#top'],
+            'address without scheme' => ['www.myanimelist.net/anime/52991/'],
+            'old address' => ['https://myanimelist.net/anime.php?id=52991'],
+        ];
+    }
 
     public function test_anime_page_queues_an_update_and_tracks_it_before_the_worker_starts(): void
     {
@@ -157,6 +172,19 @@ class ImportFromMalActionTest extends TestCase
             ->assertCanNotSeeTableRecords([$other]);
     }
 
+    #[DataProvider('malInputs')]
+    public function test_import_from_mal_accepts_an_id_or_an_anime_page_address(string $input): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+
+        Livewire::test(ListAnimes::class)
+            ->callAction(ImportFromMalAction::class, data: ['mal_id' => $input])
+            ->assertHasNoFormErrors()
+            ->assertNotified();
+
+        $this->assertSame(52991, ImportLog::query()->sole()->mal_id);
+    }
+
     public function test_import_from_mal_action_is_visible(): void
     {
         Livewire::test(ListAnimes::class)
@@ -174,6 +202,18 @@ class ImportFromMalActionTest extends TestCase
         Bus::assertDispatched(ImportAnimeJob::class);
     }
 
+    #[DataProvider('unusableMalInputs')]
+    public function test_import_from_mal_rejects_input_without_an_anime_id(string $input): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+
+        Livewire::test(ListAnimes::class)
+            ->callAction(ImportFromMalAction::class, data: ['mal_id' => $input])
+            ->assertHasFormErrors(['mal_id']);
+
+        Bus::assertNotDispatched(ImportAnimeJob::class);
+    }
+
     public function test_import_from_mal_requires_mal_id(): void
     {
         Bus::fake(ImportAnimeJob::class);
@@ -181,17 +221,6 @@ class ImportFromMalActionTest extends TestCase
         Livewire::test(ListAnimes::class)
             ->callAction(ImportFromMalAction::class, data: ['mal_id' => null])
             ->assertHasFormErrors(['mal_id' => 'required']);
-
-        Bus::assertNotDispatched(ImportAnimeJob::class);
-    }
-
-    public function test_import_from_mal_requires_numeric_mal_id(): void
-    {
-        Bus::fake(ImportAnimeJob::class);
-
-        Livewire::test(ListAnimes::class)
-            ->callAction(ImportFromMalAction::class, data: ['mal_id' => 'abc'])
-            ->assertHasFormErrors(['mal_id' => 'numeric']);
 
         Bus::assertNotDispatched(ImportAnimeJob::class);
     }
@@ -219,6 +248,22 @@ class ImportFromMalActionTest extends TestCase
             ->assertActionHidden(TestAction::make('reimport_episodes')->table($movie))
             ->assertActionHidden(TestAction::make('import_anidb_episode_titles')->table($movie))
             ->assertActionVisible(TestAction::make('reimport')->table($movie));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unusableMalInputs(): array
+    {
+        return [
+            'text' => ['abc'],
+            'zero' => ['0'],
+            'negative' => ['-1'],
+            'fraction' => ['2.5'],
+            'too large' => ['4294967296'],
+            'manga address' => ['https://myanimelist.net/manga/126287/Sousou_no_Frieren'],
+            'character address' => ['https://myanimelist.net/character/184947/Frieren'],
+            'season address' => ['https://myanimelist.net/anime/season/2023/fall'],
+            'other site' => ['https://example.com/myanimelist.net/anime/52991'],
+        ];
     }
 
     protected function setUp(): void
