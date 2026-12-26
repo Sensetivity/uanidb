@@ -6,7 +6,6 @@ use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -24,9 +23,6 @@ class StudiosRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                TextInput::make('role')
-                    ->label('Роль')
-                    ->maxLength(100),
                 Toggle::make('is_main')
                     ->label('Головна'),
             ]);
@@ -41,8 +37,6 @@ class StudiosRelationManager extends RelationManager
                     ->label('Назва')
                     ->searchable()
                     ->weight(FontWeight::Bold),
-                TextColumn::make('pivot.role')
-                    ->label('Роль'),
                 IconColumn::make('pivot.is_main')
                     ->label('Головна')
                     ->boolean(),
@@ -55,7 +49,6 @@ class StudiosRelationManager extends RelationManager
                     ->preloadRecordSelect()
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
-                        TextInput::make('role')->label('Роль')->maxLength(100),
                         Toggle::make('is_main')->label('Головна'),
                     ]),
             ])
