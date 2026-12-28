@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Jobs\FillMissingAnimeDataJob;

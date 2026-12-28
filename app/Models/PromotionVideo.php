@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\PromotionVideoTypeEnum;
+use App\Domain\Catalog\Enums\PromotionVideoTypeEnum;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $video_id YouTube video ID
  * @property string|null $video_url YouTube video URL
  * @property string|null $title
- * @property \App\Enums\PromotionVideoTypeEnum|null $type
+ * @property \App\Domain\Catalog\Enums\PromotionVideoTypeEnum|null $type
  * @property \Carbon\Carbon|null $published_at
  * @property int|null $duration
  * @property bool $is_main

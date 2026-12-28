@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\AnimeRelationEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTitleTypeEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Enums\ImportStatusEnum;
 use App\Filament\Pages\CatalogQuality;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;

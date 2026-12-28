@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\EpisodeTypeEnum;
+use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Models\Builders\EpisodeBuilder;
 use Carbon\Carbon;
 use Cviebrock\EloquentSluggable\Sluggable;

@@ -3,7 +3,7 @@
 namespace App\Services\AnimeImport\Actions;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportServiceException;
 use App\Services\Seasons\AnimeSeasonLinker;

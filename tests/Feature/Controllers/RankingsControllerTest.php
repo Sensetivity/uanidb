@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Controllers;
 
-use App\Enums\RankingCategoryEnum;
+use App\Domain\Catalog\Enums\RankingCategoryEnum;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

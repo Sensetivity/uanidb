@@ -2,7 +2,7 @@
 
 namespace App\Services\CatalogQuality\Queries;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
 use App\Services\AnimeImport\Queries\ActiveImports;

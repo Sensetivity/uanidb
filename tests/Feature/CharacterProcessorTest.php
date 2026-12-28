@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
 use App\Dto\CharacterDto;
 use App\Dto\VoiceActorDto;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CharacterRoleEnum;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Person;

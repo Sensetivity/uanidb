@@ -3,6 +3,12 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeTitleDto;
 use App\Dto\CharacterDto;
@@ -11,12 +17,6 @@ use App\Dto\MalEntryDto;
 use App\Dto\PersonDto;
 use App\Dto\PromotionVideoDto;
 use App\Dto\VoiceActorDto;
-use App\Enums\AnimeRelationEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTitleLanguageEnum;
-use App\Enums\AnimeTitleTypeEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CharacterRoleEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use App\Models\Anime;

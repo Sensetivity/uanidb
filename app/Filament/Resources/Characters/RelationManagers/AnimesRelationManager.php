@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Characters\RelationManagers;
 
-use App\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Models\Anime;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;

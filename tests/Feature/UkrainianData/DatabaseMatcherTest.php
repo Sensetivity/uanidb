@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\UkrainianData;
 
-use App\Enums\AnimeTitleTypeEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Models\AnimeTitle;
 use App\Services\UkrainianData\DatabaseMatcher;

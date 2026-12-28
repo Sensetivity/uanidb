@@ -2,7 +2,7 @@
 
 namespace App\Services\Frontend\Queries;
 
-use App\Dto\AnimeFilterDto;
+use App\Domain\Catalog\Dto\AnimeFilterDto;
 use App\Models\Anime;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 

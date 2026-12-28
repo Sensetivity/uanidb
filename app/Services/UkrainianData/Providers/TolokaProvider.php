@@ -3,7 +3,7 @@
 namespace App\Services\UkrainianData\Providers;
 
 use App\Contracts\Services\UkrainianData\SourceProvider;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\DataWarningLevelEnum;
 use App\Enums\DubTypeEnum;
 use App\Enums\SubtitleKindEnum;

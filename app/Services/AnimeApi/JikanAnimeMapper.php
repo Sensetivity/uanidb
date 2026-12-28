@@ -2,19 +2,19 @@
 
 namespace App\Services\AnimeApi;
 
+use App\Domain\Catalog\Enums\AnimeRatingEnum;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\SourceTypeEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeTitleDto;
 use App\Dto\ExternalLinkDto;
 use App\Dto\MalEntryDto;
 use App\Dto\RelatedAnimeEntryDto;
 use App\Dto\RelatedAnimeGroupDto;
-use App\Enums\AnimeRatingEnum;
-use App\Enums\AnimeRelationEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTitleLanguageEnum;
-use App\Enums\AnimeTypeEnum;
 use App\Enums\MalEntryTypeEnum;
-use App\Enums\SourceTypeEnum;
 use Carbon\Carbon;
 
 final class JikanAnimeMapper

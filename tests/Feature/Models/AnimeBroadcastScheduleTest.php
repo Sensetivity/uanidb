@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Models;
 
-use App\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Models\Anime;
 use App\Models\User;

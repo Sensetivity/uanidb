@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeApi\JikanAnimeDataProvider;
 use App\Services\AnimeApi\JikanAnimeMapper;

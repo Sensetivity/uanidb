@@ -2,10 +2,10 @@
 
 namespace App\Livewire;
 
-use App\Dto\AnimeFilterDto;
-use App\Enums\AnimeSortEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Dto\AnimeFilterDto;
+use App\Domain\Catalog\Enums\AnimeSortEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Genre;
 use App\Services\Frontend\AnimeService;
 use Illuminate\Contracts\View\View;

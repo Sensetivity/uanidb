@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\UkrainianData;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Services\UkrainianData\Support\TitleParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

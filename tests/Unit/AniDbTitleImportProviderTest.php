@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Services\TitleImport\Providers\AniDbTitleImportProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;

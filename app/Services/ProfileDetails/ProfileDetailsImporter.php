@@ -3,8 +3,8 @@
 namespace App\Services\ProfileDetails;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Dto\EpisodeDto;
-use App\Enums\CharacterRoleEnum;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Models\Character;
 use App\Models\Episode;

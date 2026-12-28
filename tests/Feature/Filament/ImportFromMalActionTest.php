@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Filament\Actions\BatchImportFromMalAction;
 use App\Filament\Actions\ImportFromMalAction;

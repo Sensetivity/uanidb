@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;

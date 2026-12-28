@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Dto\EpisodeDto;
 use App\Dto\ProfileDetailsDto;
-use App\Enums\CharacterRoleEnum;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Models\Anime;
 use App\Models\Character;

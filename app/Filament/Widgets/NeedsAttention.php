@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Filament\Pages\CatalogQuality;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;

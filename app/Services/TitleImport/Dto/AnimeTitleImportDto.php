@@ -2,7 +2,7 @@
 
 namespace App\Services\TitleImport\Dto;
 
-use App\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 
 class AnimeTitleImportDto
 {

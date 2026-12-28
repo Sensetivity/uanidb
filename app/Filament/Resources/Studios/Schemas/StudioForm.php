@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Studios\Schemas;
 
-use App\Enums\DatePrecisionEnum;
+use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\TitleImport\TitleImportProvider;
-use App\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\TitleImport\Dto\AnimeTitleImportDto;

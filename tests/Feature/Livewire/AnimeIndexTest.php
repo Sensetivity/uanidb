@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Livewire;
 
-use App\Enums\AnimeSortEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeSortEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Livewire\AnimeIndex;
 use App\Models\Anime;
 use App\Models\Genre;

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Episodes\Tables;
 
-use App\Enums\EpisodeTypeEnum;
+use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Livewire;
 
-use App\Enums\AnimeRelationEnum;
-use App\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Livewire\Anime\AnimeTabs;
 use App\Models\Anime;
 use App\Models\Character;

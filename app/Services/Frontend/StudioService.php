@@ -2,7 +2,7 @@
 
 namespace App\Services\Frontend;
 
-use App\Enums\StudioSortEnum;
+use App\Domain\Catalog\Enums\StudioSortEnum;
 use App\Models\Studio;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 

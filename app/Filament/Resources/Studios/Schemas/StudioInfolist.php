@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Studios\Schemas;
 
-use App\Enums\DatePrecisionEnum;
+use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use App\Models\Studio;
 use Carbon\CarbonImmutable;
 use Filament\Infolists\Components\ImageEntry;

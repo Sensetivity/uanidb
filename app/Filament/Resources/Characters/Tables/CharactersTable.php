@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Characters\Tables;
 
-use App\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Concerns\HasProfileDetailsFilters;

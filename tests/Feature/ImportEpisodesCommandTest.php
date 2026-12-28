@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportService;

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\People\RelationManagers;
 
-use App\Enums\PersonJobPosition;
+use App\Domain\Catalog\Enums\PersonJobPosition;
 use App\Models\Anime;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;

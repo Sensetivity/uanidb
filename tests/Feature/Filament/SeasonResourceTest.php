@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Filament\Resources\Seasons\Pages\CreateSeason;
 use App\Filament\Resources\Seasons\Pages\EditSeason;
 use App\Filament\Resources\Seasons\Pages\ListSeasons;

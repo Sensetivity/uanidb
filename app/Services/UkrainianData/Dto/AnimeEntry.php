@@ -2,7 +2,7 @@
 
 namespace App\Services\UkrainianData\Dto;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 
 /**
  * One season or film with all translation variants found in the sources.

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Animes\RelationManagers;
 
-use App\Enums\EpisodeTypeEnum;
+use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;

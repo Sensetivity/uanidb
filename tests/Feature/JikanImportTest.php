@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
-use App\Enums\DatePrecisionEnum;
+use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use App\Services\AnimeApi\CachedMalClient;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeApi\JikanAnimeDataProvider;

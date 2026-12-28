@@ -1,14 +1,16 @@
 <?php
 
-namespace App\Enums;
+namespace App\Domain\Catalog\Enums;
 
-enum CharacterSortEnum: string
+enum StudioSortEnum: string
 {
+    case AnimeCount = 'anime_count';
     case Name = 'name';
 
     public function getLabel(): string
     {
         return match ($this) {
+            self::AnimeCount => 'За кількістю аніме',
             self::Name => 'За алфавітом',
         };
     }

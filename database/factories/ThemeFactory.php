@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\ThemeType;
+use App\Domain\Catalog\Enums\ThemeType;
 use App\Models\Theme;
 use Illuminate\Database\Eloquent\Factories\Factory;
 

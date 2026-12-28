@@ -2,7 +2,7 @@
 
 namespace App\Dto;
 
-use App\Enums\DatePrecisionEnum;
+use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use Carbon\CarbonInterface;
 
 readonly class ProfileDetailsDto

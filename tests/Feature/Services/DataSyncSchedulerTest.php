@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Services;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;

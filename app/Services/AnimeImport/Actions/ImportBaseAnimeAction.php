@@ -3,9 +3,9 @@
 namespace App\Services\AnimeImport\Actions;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
-use App\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportServiceException;
 use App\Services\AnimeImport\AnimeWriter;

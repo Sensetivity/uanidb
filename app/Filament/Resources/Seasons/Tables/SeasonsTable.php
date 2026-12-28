@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Seasons\Tables;
 
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Season;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;

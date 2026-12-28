@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\CharacterRoleEnum;
-use App\Enums\VoiceLanguageEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Filament\Resources\Characters\Pages\EditCharacter;
 use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\Pages\ViewCharacter;

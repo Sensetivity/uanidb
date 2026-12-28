@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\ThemeType;
+use App\Domain\Catalog\Enums\ThemeType;
 use App\Filament\Resources\Themes\Pages\CreateTheme;
 use App\Filament\Resources\Themes\Pages\EditTheme;
 use App\Filament\Resources\Themes\Pages\ListThemes;

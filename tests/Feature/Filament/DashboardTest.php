@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\AnimeRelationEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Filament\Pages\CatalogQuality;

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Contracts\Services\TitleImport\TitleImportProvider;
-use App\Enums\EpisodeTypeEnum;
+use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Episodes\Pages\CreateEpisode;
 use App\Filament\Resources\Episodes\Pages\EditEpisode;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;

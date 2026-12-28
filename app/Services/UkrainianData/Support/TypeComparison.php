@@ -2,7 +2,7 @@
 
 namespace App\Services\UkrainianData\Support;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 
 class TypeComparison
 {

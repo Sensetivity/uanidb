@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\PersonSortEnum;
+use App\Domain\Catalog\Enums\PersonSortEnum;
 use App\Services\Frontend\PersonService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Animes\Schemas;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;

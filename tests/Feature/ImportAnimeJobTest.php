@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Dto\AnimeDto;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;

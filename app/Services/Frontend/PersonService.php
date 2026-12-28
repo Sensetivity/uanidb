@@ -2,7 +2,7 @@
 
 namespace App\Services\Frontend;
 
-use App\Enums\PersonSortEnum;
+use App\Domain\Catalog\Enums\PersonSortEnum;
 use App\Models\Person;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 

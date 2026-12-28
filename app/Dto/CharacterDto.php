@@ -2,7 +2,7 @@
 
 namespace App\Dto;
 
-use App\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 
 readonly class CharacterDto
 {

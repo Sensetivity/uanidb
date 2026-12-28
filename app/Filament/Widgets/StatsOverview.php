@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;

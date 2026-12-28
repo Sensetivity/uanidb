@@ -2,7 +2,7 @@
 
 namespace App\Services\AnimeApi;
 
-use App\Enums\DatePrecisionEnum;
+use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use DateTimeImmutable;
 use DateTimeZone;
 

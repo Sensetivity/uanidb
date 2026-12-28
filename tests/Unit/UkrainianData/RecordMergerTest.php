@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\UkrainianData;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\DubTypeEnum;
 use App\Enums\UkDataSourceEnum;
 use App\Services\UkrainianData\Dto\AnimeEntry;

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Season;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;

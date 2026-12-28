@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
 use App\Dto\PersonDto;
-use App\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Models\Person;
 use App\Services\AnimeImport\Processors\StaffProcessor;

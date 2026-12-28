@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Filament\Resources\Characters\Pages\CreateCharacter;
 use App\Filament\Resources\Characters\Pages\EditCharacter;
 use App\Filament\Resources\Characters\Pages\ListCharacters;

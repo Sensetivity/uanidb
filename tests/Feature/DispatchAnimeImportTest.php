@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;
 use App\Jobs\FillMissingAnimeDataJob;

@@ -3,8 +3,8 @@
 namespace App\Services\AnimeImport\Actions;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Dto\AnimeFullDto;
-use App\Enums\CatalogIssueEnum;
 use App\Models\Anime;
 use App\Services\AnimeImport\PartialAnimeData;
 use App\Services\AnimeImport\Processors\CharacterProcessor;

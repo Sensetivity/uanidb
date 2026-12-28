@@ -2,7 +2,7 @@
 
 namespace App\Services\Sync;
 
-use App\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;

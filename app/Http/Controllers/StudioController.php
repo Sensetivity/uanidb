@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\StudioSortEnum;
+use App\Domain\Catalog\Enums\StudioSortEnum;
 use App\Services\Frontend\StudioService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

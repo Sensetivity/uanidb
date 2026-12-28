@@ -2,7 +2,7 @@
 
 namespace App\Services\UkrainianData\Dto;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\UkDataSourceEnum;
 
 /**

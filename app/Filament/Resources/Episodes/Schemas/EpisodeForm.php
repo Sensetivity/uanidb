@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Episodes\Schemas;
 
-use App\Enums\EpisodeTypeEnum;
+use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;

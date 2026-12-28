@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Dto\EpisodeDto;
-use App\Enums\AnimeTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;

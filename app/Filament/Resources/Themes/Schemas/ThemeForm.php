@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Themes\Schemas;
 
-use App\Enums\ThemeType;
+use App\Domain\Catalog\Enums\ThemeType;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;

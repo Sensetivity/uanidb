@@ -2,9 +2,9 @@
 
 namespace App\Services\Frontend;
 
-use App\Dto\AnimeFilterDto;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\RankingCategoryEnum;
+use App\Domain\Catalog\Dto\AnimeFilterDto;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\RankingCategoryEnum;
 use App\Models\Anime;
 use App\Models\Season;
 use App\Services\Frontend\Queries\AnimeCatalogQuery;

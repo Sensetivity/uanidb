@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\DatePrecisionEnum;
+use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\Studios\Pages\CreateStudio;
 use App\Filament\Resources\Studios\Pages\EditStudio;

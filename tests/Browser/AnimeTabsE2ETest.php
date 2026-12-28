@@ -2,7 +2,7 @@
 
 namespace Tests\Browser;
 
-use App\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;

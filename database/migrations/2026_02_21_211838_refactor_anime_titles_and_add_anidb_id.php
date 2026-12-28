@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

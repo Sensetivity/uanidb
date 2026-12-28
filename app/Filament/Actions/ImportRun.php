@@ -2,7 +2,7 @@
 
 namespace App\Filament\Actions;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Enums\ImportSourceEnum;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Services\AnimeImport\ImportRunContext;

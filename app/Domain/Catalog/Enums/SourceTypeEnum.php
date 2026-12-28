@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Enums;
+namespace App\Domain\Catalog\Enums;
 
 use Filament\Support\Contracts\HasLabel;
 

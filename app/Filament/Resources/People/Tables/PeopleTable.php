@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\People\Tables;
 
-use App\Enums\PersonJobPosition;
-use App\Enums\VoiceLanguageEnum;
+use App\Domain\Catalog\Enums\PersonJobPosition;
+use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Concerns\HasProfileDetailsFilters;

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Themes\Tables;
 
-use App\Enums\ThemeType;
+use App\Domain\Catalog\Enums\ThemeType;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;

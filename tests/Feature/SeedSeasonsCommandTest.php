@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Season;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

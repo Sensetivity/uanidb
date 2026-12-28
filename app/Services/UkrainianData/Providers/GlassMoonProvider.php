@@ -4,7 +4,7 @@ namespace App\Services\UkrainianData\Providers;
 
 use App\Contracts\Services\UkrainianData\GlassMoonApi;
 use App\Contracts\Services\UkrainianData\SourceProvider;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\SubtitleKindEnum;
 use App\Enums\UkDataSourceEnum;
 use App\Services\UkrainianData\Dto\AudioTrack;

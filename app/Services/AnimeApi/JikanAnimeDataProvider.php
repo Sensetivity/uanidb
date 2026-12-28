@@ -3,6 +3,7 @@
 namespace App\Services\AnimeApi;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Dto\AnimeDto;
 use App\Dto\CharacterDto;
 use App\Dto\EpisodeDto;
@@ -10,7 +11,6 @@ use App\Dto\PersonDto;
 use App\Dto\ProfileDetailsDto;
 use App\Dto\PromotionVideoDto;
 use App\Dto\VoiceActorDto;
-use App\Enums\CharacterRoleEnum;
 use Carbon\CarbonImmutable;
 use Jikan\Exception\ParserException;
 use Jikan\Model\Anime\Anime;

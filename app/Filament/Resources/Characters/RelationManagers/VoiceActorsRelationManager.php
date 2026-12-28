@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Characters\RelationManagers;
 
-use App\Enums\VoiceLanguageEnum;
+use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Models\Anime;
 use App\Models\Person;
 use Filament\Actions\AttachAction;

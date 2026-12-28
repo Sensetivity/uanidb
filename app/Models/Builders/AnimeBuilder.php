@@ -2,10 +2,10 @@
 
 namespace App\Models\Builders;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CatalogIssueEnum;
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Builder;
 

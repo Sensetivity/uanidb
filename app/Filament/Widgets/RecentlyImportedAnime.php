@@ -2,8 +2,8 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use Filament\Tables\Columns\TextColumn;

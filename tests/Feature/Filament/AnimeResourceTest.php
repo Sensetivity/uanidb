@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CharacterRoleEnum;
-use App\Enums\SeasonOfYearEnum;
-use App\Enums\SourceTypeEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\SourceTypeEnum;
 use App\Filament\Resources\Animes\Pages\CreateAnime;
 use App\Filament\Resources\Animes\Pages\EditAnime;
 use App\Filament\Resources\Animes\Pages\ListAnimes;

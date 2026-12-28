@@ -2,8 +2,8 @@
 
 namespace App\Services\Seasons;
 
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Models\Season;
 use Carbon\CarbonImmutable;

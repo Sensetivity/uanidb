@@ -2,7 +2,7 @@
 
 namespace App\Dto;
 
-use App\Enums\AnimeTitleLanguageEnum;
+use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 
 readonly class AnimeTitleDto
 {

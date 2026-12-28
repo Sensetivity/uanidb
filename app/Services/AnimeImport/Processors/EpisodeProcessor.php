@@ -2,8 +2,8 @@
 
 namespace App\Services\AnimeImport\Processors;
 
+use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Dto\AnimeFullDto;
-use App\Enums\EpisodeTypeEnum;
 use App\Models\Anime;
 use App\Models\Episode;
 

@@ -44,8 +44,8 @@
            wire:navigate>
           Усі ({{ $allAnimes->count() }})
         </a>
-        @foreach(\App\Enums\AnimeTypeEnum::cases() as $type)
-          @if($type !== \App\Enums\AnimeTypeEnum::UNKNOWN && ($typeCounts[$type->value] ?? 0) > 0)
+        @foreach(\App\Domain\Catalog\Enums\AnimeTypeEnum::cases() as $type)
+          @if($type !== \App\Domain\Catalog\Enums\AnimeTypeEnum::UNKNOWN && ($typeCounts[$type->value] ?? 0) > 0)
             <a href="{{ route('seasons', ['year' => $season->year, 'season' => strtolower($season->season_of_year->name), 'type' => $type->slug()]) }}"
                class="{{ $typeFilter === $type->slug() ? 'px-4 py-2 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-xl font-medium text-white' : 'px-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-gray-400 hover:text-white transition-colors' }}"
                wire:navigate>

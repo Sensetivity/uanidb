@@ -5,7 +5,7 @@
 
     <div role="group" aria-label="Категорії якості каталогу"
          style="display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, 30%)), 1fr))">
-        @foreach (\App\Enums\CatalogIssueEnum::displayOrder() as $category)
+        @foreach (\App\Domain\Catalog\Enums\CatalogIssueEnum::displayOrder() as $category)
             @php
                 $active = $this->currentIssue() === $category;
             @endphp

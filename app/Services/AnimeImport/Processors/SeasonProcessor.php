@@ -2,8 +2,8 @@
 
 namespace App\Services\AnimeImport\Processors;
 
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Dto\AnimeFullDto;
-use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use App\Services\Seasons\AnimeSeasonLinker;
 use App\Services\Seasons\SeasonPeriod;

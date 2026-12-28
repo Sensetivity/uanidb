@@ -82,7 +82,7 @@
                   <a href="{{ route('characters.show', $character->slug) }}" wire:navigate class="font-semibold text-gray-200 hover:text-cyan-400 transition-colors">
                     {{ $character->name }}
                   </a>
-                  <div class="text-sm text-gray-500">{{ \App\Enums\CharacterRoleEnum::tryFrom((int) $character->pivot->role)?->getLabel() }}</div>
+                  <div class="text-sm text-gray-500">{{ \App\Domain\Catalog\Enums\CharacterRoleEnum::tryFrom((int) $character->pivot->role)?->getLabel() }}</div>
                 </div>
               </div>
             @endforeach
@@ -143,7 +143,7 @@
                   <a href="{{ route('people.show', $person->slug) }}" wire:navigate class="font-semibold text-gray-200 hover:text-cyan-400 transition-colors">
                     {{ $person->name }}
                   </a>
-                  <div class="text-sm text-gray-500">{{ \App\Enums\PersonJobPosition::labelFor($person->pivot->role) }}</div>
+                  <div class="text-sm text-gray-500">{{ \App\Domain\Catalog\Enums\PersonJobPosition::labelFor($person->pivot->role) }}</div>
                 </div>
               </div>
             @endforeach
@@ -161,7 +161,7 @@
             @foreach($this->relatedAnime as $related)
               <div>
                 <x-anime-card :anime="$related" />
-                <p class="text-xs text-gray-500 mt-1">{{ \App\Enums\AnimeRelationEnum::tryFrom((int) $related->pivot->relation_type)?->getLabel() }}</p>
+                <p class="text-xs text-gray-500 mt-1">{{ \App\Domain\Catalog\Enums\AnimeRelationEnum::tryFrom((int) $related->pivot->relation_type)?->getLabel() }}</p>
               </div>
             @endforeach
           </div>

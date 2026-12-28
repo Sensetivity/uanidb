@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
 use App\Dto\AnimeTitleDto;
-use App\Enums\AnimeTitleLanguageEnum;
-use App\Enums\AnimeTitleTypeEnum;
-use App\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Services\AnimeApi\JikanAnimeMapper;
 use App\Services\AnimeImport\Processors\TitleProcessor;

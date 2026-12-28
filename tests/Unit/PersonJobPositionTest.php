@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Enums\PersonJobPosition;
+use App\Domain\Catalog\Enums\PersonJobPosition;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

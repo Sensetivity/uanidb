@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Dto\AnimeDto;
 use App\Dto\AnimeFullDto;
 use App\Dto\RelatedAnimeEntryDto;
 use App\Dto\RelatedAnimeGroupDto;
-use App\Enums\AnimeRelationEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
 use App\Enums\MalEntryTypeEnum;
 use App\Models\Anime;
 use App\Services\AnimeImport\Processors\RelatedAnimeProcessor;

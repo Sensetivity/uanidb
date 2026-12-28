@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\ImportLogs\Tables;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportSourceEnum;
 use App\Enums\ImportStatusEnum;

@@ -3,7 +3,7 @@
 namespace App\Services\Sync;
 
 use App\Contracts\Services\Sync\PriorityCalculator;
-use App\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Models\Anime;
 
 class SyncPriorityCalculator implements PriorityCalculator

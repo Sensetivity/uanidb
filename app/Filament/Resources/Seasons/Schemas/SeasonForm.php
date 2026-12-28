@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Seasons\Schemas;
 
-use App\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;

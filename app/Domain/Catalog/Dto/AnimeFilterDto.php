@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Dto;
+namespace App\Domain\Catalog\Dto;
 
-use App\Enums\AnimeSortEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeSortEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 
 readonly class AnimeFilterDto
 {

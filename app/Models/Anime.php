@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-use App\Enums\AnimeRatingEnum;
-use App\Enums\AnimeRelationEnum;
-use App\Enums\AnimeStatusEnum;
-use App\Enums\AnimeTypeEnum;
-use App\Enums\CharacterRoleEnum;
-use App\Enums\SourceTypeEnum;
+use App\Domain\Catalog\Enums\AnimeRatingEnum;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\SourceTypeEnum;
 use App\Models\Builders\AnimeBuilder;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;

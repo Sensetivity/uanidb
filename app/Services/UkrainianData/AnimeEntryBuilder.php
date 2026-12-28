@@ -2,7 +2,7 @@
 
 namespace App\Services\UkrainianData;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Enums\DataWarningLevelEnum;
 use App\Services\UkrainianData\Dto\AnimeEntry;
 use App\Services\UkrainianData\Dto\AudioTrack;

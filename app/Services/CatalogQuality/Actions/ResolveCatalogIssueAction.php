@@ -2,7 +2,7 @@
 
 namespace App\Services\CatalogQuality\Actions;
 
-use App\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAniDbTitlesJob;
 use App\Jobs\TranslateAnimeJob;

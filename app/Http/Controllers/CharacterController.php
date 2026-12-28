@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\CharacterSortEnum;
+use App\Domain\Catalog\Enums\CharacterSortEnum;
 use App\Services\Frontend\CharacterService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

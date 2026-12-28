@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\UkrainianData;
 
-use App\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Services\UkrainianData\Dto\PageRef;
 use App\Services\UkrainianData\Dto\SourceRecord;
 use App\Services\UkrainianData\Exceptions\SourceRequestException;

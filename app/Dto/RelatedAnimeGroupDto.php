@@ -2,7 +2,7 @@
 
 namespace App\Dto;
 
-use App\Enums\AnimeRelationEnum;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
 
 readonly class RelatedAnimeGroupDto
 {
