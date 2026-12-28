@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\CharacterDto;
@@ -14,7 +15,6 @@ use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

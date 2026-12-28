@@ -4,10 +4,10 @@ namespace App\Domain\Sync\Queries;
 
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Queries\ActiveImports;
 use App\Domain\Sync\SyncPlanner;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Queries\ActiveImports;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 

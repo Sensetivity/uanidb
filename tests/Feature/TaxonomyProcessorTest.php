@@ -5,11 +5,11 @@ namespace Tests\Feature;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Dto\MalEntryDto;
+use App\Domain\AnimeImport\Processors\TaxonomyProcessor;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\Theme;
-use App\Services\AnimeImport\Processors\TaxonomyProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

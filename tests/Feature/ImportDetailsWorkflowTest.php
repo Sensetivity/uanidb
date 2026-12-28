@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
@@ -14,8 +16,6 @@ use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
-use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\WorkerOptions;

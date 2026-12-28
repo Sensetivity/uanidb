@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\AnimeImport\ImportRunContext;
 use App\Domain\Sync\DataSyncScheduler;
 use App\Models\Anime;
-use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
 
 class SyncAnimeCommand extends Command

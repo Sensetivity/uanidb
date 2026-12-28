@@ -29,7 +29,7 @@ class ImportVideosJobTest extends TestCase
             ]);
 
         $job = new ImportVideosJob($anime->id);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertEquals(1, $anime->promotionVideos()->count());
     }
@@ -42,7 +42,7 @@ class ImportVideosJobTest extends TestCase
         $mockProvider->shouldNotReceive('getAnimeVideos');
 
         $job = new ImportVideosJob(999);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertTrue(true);
     }

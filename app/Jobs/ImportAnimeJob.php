@@ -2,15 +2,15 @@
 
 namespace App\Jobs;
 
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Domain\AnimeImport\Actions\DispatchImportDetailsAction;
+use App\Domain\AnimeImport\AnimeImportService;
+use App\Domain\AnimeImport\BaseImportReservation;
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
-use App\Services\AnimeImport\Actions\DispatchImportDetailsAction;
-use App\Services\AnimeImport\AnimeImportService;
-use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;

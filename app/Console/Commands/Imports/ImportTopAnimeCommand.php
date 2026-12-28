@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Services\AnimeImport\AnimeImportService;
+use App\Domain\AnimeImport\AnimeImportService;
 use Illuminate\Console\Command;
 
 class ImportTopAnimeCommand extends Command

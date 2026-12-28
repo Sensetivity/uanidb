@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
@@ -12,7 +13,6 @@ use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Models\Season;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
-use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Mockery;

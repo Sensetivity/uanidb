@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\AnimeImport\MalIdParser;
+use App\Domain\AnimeImport\MalIdParser;
 use PHPUnit\Framework\TestCase;
 
 class MalIdParserTest extends TestCase

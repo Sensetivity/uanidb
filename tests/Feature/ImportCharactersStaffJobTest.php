@@ -46,7 +46,7 @@ class ImportCharactersStaffJobTest extends TestCase
             ]);
 
         $job = new ImportCharactersStaffJob($anime->id);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertEquals(1, $anime->characters()->count());
         $this->assertEquals(1, $anime->people()->count());
@@ -61,7 +61,7 @@ class ImportCharactersStaffJobTest extends TestCase
         $mockProvider->shouldNotReceive('getAnimeStaff');
 
         $job = new ImportCharactersStaffJob(999);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertTrue(true);
     }

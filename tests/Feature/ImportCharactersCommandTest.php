@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Models\Anime;
-use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Mockery;

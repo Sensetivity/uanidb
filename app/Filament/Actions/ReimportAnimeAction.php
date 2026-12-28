@@ -2,8 +2,8 @@
 
 namespace App\Filament\Actions;
 
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Models\Anime;
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 

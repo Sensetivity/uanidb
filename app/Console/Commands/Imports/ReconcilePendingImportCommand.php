@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands\Imports;
 
+use App\Domain\AnimeImport\BaseImportReservation;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
-use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Console\Command;
 use Illuminate\Queue\Jobs\InspectedJob;
 use Illuminate\Queue\RedisQueue;

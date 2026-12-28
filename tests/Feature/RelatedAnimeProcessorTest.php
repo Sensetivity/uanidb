@@ -7,11 +7,11 @@ use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Dto\RelatedAnimeEntryDto;
 use App\Domain\AnimeImport\Dto\RelatedAnimeGroupDto;
 use App\Domain\AnimeImport\Enums\MalEntryTypeEnum;
+use App\Domain\AnimeImport\Processors\RelatedAnimeProcessor;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
-use App\Services\AnimeImport\Processors\RelatedAnimeProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

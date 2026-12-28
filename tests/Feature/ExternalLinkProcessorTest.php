@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Dto\ExternalLinkDto;
+use App\Domain\AnimeImport\Processors\ExternalLinkProcessor;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
-use App\Services\AnimeImport\Processors\ExternalLinkProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

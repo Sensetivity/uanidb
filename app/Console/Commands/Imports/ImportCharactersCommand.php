@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands\Imports;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Models\Anime;
-use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Console\Command;
 
 class ImportCharactersCommand extends Command

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Enums\ImportSourceEnum;
@@ -16,7 +17,6 @@ use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\AnimeImportService;
 use Filament\Events\ServingFilament;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,7 +61,7 @@ class ImportAnimeJobTest extends TestCase
         try {
             (new ImportAnimeJob($anime->mal_id, true))->handle($service);
             $this->fail('The job must rethrow the error.');
-        } catch (\App\Services\AnimeImport\AnimeImportServiceException) {
+        } catch (\App\Domain\AnimeImport\Exceptions\AnimeImportServiceException) {
             $this->assertSame(1, $anime->refresh()->failed_sync_count);
         }
 
@@ -95,7 +95,7 @@ class ImportAnimeJobTest extends TestCase
         $mockProvider->shouldNotReceive('getAnimeVideos');
 
         $job = new ImportAnimeJob(1);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertSame(ImportSourceEnum::Admin, ImportLog::query()->sole()->source());
 
@@ -117,7 +117,7 @@ class ImportAnimeJobTest extends TestCase
         $mockProvider->shouldReceive('getAnime')->once()->with(999)->andReturnNull();
 
         $job = new ImportAnimeJob(999);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         Bus::assertNothingDispatched();
         $log = ImportLog::query()->sole();
@@ -142,7 +142,7 @@ class ImportAnimeJobTest extends TestCase
         $mockProvider->shouldReceive('getAnime')->once()->andReturn($animeDto);
 
         $job = new ImportAnimeJob(2, false, true);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         Bus::assertChained([
             ImportEpisodesJob::class,

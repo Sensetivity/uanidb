@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\AnimeTitleDto;
@@ -13,6 +14,7 @@ use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 use App\Domain\AnimeImport\Dto\VoiceActorDto;
 use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
@@ -27,8 +29,6 @@ use App\Models\Person;
 use App\Models\Studio;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeApi\JikanAnimeMapper;
-use App\Services\AnimeImport\AnimeImportService;
-use App\Services\AnimeImport\AnimeImportServiceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;

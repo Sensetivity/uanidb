@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Filament\Actions\BatchImportFromMalAction;
@@ -15,7 +16,6 @@ use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Models\User;
-use App\Services\AnimeImport\AnimeImportService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;

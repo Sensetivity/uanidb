@@ -2,17 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\EpisodeDto;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
-use App\Services\AnimeImport\AnimeImportService;
-use App\Services\AnimeImport\AnimeImportServiceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -57,7 +57,7 @@ class ImportEpisodesJobTest extends TestCase
             ]);
 
         $job = new ImportEpisodesJob($anime->id);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertEquals(2, $anime->episodes()->count());
         $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
@@ -71,7 +71,7 @@ class ImportEpisodesJobTest extends TestCase
         $this->mock(AnimeDataProvider::class)->shouldReceive('getAnimeEpisodes')->once()
             ->andReturn([new EpisodeDto(malId: 1, number: 1, title: 'Episode 1')]);
 
-        (new ImportEpisodesJob($anime->id))->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        (new ImportEpisodesJob($anime->id))->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertSame('Перший', $episode->refresh()->title_uk);
         $this->assertSame(24, $episode->duration);
@@ -85,7 +85,7 @@ class ImportEpisodesJobTest extends TestCase
         $mockProvider->shouldNotReceive('getAnimeEpisodes');
 
         $job = new ImportEpisodesJob(999);
-        $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
+        $job->handle($this->app->make(\App\Domain\AnimeImport\AnimeImportService::class));
 
         $this->assertTrue(true);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
@@ -9,7 +10,6 @@ use App\Jobs\Concerns\TracksImportLog;
 use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 

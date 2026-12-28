@@ -3,9 +3,9 @@
 namespace App\Console\Commands\Imports;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
-use App\Services\AnimeImport\AnimeImportService;
-use App\Services\AnimeImport\ImportRunContext;
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Domain\AnimeImport\AnimeImportService;
+use App\Domain\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
 
 class ImportAnimeBatchCommand extends Command

@@ -2,13 +2,13 @@
 
 namespace App\Domain\Catalog\Quality\Actions;
 
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Domain\Catalog\Quality\Queries\CatalogIssuesQuery;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAniDbTitlesJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 
 final class ResolveCatalogIssueAction
 {

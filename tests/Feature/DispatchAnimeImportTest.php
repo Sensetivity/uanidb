@@ -2,18 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Domain\Sync\DataSyncScheduler;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
-use App\Services\AnimeImport\AnimeImportService;
-use App\Services\AnimeImport\AnimeImportServiceException;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Queue\Jobs\InspectedJob;

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Actions;
 
-use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
-use App\Services\AnimeImport\MalIdParser;
+use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Domain\AnimeImport\MalIdParser;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;

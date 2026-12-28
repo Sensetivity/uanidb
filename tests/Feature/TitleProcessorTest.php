@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Dto\AnimeTitleDto;
+use App\Domain\AnimeImport\Processors\TitleProcessor;
 use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use App\Services\AnimeApi\JikanAnimeMapper;
-use App\Services\AnimeImport\Processors\TitleProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

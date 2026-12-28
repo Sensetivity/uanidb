@@ -2,10 +2,10 @@
 
 namespace App\Domain\Catalog\Quality\Queries;
 
+use App\Domain\AnimeImport\Queries\ActiveImports;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
-use App\Services\AnimeImport\Queries\ActiveImports;
 use Illuminate\Support\Facades\DB;
 
 final class CatalogIssuesQuery

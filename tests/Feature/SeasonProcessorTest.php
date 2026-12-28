@@ -4,13 +4,13 @@ namespace Tests\Feature;
 
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Processors\SeasonProcessor;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use App\Models\Season;
 use App\Services\AnimeApi\JikanAnimeMapper;
-use App\Services\AnimeImport\Processors\SeasonProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
