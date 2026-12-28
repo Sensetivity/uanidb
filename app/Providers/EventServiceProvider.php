@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\AnimeDescriptions\Jobs\CollectSourcesJob;
+use App\Domain\AnimeImport\Events\AnimeImported;
 use App\Models\UserAnimeList;
 use App\Observers\UserAnimeListObserver;
 use Illuminate\Auth\Events\Registered;
@@ -28,6 +30,16 @@ class EventServiceProvider extends ServiceProvider
     public function boot(): void
     {
         UserAnimeList::observe(UserAnimeListObserver::class);
+
+        // The modules do not know about each other, so they are connected here.
+        Event::listen(static function (AnimeImported $event): void {
+            if ($event->anime->sources_collected_at === null) {
+                // A saved import must not fail because of this: the anime waits in the database for the next one.
+                rescue(static function (): void {
+                    CollectSourcesJob::dispatch();
+                });
+            }
+        });
     }
 
     /**
