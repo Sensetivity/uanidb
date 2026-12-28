@@ -57,7 +57,7 @@ class DownloadAnimeImagesJob implements ShouldQueue
             Log::info("DownloadAnimeImagesJob: Poster done for '{$anime->title}'.");
 
             $charactersDownloaded = 0;
-            $anime->characters()->chunk(50, function ($characters) use ($delay, &$charactersDownloaded) {
+            $anime->characters()->chunk(50, function ($characters) use ($delay, &$charactersDownloaded): void {
                 foreach ($characters as $character) {
                     usleep($delay * 1000);
                     if ($this->downloadImage($character, $character->source_image_url, 'main_image')) {
@@ -68,7 +68,7 @@ class DownloadAnimeImagesJob implements ShouldQueue
             Log::info("DownloadAnimeImagesJob: Characters done — {$charactersDownloaded}/{$characterCount} downloaded.");
 
             $peopleDownloaded = 0;
-            Person::query()->whereIn('id', $personIds)->chunk(50, function ($people) use ($delay, &$peopleDownloaded) {
+            Person::query()->whereIn('id', $personIds)->chunk(50, function ($people) use ($delay, &$peopleDownloaded): void {
                 foreach ($people as $person) {
                     usleep($delay * 1000);
                     if ($this->downloadImage($person, $person->source_image_url, 'main_image')) {

@@ -53,7 +53,7 @@ class TranslateAnimeCommand extends Command
         $query = Anime::query()->whereNotNull('synopsis')->where('synopsis', '!=', '');
 
         if ($this->option('untranslated')) {
-            $query->where(function ($q) {
+            $query->where(function ($q): void {
                 $q->whereNull('synopsis_uk')->orWhere('synopsis_uk', '');
             });
         }
@@ -74,7 +74,7 @@ class TranslateAnimeCommand extends Command
         $skipped = 0;
         $errors = 0;
 
-        $query->chunkById(50, function ($animes) use ($translationService, $bar, &$translated, &$skipped, &$errors) {
+        $query->chunkById(50, function ($animes) use ($translationService, $bar, &$translated, &$skipped, &$errors): void {
             foreach ($animes as $anime) {
                 try {
                     if ($translationService->translateAnimeSynopsis($anime)) {

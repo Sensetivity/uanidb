@@ -82,13 +82,13 @@ class PromotionVideo extends BaseModel
      */
     protected static function booted()
     {
-        static::creating(function ($promotionVideo) {
+        static::creating(function ($promotionVideo): void {
             if (!$promotionVideo->video_id && $promotionVideo->video_url) {
                 $promotionVideo->video_id = self::extractYouTubeId($promotionVideo->video_url);
             }
         });
 
-        static::updating(function ($promotionVideo) {
+        static::updating(function ($promotionVideo): void {
             if ($promotionVideo->isDirty('video_url')) {
                 $promotionVideo->video_id = self::extractYouTubeId($promotionVideo->video_url);
             }

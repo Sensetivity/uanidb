@@ -16,9 +16,9 @@ class JikanRateLimitMiddleware
     {
         Redis::throttle('jikan-api')
             ->block(0)->allow(3)->every(1)
-            ->then(function () use ($job, $next) {
+            ->then(function () use ($job, $next): void {
                 $next($job);
-            }, function () use ($job) {
+            }, function () use ($job): void {
                 $job->release(2); // @phpstan-ignore method.notFound
             });
     }

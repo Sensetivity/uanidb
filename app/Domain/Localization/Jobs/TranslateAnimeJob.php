@@ -55,17 +55,17 @@ class TranslateAnimeJob implements ShouldQueue
 
             if ($this->withEpisodes) {
                 $episodes = $anime->episodes()
-                    ->where(function ($q) {
-                        $q->where(function ($sub) {
+                    ->where(function ($q): void {
+                        $q->where(function ($sub): void {
                             $sub->whereNotNull('title_en')
                                 ->where('title_en', '!=', '')
-                                ->where(function ($s) {
+                                ->where(function ($s): void {
                                     $s->whereNull('title_uk')->orWhere('title_uk', '');
                                 });
-                        })->orWhere(function ($sub) {
+                        })->orWhere(function ($sub): void {
                             $sub->whereNotNull('synopsis')
                                 ->where('synopsis', '!=', '')
-                                ->where(function ($s) {
+                                ->where(function ($s): void {
                                     $s->whereNull('synopsis_uk')->orWhere('synopsis_uk', '');
                                 });
                         });

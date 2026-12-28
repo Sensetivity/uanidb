@@ -54,7 +54,7 @@ class DownloadImagesCommand extends Command
 
         $query = Anime::query()
             ->whereNotNull('source_image_url')
-            ->whereDoesntHave('media', function ($q) {
+            ->whereDoesntHave('media', function ($q): void {
                 $q->where('collection_name', 'main_poster');
             });
 
@@ -70,7 +70,7 @@ class DownloadImagesCommand extends Command
         $bar = $this->output->createProgressBar($total);
         $bar->start();
 
-        $query->chunkById($chunk, function ($animes) use ($bar) {
+        $query->chunkById($chunk, function ($animes) use ($bar): void {
             foreach ($animes as $anime) {
                 DownloadAnimeImagesJob::dispatch($anime->id);
                 $bar->advance();

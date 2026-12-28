@@ -48,17 +48,17 @@ class TranslateEpisodesCommand extends Command
         }
 
         if ($this->option('untranslated') || !$animeId) {
-            $query->where(function ($q) {
-                $q->where(function ($sub) {
+            $query->where(function ($q): void {
+                $q->where(function ($sub): void {
                     $sub->whereNotNull('title_en')
                         ->where('title_en', '!=', '')
-                        ->where(function ($s) {
+                        ->where(function ($s): void {
                             $s->whereNull('title_uk')->orWhere('title_uk', '');
                         });
-                })->orWhere(function ($sub) {
+                })->orWhere(function ($sub): void {
                     $sub->whereNotNull('synopsis')
                         ->where('synopsis', '!=', '')
-                        ->where(function ($s) {
+                        ->where(function ($s): void {
                             $s->whereNull('synopsis_uk')->orWhere('synopsis_uk', '');
                         });
                 });
@@ -81,7 +81,7 @@ class TranslateEpisodesCommand extends Command
         $skipped = 0;
         $errors = 0;
 
-        $query->chunkById(100, function ($episodes) use ($translationService, $bar, &$translated, &$skipped, &$errors) {
+        $query->chunkById(100, function ($episodes) use ($translationService, $bar, &$translated, &$skipped, &$errors): void {
             foreach ($episodes as $episode) {
                 try {
                     if ($translationService->translateEpisode($episode)) {
