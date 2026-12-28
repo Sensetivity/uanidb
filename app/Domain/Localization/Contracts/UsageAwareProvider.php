@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Contracts\Services\Translation;
+namespace App\Domain\Localization\Contracts;
 
-use App\Services\Translation\TranslationUsage;
+use App\Domain\Localization\Dto\TranslationUsage;
 
 interface UsageAwareProvider extends TranslationProvider
 {

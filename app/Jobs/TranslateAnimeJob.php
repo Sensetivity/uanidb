@@ -2,12 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Domain\Localization\TranslationService;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\Translation\TranslationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;

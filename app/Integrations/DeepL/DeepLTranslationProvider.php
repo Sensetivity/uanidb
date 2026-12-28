@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Services\Translation\Providers;
+namespace App\Integrations\DeepL;
 
-use App\Contracts\Services\Translation\UsageAwareProvider;
-use App\Services\Translation\TranslationUsage;
+use App\Domain\Localization\Contracts\UsageAwareProvider;
+use App\Domain\Localization\Dto\TranslationUsage;
 use DeepL\DeepLClient;
 use DeepL\TooManyRequestsException;
 

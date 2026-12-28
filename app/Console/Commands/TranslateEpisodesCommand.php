@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Localization\TranslationService;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\Translation\TranslationService;
 use Illuminate\Console\Command;
 
 class TranslateEpisodesCommand extends Command

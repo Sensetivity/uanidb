@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Translation;
+namespace App\Domain\Localization\Dto;
 
 readonly class TranslationUsage
 {

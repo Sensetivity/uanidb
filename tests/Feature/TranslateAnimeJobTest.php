@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Localization\TranslationService;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\Translation\TranslationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;

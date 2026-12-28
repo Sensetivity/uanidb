@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts\Services\Translation;
+namespace App\Domain\Localization\Contracts;
 
 interface TranslationProvider
 {

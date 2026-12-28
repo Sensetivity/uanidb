@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
-use App\Contracts\Services\Translation\TranslationProvider;
-use App\Services\Translation\Providers\DeepLTranslationProvider;
-use App\Services\Translation\TranslationService;
+use App\Domain\Localization\Contracts\TranslationProvider;
+use App\Domain\Localization\TranslationService;
+use App\Integrations\DeepL\DeepLTranslationProvider;
 use Illuminate\Support\ServiceProvider;
 
 class TranslationServiceProvider extends ServiceProvider

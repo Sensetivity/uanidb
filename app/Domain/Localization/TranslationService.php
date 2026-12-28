@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Services\Translation;
+namespace App\Domain\Localization;
 
-use App\Contracts\Services\Translation\TranslationProvider;
-use App\Contracts\Services\Translation\UsageAwareProvider;
+use App\Domain\Localization\Contracts\TranslationProvider;
+use App\Domain\Localization\Contracts\UsageAwareProvider;
+use App\Domain\Localization\Dto\TranslationUsage;
 use App\Models\Anime;
 use App\Models\Episode;
 use Illuminate\Support\Facades\Cache;
