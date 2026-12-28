@@ -8,6 +8,7 @@ use App\Enums\CharacterRoleEnum;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
+use App\Models\Studio;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -29,12 +30,13 @@ final readonly class ProfileDetailsImporter
      *
      * @throws JikanAnimeApiClientException
      */
-    public function import(Character|Person|Episode $record): bool
+    public function import(Character|Person|Episode|Studio $record): bool
     {
         $details = match (true) {
             $record instanceof Character => $this->provider->getCharacterDetails((int) $record->mal_id),
             $record instanceof Person => $this->provider->getPersonDetails((int) $record->mal_id),
             $record instanceof Episode => $this->episodeDetails($record),
+            $record instanceof Studio => $this->provider->getStudioDetails((int) $record->mal_id),
         };
 
         if (! $details) {
@@ -53,13 +55,19 @@ final readonly class ProfileDetailsImporter
                 'duration' => $details->duration,
             ];
         } else {
+            $japaneseName = $details->japaneseName === null ? null : mb_substr($details->japaneseName, 0, 255);
             $values = [
                 'about' => $details->about === null ? null : mb_strcut($details->about, 0, 65535),
-                'japanese_name' => $details->japaneseName === null ? null : mb_substr($details->japaneseName, 0, 255),
+                ...match (true) {
+                    $record instanceof Studio => [
+                        'name_japanese' => $japaneseName,
+                        'established_at' => $details->establishedAt,
+                        'source_logo_url' => $details->logoUrl,
+                    ],
+                    $record instanceof Person => ['japanese_name' => $japaneseName, 'birth_date' => $details->birthDate],
+                    default => ['japanese_name' => $japaneseName],
+                },
             ];
-            if ($record instanceof Person) {
-                $values['birth_date'] = $details->birthDate;
-            }
         }
 
         foreach ($values as $field => $value) {
@@ -119,12 +127,12 @@ final readonly class ProfileDetailsImporter
     }
 
     /** @return array{type: string, id: int, mal_id: int|null} */
-    private function logContext(Character|Person|Episode $record): array
+    private function logContext(Character|Person|Episode|Studio $record): array
     {
         return ['type' => class_basename($record), 'id' => $record->id, 'mal_id' => $record->mal_id];
     }
 
-    private function markAsProcessed(Character|Person|Episode $record): void
+    private function markAsProcessed(Character|Person|Episode|Studio $record): void
     {
         $record->setAttribute('details_synced_at', now());
         $record->save();

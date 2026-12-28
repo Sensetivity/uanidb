@@ -73,6 +73,11 @@ interface AnimeDataProvider
     public function getSeasonalAnime(int $year, string $season, int $page = 1): array;
 
     /**
+     * Get a studio's profile, or null when it does not exist.
+     */
+    public function getStudioDetails(int $id): ?ProfileDetailsDto;
+
+    /**
      * Get top anime.
      *
      * @param string $type Type of ranking (all, airing, upcoming, tv, movie, ova, special)

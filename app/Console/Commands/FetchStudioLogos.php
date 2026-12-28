@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Models\Studio;
+use App\Services\AnimeApi\MalStudioLogo;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -53,11 +53,12 @@ class FetchStudioLogos extends Command
         $bar->start();
 
         foreach ($studios as $index => $studio) {
-            if (Studio::isPlaceholderLogo($studio['source_logo_url'] ?? null)) {
-                unset($studio['source_logo_url'], $studios[$index]['source_logo_url']);
+            $hasLogo = MalStudioLogo::realUrl($studio['source_logo_url'] ?? null) !== null;
+            if (! $hasLogo) {
+                unset($studios[$index]['source_logo_url']);
             }
 
-            if ($skipExisting && ! empty($studio['source_logo_url'])) {
+            if ($skipExisting && $hasLogo) {
                 $skipped++;
                 $bar->advance();
 
@@ -69,8 +70,9 @@ class FetchStudioLogos extends Command
             try {
                 usleep($delay * 1000);
 
-                $imageUrl = $client->getProducer(new ProducerRequest($malId))->getImages()->getJpg()->getImageUrl();
-                if ($imageUrl && ! Studio::isPlaceholderLogo($imageUrl)) {
+                $producer = $client->getProducer(new ProducerRequest($malId));
+                $imageUrl = MalStudioLogo::realUrl($producer->getImages()->getJpg()->getImageUrl());
+                if ($imageUrl !== null) {
                     $studios[$index]['source_logo_url'] = $imageUrl;
                     $updated++;
                 }

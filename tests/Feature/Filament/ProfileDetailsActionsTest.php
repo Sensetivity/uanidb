@@ -12,13 +12,17 @@ use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Filament\Resources\Episodes\Pages\ViewEpisode;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
+use App\Filament\Resources\Studios\Pages\ViewStudio;
+use App\Jobs\DownloadStudioLogoJob;
 use App\Jobs\ImportProfileDetailsJob;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
+use App\Models\Studio;
 use App\Models\User;
 use App\Services\ProfileDetails\ProfileDetailsImporter;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,6 +63,28 @@ class ProfileDetailsActionsTest extends TestCase
         Bus::assertDispatched(ImportProfileDetailsJob::class, fn (ImportProfileDetailsJob $job): bool => $missing->is($job->record));
     }
 
+    public function test_job_fills_only_empty_studio_fields(): void
+    {
+        Bus::fake(DownloadStudioLogoJob::class);
+        $studio = Studio::factory()->create(['about' => 'Власний опис']);
+        $this->mock(AnimeDataProvider::class)->shouldReceive('getStudioDetails')->once()->with($studio->mal_id)
+            ->andReturn(new ProfileDetailsDto(
+                about: 'MAL text',
+                japaneseName: 'スタジオ',
+                establishedAt: CarbonImmutable::parse('2018-03-14'),
+                logoUrl: 'https://cdn.myanimelist.net/logo',
+            ));
+
+        (new ImportProfileDetailsJob($studio))->handle($this->app->make(ProfileDetailsImporter::class));
+
+        $studio->refresh();
+        $this->assertSame('Власний опис', $studio->about);
+        $this->assertSame('スタジオ', $studio->name_japanese);
+        $this->assertSame('2018-03-14', $studio->established_at?->toDateString());
+        $this->assertSame('https://cdn.myanimelist.net/logo', $studio->logo_display_url);
+        $this->assertNotNull($studio->details_synced_at);
+    }
+
     public function test_job_updates_a_person_outside_the_key_staff(): void
     {
         $person = Person::factory()->create();
@@ -68,6 +94,18 @@ class ProfileDetailsActionsTest extends TestCase
         (new ImportProfileDetailsJob($person))->handle($this->app->make(ProfileDetailsImporter::class));
 
         $this->assertSame('Біографія', $person->refresh()->about);
+    }
+
+    public function test_studio_update_is_queued_from_its_page(): void
+    {
+        Bus::fake(ImportProfileDetailsJob::class);
+        $studio = Studio::factory()->create();
+        $manual = Studio::factory()->create(['mal_id' => null]);
+
+        Livewire::test(ViewStudio::class, ['record' => $studio->getKey()])->callAction('updateDetails')->assertNotified();
+        Livewire::test(ViewStudio::class, ['record' => $manual->getKey()])->assertActionHidden('updateDetails');
+
+        Bus::assertDispatched(ImportProfileDetailsJob::class, fn (ImportProfileDetailsJob $job): bool => $studio->is($job->record));
     }
 
     /**

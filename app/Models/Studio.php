@@ -23,6 +23,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $about
  * @property string|null $source_logo_url
  * @property string|null $website
+ * @property \Carbon\Carbon|null $established_at
+ * @property \Carbon\Carbon|null $details_synced_at When MAL details were last imported
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
  * @property \Carbon\Carbon|null $deleted_at
@@ -39,6 +41,16 @@ class Studio extends BaseModel implements HasMedia
     use LogsActivity;
     use Sluggable;
     use SoftDeletes;
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'details_synced_at' => 'datetime',
+        'established_at' => 'date',
+    ];
 
     /**
      * Get animes where this studio is the primary studio.
@@ -58,14 +70,6 @@ class Studio extends BaseModel implements HasMedia
         return LogOptions::defaults()
             ->logOnly(['*'])
             ->logOnlyDirty();
-    }
-
-    /**
-     * MAL shows a stub picture for studios without a logo.
-     */
-    public static function isPlaceholderLogo(?string $url): bool
-    {
-        return $url !== null && (str_contains($url, '/company_no_picture') || str_contains($url, '/apple-touch-icon'));
     }
 
     /**
@@ -152,7 +156,6 @@ class Studio extends BaseModel implements HasMedia
      */
     protected function logoDisplayUrl(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->getFirstMediaUrl('logo')
-            ?: (self::isPlaceholderLogo($this->source_logo_url) ? null : $this->source_logo_url));
+        return Attribute::get(fn (): ?string => $this->getFirstMediaUrl('logo') ?: $this->source_logo_url);
     }
 }

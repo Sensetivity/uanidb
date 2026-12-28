@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Genre;
 use App\Models\Studio;
 use App\Models\Theme;
+use App\Services\AnimeApi\MalStudioLogo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 
@@ -85,13 +86,13 @@ class CatalogSeeder extends Seeder
                 continue;
             }
 
-            $sourceLogoUrl = trim($item['source_logo_url'] ?? '');
+            $sourceLogoUrl = MalStudioLogo::realUrl(trim($item['source_logo_url'] ?? ''));
 
             $studio = Studio::query()->where('mal_id', $malId)->first();
 
             if ($studio) {
                 $data = ['name' => $name];
-                if ($sourceLogoUrl !== '') {
+                if ($sourceLogoUrl !== null) {
                     $data['source_logo_url'] = $sourceLogoUrl;
                 }
                 $studio->update($data);
@@ -100,7 +101,7 @@ class CatalogSeeder extends Seeder
                 Studio::query()->create([
                     'mal_id' => $malId,
                     'name' => $name,
-                    'source_logo_url' => $sourceLogoUrl ?: null,
+                    'source_logo_url' => $sourceLogoUrl,
                 ]);
                 $created++;
             }

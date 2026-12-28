@@ -23,6 +23,7 @@ use Jikan\Model\Common\MalUrl;
 use Jikan\Model\Common\Title;
 use Jikan\Model\Common\Url;
 use Jikan\Model\Person\Person;
+use Jikan\Model\Producer\Producer;
 use Jikan\Model\Search\AnimeSearch;
 use Jikan\Model\Search\AnimeSearchListItem;
 use Jikan\Model\Seasonal\Seasonal;
@@ -37,6 +38,7 @@ use Jikan\Request\Anime\AnimeRequest;
 use Jikan\Request\Anime\AnimeVideosRequest;
 use Jikan\Request\Character\CharacterRequest;
 use Jikan\Request\Person\PersonRequest;
+use Jikan\Request\Producer\ProducerRequest;
 use Jikan\Request\RequestInterface;
 use Jikan\Request\Search\AnimeSearchRequest;
 use Jikan\Request\Seasonal\SeasonalRequest;
@@ -250,6 +252,27 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             'themes' => $this->entries($item->getThemes()),
             'producers' => $this->entries($item->getProducers()),
         ]), $items);
+    }
+
+    public function getStudioDetails(int $id): ?ProfileDetailsDto
+    {
+        $request = new ProducerRequest($id);
+        $studio = $this->fetchOrNull($request, fn (): Producer => $this->client->getProducer($request));
+        if (! $studio) {
+            return null;
+        }
+
+        $established = $studio->getEstablished();
+        /** @var array<Title> $titles */
+        $titles = $studio->getTitles();
+        $japaneseTitle = array_find($titles, static fn (Title $title): bool => $title->getType() === 'Japanese');
+
+        return new ProfileDetailsDto(
+            about: $this->plainText($studio->getAbout()),
+            japaneseName: $this->plainText($japaneseTitle?->getTitle()),
+            establishedAt: $established ? CarbonImmutable::instance($established) : null,
+            logoUrl: MalStudioLogo::realUrl($studio->getImages()->getJpg()->getImageUrl()),
+        );
     }
 
     public function getTopAnime(string $type = 'all', int $page = 1): array

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CatalogIssueEnum;
 use App\Jobs\DownloadAnimeImagesJob;
+use App\Jobs\DownloadStudioLogoJob;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Jobs\ImportAniDbTitlesJob;
@@ -14,6 +15,7 @@ use App\Jobs\ImportProfileDetailsJob;
 use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Character;
+use App\Models\Studio;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -39,7 +41,7 @@ class QueueRoutingTest extends TestCase
                 new FillMissingAnimeDataJob(42, CatalogIssueEnum::Episodes),
             ],
             'translations' => [new TranslateAnimeJob(42), new ImportAniDbTitlesJob(42), new ImportAniDbEpisodeTitlesJob(42)],
-            'media' => [new DownloadAnimeImagesJob(42)],
+            'media' => [new DownloadAnimeImagesJob(42), new DownloadStudioLogoJob(new Studio())],
         ];
         foreach ($routes as $queue => $jobs) {
             foreach ($jobs as $job) {

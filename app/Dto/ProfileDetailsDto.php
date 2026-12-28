@@ -10,5 +10,7 @@ readonly class ProfileDetailsDto
         public ?string $about = null,
         public ?string $japaneseName = null,
         public ?CarbonInterface $birthDate = null,
+        public ?CarbonInterface $establishedAt = null,
+        public ?string $logoUrl = null,
     ) {}
 }

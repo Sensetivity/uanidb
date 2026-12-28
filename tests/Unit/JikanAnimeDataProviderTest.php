@@ -13,8 +13,11 @@ use Jikan\Model\Anime\EpisodeListItem;
 use Jikan\Model\Anime\Episodes;
 use Jikan\Model\Anime\PromoListItem;
 use Jikan\Model\Character\Character;
+use Jikan\Model\Common\Title;
 use Jikan\Model\Common\YoutubeMeta;
 use Jikan\Model\Person\Person;
+use Jikan\Model\Producer\Producer;
+use Jikan\Model\Resource\WrapImageResource\WrapImageResource;
 use Jikan\Model\Search\AnimeSearch;
 use Jikan\Model\Search\AnimeSearchListItem;
 use Jikan\Model\Seasonal\Seasonal;
@@ -204,5 +207,30 @@ class JikanAnimeDataProviderTest extends TestCase
         $client->method('getAnimeVideos')->willReturn($this->createStub(AnimeVideos::class));
 
         $this->assertSame([], (new JikanAnimeDataProvider($client))->getAnimeVideos(1));
+    }
+
+    public function test_studio_details_are_mapped(): void
+    {
+        $studio = $this->createStub(Producer::class);
+        $studio->method('getAbout')->willReturn('Tom &amp; Jerry studio');
+        $studio->method('getEstablished')->willReturn(new \DateTimeImmutable('2018-03-14'));
+        $studio->method('getImages')->willReturnOnConsecutiveCalls(
+            WrapImageResource::factory('https://cdn.myanimelist.net/s/common/company_logos/logo'),
+            WrapImageResource::factory('https://cdn.myanimelist.net/images/company_no_picture.png'),
+        );
+        $studio->method('getTitles')->willReturn([
+            new Title(Title::TYPE_DEFAULT, '100studio'),
+            new Title('Japanese', 'ワンダブルオースタジオ'),
+        ]);
+        $client = $this->createStub(MalClient::class);
+        $client->method('getProducer')->willReturn($studio);
+        $provider = new JikanAnimeDataProvider($client);
+
+        $details = $provider->getStudioDetails(1);
+        $this->assertSame('Tom & Jerry studio', $details?->about);
+        $this->assertSame('ワンダブルオースタジオ', $details->japaneseName);
+        $this->assertSame('2018-03-14', $details->establishedAt?->toDateString());
+        $this->assertSame('https://cdn.myanimelist.net/s/common/company_logos/logo', $details->logoUrl);
+        $this->assertNull($provider->getStudioDetails(1)?->logoUrl);
     }
 }

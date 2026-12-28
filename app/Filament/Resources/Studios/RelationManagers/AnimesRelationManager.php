@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Studios\RelationManagers;
 
+use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -45,10 +46,19 @@ class AnimesRelationManager extends RelationManager
                 TextColumn::make('status')
                     ->label('Статус')
                     ->badge(),
+                TextColumn::make('score')
+                    ->label('Оцінка')
+                    ->numeric(decimalPlaces: 2)
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('aired_from')
                     ->label('Рік')
-                    ->date('Y'),
+                    ->date('Y')
+                    ->placeholder('—')
+                    ->sortable(),
             ])
+            ->defaultSort('score', 'desc')
+            ->recordUrl(fn (Anime $record): string => AnimeResource::getUrl('view', ['record' => $record]))
             ->filters([])
             ->recordActions([
                 DetachAction::make(),

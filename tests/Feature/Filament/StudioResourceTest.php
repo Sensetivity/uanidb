@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\Studios\Pages\CreateStudio;
 use App\Filament\Resources\Studios\Pages\EditStudio;
 use App\Filament\Resources\Studios\Pages\ListStudios;
 use App\Filament\Resources\Studios\Pages\ViewStudio;
+use App\Filament\Resources\Studios\RelationManagers\AnimesRelationManager;
+use App\Models\Anime;
 use App\Models\Studio;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,12 +86,51 @@ class StudioResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_studio_animes_are_listed_from_the_best_score(): void
+    {
+        $studio = Studio::factory()->create();
+        $animes = Anime::factory()->count(3)->sequence(['score' => 7.0], ['score' => 9.0], ['score' => 8.0])->create();
+        $studio->animes()->attach($animes->modelKeys(), ['is_main' => true]);
+
+        Livewire::test(AnimesRelationManager::class, ['ownerRecord' => $studio, 'pageClass' => ViewStudio::class])
+            ->assertCanSeeTableRecords($animes->sortByDesc('score'), inOrder: true)
+            ->assertSeeHtml(AnimeResource::getUrl('view', ['record' => $animes->first()]));
+    }
+
+    public function test_view_page_escapes_the_description(): void
+    {
+        $studio = Studio::factory()->create(['about' => "<script>alert(1)</script>\nДругий рядок"]);
+
+        Livewire::test(ViewStudio::class, ['record' => $studio->id])
+            ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertSee('Другий рядок');
+    }
+
     public function test_view_page_renders(): void
     {
         $studio = Studio::factory()->create();
 
         Livewire::test(ViewStudio::class, ['record' => $studio->id])
             ->assertOk();
+    }
+
+    public function test_view_page_shows_studio_details_and_statistics(): void
+    {
+        $studio = Studio::factory()->create([
+            'name_japanese' => 'マッドハウス',
+            'about' => 'Опис студії',
+            'established_at' => '1972-10-17',
+            'source_logo_url' => 'https://cdn.myanimelist.net/logo-madhouse',
+        ]);
+        foreach ([[8.0, '2004-01-05'], [9.0, '2023-09-29']] as [$score, $airedFrom]) {
+            $studio->animes()->attach(
+                Anime::factory()->create(['score' => $score, 'aired_from' => $airedFrom]),
+                ['is_main' => true],
+            );
+        }
+
+        Livewire::test(ViewStudio::class, ['record' => $studio->id])
+            ->assertSee(['マッドハウス', 'Опис студії', '17.10.1972', 'logo-madhouse', '8.50', '2004 – 2023']);
     }
 
     protected function setUp(): void

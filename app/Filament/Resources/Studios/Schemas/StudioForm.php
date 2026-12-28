@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Studios\Schemas;
 
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -13,12 +14,19 @@ class StudioForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label('Назва')
                     ->required()
                     ->maxLength(255),
+                TextInput::make('name_japanese')
+                    ->label('Японська назва')
+                    ->maxLength(255),
+                DatePicker::make('established_at')
+                    ->label('Дата заснування'),
                 TextInput::make('mal_id')
                     ->label('MAL ID')
                     ->numeric(),
                 Textarea::make('about')
+                    ->label('Опис')
                     ->rows(4)
                     ->columnSpanFull(),
                 TextInput::make('source_logo_url')
@@ -26,6 +34,7 @@ class StudioForm
                     ->url()
                     ->maxLength(500),
                 TextInput::make('website')
+                    ->label('Вебсайт')
                     ->url()
                     ->maxLength(500),
             ]);
