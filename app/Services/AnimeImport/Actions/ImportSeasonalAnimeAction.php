@@ -4,10 +4,10 @@ namespace App\Services\AnimeImport\Actions;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
+use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
+use App\Domain\Catalog\Seasons\SeasonPeriod;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportServiceException;
-use App\Services\Seasons\AnimeSeasonLinker;
-use App\Services\Seasons\SeasonPeriod;
 use Throwable;
 
 class ImportSeasonalAnimeAction

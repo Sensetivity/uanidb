@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Seasons;
+namespace App\Domain\Catalog\Seasons;
 
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Season;

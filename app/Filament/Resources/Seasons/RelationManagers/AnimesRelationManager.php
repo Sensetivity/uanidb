@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Seasons\RelationManagers;
 
+use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use App\Models\Season;
-use App\Services\Seasons\AnimeSeasonLinker;
 use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;

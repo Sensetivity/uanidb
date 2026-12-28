@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Seasons\Pages;
 
+use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
 use App\Filament\Resources\Seasons\SeasonResource;
-use App\Services\Seasons\AnimeSeasonLinker;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;

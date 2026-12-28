@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\Seasons\AnimeSeasonLinker;
+use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
