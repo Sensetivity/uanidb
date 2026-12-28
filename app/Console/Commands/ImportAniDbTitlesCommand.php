@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
 use App\Models\Anime;
-use App\Services\TitleImport\TitleImportService;
 use Illuminate\Console\Command;
 
 class ImportAniDbTitlesCommand extends Command
@@ -14,7 +14,7 @@ class ImportAniDbTitlesCommand extends Command
                             {--all : Import titles for all anime with an anidb_id}
                             {--force : Overwrite existing Ukrainian titles}';
 
-    public function handle(TitleImportService $service): int
+    public function handle(ImportAnimeTitlesAction $importTitles): int
     {
         $malId = $this->argument('malId');
         $all = $this->option('all');
@@ -41,7 +41,7 @@ class ImportAniDbTitlesCommand extends Command
                 return self::FAILURE;
             }
 
-            $count = $service->importAnime($anime, $force);
+            $count = $importTitles->handle($anime, $force);
             $this->info("Imported {$count} title(s) for: {$anime->title}");
 
             return self::SUCCESS;
@@ -50,9 +50,9 @@ class ImportAniDbTitlesCommand extends Command
         $total = 0;
         $processed = 0;
 
-        Anime::query()->whereNotNull('anidb_id')->chunk(100, function ($animes) use ($service, $force, &$total, &$processed): void {
+        Anime::query()->whereNotNull('anidb_id')->chunk(100, function ($animes) use ($importTitles, $force, &$total, &$processed): void {
             foreach ($animes as $anime) {
-                $count = $service->importAnime($anime, $force);
+                $count = $importTitles->handle($anime, $force);
                 $total += $count;
                 $processed++;
 

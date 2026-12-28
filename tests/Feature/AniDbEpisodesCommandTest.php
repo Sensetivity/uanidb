@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Contracts\TitleImportProvider;
+use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\TitleImport\TitleImportService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use Tests\TestCase;
 
 class AniDbEpisodesCommandTest extends TestCase
@@ -24,11 +24,10 @@ class AniDbEpisodesCommandTest extends TestCase
             ['number' => 3],
         )->create(['anime_id' => $anime->id]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importEpisode')
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldReceive('getEpisodeUkTitle')
             ->times(3)
-            ->andReturn(true, false, true);
-        $this->app->instance(TitleImportService::class, $mock);
+            ->andReturn(new EpisodeTitleImportDto('Перший'), null, new EpisodeTitleImportDto('Третій'));
 
         $this->artisan('anidb:import-episodes', ['malId' => 300])
             ->expectsOutputToContain('Imported 2 episode title(s)')
@@ -67,11 +66,10 @@ class AniDbEpisodesCommandTest extends TestCase
         Episode::factory()->create(['anime_id' => $anime1->id]);
         Episode::factory()->create(['anime_id' => $anime2->id]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importEpisode')
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldReceive('getEpisodeUkTitle')
             ->twice()
-            ->andReturn(true);
-        $this->app->instance(TitleImportService::class, $mock);
+            ->andReturn(new EpisodeTitleImportDto('Назва'));
 
         $this->artisan('anidb:import-episodes', ['--all' => true])
             ->expectsOutputToContain('Processed 2 anime')
@@ -87,11 +85,10 @@ class AniDbEpisodesCommandTest extends TestCase
             ['number' => 3],
         )->create(['anime_id' => $anime->id]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importEpisode')
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldReceive('getEpisodeUkTitle')
             ->times(3)
-            ->andReturn(true);
-        $this->app->instance(TitleImportService::class, $mock);
+            ->andReturn(new EpisodeTitleImportDto('Назва'));
 
         $this->artisan('anidb:import-episodes', ['malId' => 100])
             ->expectsOutputToContain('Imported 3 episode title(s)')

@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
-use App\Services\TitleImport\Providers\AniDbTitleImportProvider;
+use App\Integrations\AniDb\AniDbTitleImportProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 

@@ -10,6 +10,7 @@ use App\Domain\AnimeImport\Actions\ImportTopAnimeAction;
 use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\AnimeWriter;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\AnimeImport\Processors\CharacterProcessor;
 use App\Domain\AnimeImport\Processors\CompanyProcessor;
@@ -23,6 +24,7 @@ use App\Domain\AnimeImport\Processors\TaxonomyProcessor;
 use App\Domain\AnimeImport\Processors\TitleProcessor;
 use App\Domain\Sync\Contracts\PriorityCalculator;
 use App\Domain\Sync\SyncPriorityCalculator;
+use App\Integrations\AniDb\AniDbTitleImportProvider;
 use App\Integrations\Jikan\CachedMalClient;
 use App\Integrations\Jikan\JikanAnimeDataProvider;
 use App\Models\Genre;
@@ -68,6 +70,11 @@ class AnimeImportServiceProvider extends ServiceProvider
             HttpClient::create(['timeout' => 8, 'max_duration' => 12]),
         ));
         $this->app->bind(AnimeDataProvider::class, JikanAnimeDataProvider::class);
+
+        $this->app->bind(TitleImportProvider::class, static fn (): TitleImportProvider => new AniDbTitleImportProvider(
+            client: (string) config('services.anidb.client', ''),
+            clientVer: (string) config('services.anidb.client_ver', '1'),
+        ));
 
         $this->app->singleton(AnimeImportService::class);
         $this->app->when([ImportAnimeBatchAction::class, ImportSeasonalAnimeAction::class, ImportTopAnimeAction::class])

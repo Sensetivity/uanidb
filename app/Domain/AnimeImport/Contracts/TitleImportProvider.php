@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Contracts\Services\TitleImport;
+namespace App\Domain\AnimeImport\Contracts;
 
+use App\Domain\AnimeImport\Dto\AnimeTitleImportDto;
+use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\TitleImport\Dto\AnimeTitleImportDto;
-use App\Services\TitleImport\Dto\EpisodeTitleImportDto;
 
 interface TitleImportProvider
 {

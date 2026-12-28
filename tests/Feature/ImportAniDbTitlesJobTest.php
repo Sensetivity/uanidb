@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
 use App\Models\Anime;
-use App\Services\TitleImport\TitleImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -19,12 +20,12 @@ class ImportAniDbTitlesJobTest extends TestCase
         $before = now()->subWeek()->startOfSecond();
         $anime = Anime::factory()->create(['anidb_id' => 1234, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importAnime')
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldReceive('handle')
             ->once()
             ->with(Mockery::on(fn ($a) => $a->id === $anime->id), false)
             ->andReturn(5);
-        $this->app->instance(TitleImportService::class, $mock);
+        $this->app->instance(ImportAnimeTitlesAction::class, $mock);
 
         $job = new ImportAniDbTitlesJob($anime->id);
         $job->handle($mock);
@@ -33,20 +34,20 @@ class ImportAniDbTitlesJobTest extends TestCase
 
         $this->assertDatabaseHas('import_logs', [
             'anime_id' => $anime->id,
-            'status' => 3, // Completed
+            'status' => ImportStatusEnum::Completed->value,
         ]);
     }
 
-    public function test_passes_force_flag_to_service(): void
+    public function test_passes_force_flag_to_action(): void
     {
         $anime = Anime::factory()->create(['anidb_id' => 5678]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importAnime')
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldReceive('handle')
             ->once()
             ->with(Mockery::any(), true)
             ->andReturn(2);
-        $this->app->instance(TitleImportService::class, $mock);
+        $this->app->instance(ImportAnimeTitlesAction::class, $mock);
 
         $job = new ImportAniDbTitlesJob($anime->id, true);
         $job->handle($mock);
@@ -61,9 +62,9 @@ class ImportAniDbTitlesJobTest extends TestCase
             ->once()
             ->withArgs(fn ($msg) => str_contains($msg, 'no anidb_id'));
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldNotReceive('importAnime');
-        $this->app->instance(TitleImportService::class, $mock);
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldNotReceive('handle');
+        $this->app->instance(ImportAnimeTitlesAction::class, $mock);
 
         $job = new ImportAniDbTitlesJob($anime->id);
         $job->handle($mock);
@@ -76,8 +77,8 @@ class ImportAniDbTitlesJobTest extends TestCase
             ->once()
             ->withArgs(fn ($msg) => str_contains($msg, 'not found'));
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldNotReceive('importAnime');
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldNotReceive('handle');
 
         $job = new ImportAniDbTitlesJob(99999);
         $job->handle($mock);

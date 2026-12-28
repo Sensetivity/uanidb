@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\AnimeImport\Actions\ImportEpisodeTitleAction;
 use App\Models\Anime;
-use App\Models\Episode;
-use App\Services\TitleImport\TitleImportService;
 use Illuminate\Console\Command;
 
 class ImportAniDbEpisodesCommand extends Command
@@ -15,7 +14,7 @@ class ImportAniDbEpisodesCommand extends Command
                             {--all : Import episode titles for all anime with an anidb_id}
                             {--force : Overwrite existing Ukrainian episode titles}';
 
-    public function handle(TitleImportService $service): int
+    public function handle(ImportEpisodeTitleAction $importTitles): int
     {
         $malId = $this->argument('malId');
         $all = $this->option('all');
@@ -42,7 +41,7 @@ class ImportAniDbEpisodesCommand extends Command
                 return self::FAILURE;
             }
 
-            $count = $this->importEpisodesForAnime($service, $anime, $force);
+            $count = $importTitles->forAnime($anime, $force);
             $this->info("Imported {$count} episode title(s) for: {$anime->title}");
 
             return self::SUCCESS;
@@ -51,9 +50,9 @@ class ImportAniDbEpisodesCommand extends Command
         $total = 0;
         $animeProcessed = 0;
 
-        Anime::query()->whereNotNull('anidb_id')->chunk(50, function ($animes) use ($service, $force, &$total, &$animeProcessed): void {
+        Anime::query()->whereNotNull('anidb_id')->chunk(50, function ($animes) use ($importTitles, $force, &$total, &$animeProcessed): void {
             foreach ($animes as $anime) {
-                $count = $this->importEpisodesForAnime($service, $anime, $force);
+                $count = $importTitles->forAnime($anime, $force);
 
                 if ($count > 0) {
                     $this->line("  [{$anime->mal_id}] {$anime->title}: +{$count} episode title(s)");
@@ -67,23 +66,5 @@ class ImportAniDbEpisodesCommand extends Command
         $this->info("Done. Processed {$animeProcessed} anime, imported {$total} episode title(s) total.");
 
         return self::SUCCESS;
-    }
-
-    private function importEpisodesForAnime(TitleImportService $service, Anime $anime, bool $force): int
-    {
-        $count = 0;
-
-        Episode::query()
-            ->where('anime_id', $anime->id)
-            ->with('anime')
-            ->chunkById(100, function ($episodes) use ($service, $force, &$count): void {
-                foreach ($episodes as $episode) {
-                    if ($service->importEpisode($episode, $force)) {
-                        $count++;
-                    }
-                }
-            });
-
-        return $count;
     }
 }

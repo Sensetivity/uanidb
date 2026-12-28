@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Services\TitleImport\Providers;
+namespace App\Integrations\AniDb;
 
-use App\Contracts\Services\TitleImport\TitleImportProvider;
+use App\Domain\AnimeImport\Contracts\TitleImportProvider;
+use App\Domain\AnimeImport\Dto\AnimeTitleImportDto;
+use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\TitleImport\Dto\AnimeTitleImportDto;
-use App\Services\TitleImport\Dto\EpisodeTitleImportDto;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;

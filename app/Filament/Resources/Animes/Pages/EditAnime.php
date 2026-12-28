@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Animes\Pages;
 
+use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
 use App\Filament\Concerns\CountsRelationTabs;
 use App\Filament\Concerns\SavesUploadedImage;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
-use App\Services\TitleImport\TitleImportService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -30,10 +30,10 @@ class EditAnime extends EditRecord
                 ->label('Імпортувати з AniDB')
                 ->icon(Heroicon::ArrowDownTray)
                 ->visible()
-                ->action(function (TitleImportService $service): void {
+                ->action(function (ImportAnimeTitlesAction $importTitles): void {
                     /** @var Anime $anime */
                     $anime = $this->getRecord();
-                    $count = $service->importAnime($anime);
+                    $count = $importTitles->handle($anime);
 
                     Notification::make()
                         ->title("Імпортовано {$count} назв(и)")

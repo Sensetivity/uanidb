@@ -2,12 +2,12 @@
 
 namespace App\Domain\AnimeImport\Jobs;
 
+use App\Domain\AnimeImport\Actions\ImportEpisodeTitleAction;
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Domain\AnimeImport\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
-use App\Models\Episode;
-use App\Services\TitleImport\TitleImportService;
+use App\Models\ImportLog;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -28,11 +28,11 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
         $this->onQueue(ImportQueueEnum::Translations->queue());
     }
 
-    public function handle(TitleImportService $service): void
+    public function handle(ImportEpisodeTitleAction $importTitles): void
     {
         $anime = Anime::query()->find($this->animeId);
 
-        $this->runWithImportLog($anime, function ($importLog) use ($service): void {
+        $this->runWithImportLog($anime, function (ImportLog $importLog) use ($importTitles): void {
             if (! $anime = $this->resolveAnimeOrSkip($this->animeId, $importLog)) {
                 return;
             }
@@ -43,26 +43,10 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
                 return;
             }
 
-            $query = Episode::query()
-                ->where('anime_id', $anime->id)
-                ->when($this->episodeIds !== null, fn ($episodes) => $episodes->whereKey($this->episodeIds));
-            $totalEpisodes = $query->count();
-            Log::info("ImportAniDbEpisodeTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->anidb_id}), {$totalEpisodes} episode(s).");
+            Log::info("ImportAniDbEpisodeTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->anidb_id}).");
+            $count = $importTitles->forAnime($anime, $this->force, $this->episodeIds);
 
-            $count = 0;
-
-            $query
-                ->with('anime')
-                ->chunkById(100, function ($episodes) use ($service, &$count): void {
-                    foreach ($episodes as $episode) {
-                        if ($service->importEpisode($episode, $this->force)) {
-                            $count++;
-                        }
-                    }
-                    Log::info("ImportAniDbEpisodeTitlesJob: Chunk done — {$count} imported so far.");
-                });
-
-            Log::info("ImportAniDbEpisodeTitlesJob: Completed — imported {$count}/{$totalEpisodes} episode title(s) for \"{$anime->title}\".");
+            Log::info("ImportAniDbEpisodeTitlesJob: Completed — imported {$count} episode title(s) for \"{$anime->title}\".");
         });
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Episodes\Tables;
 
+use App\Domain\AnimeImport\Actions\ImportEpisodeTitleAction;
 use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
@@ -10,7 +11,6 @@ use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\TitleImport\TitleImportService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -121,8 +121,8 @@ class EpisodesTable
                         ->icon(Heroicon::OutlinedTag)
                         ->color('info')
                         ->visible()
-                        ->action(function (Episode $record): void {
-                            $imported = app(TitleImportService::class)->importEpisode($record, force: true);
+                        ->action(function (Episode $record, ImportEpisodeTitleAction $importTitles): void {
+                            $imported = $importTitles->handle($record, force: true);
 
                             Notification::make()
                                 ->title($imported ? 'Назву епізоду імпортовано' : 'Назву не знайдено в AniDB')

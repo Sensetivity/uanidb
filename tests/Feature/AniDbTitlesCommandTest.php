@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
 use App\Models\Anime;
-use App\Services\TitleImport\TitleImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -41,11 +41,11 @@ class AniDbTitlesCommandTest extends TestCase
         Anime::factory()->create(['anidb_id' => 222]);
         Anime::factory()->create(['anidb_id' => null]); // should be skipped
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importAnime')
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldReceive('handle')
             ->twice()
             ->andReturn(1);
-        $this->app->instance(TitleImportService::class, $mock);
+        $this->app->instance(ImportAnimeTitlesAction::class, $mock);
 
         $this->artisan('anidb:import-titles', ['--all' => true])
             ->expectsOutputToContain('Processed 2 anime')
@@ -56,12 +56,12 @@ class AniDbTitlesCommandTest extends TestCase
     {
         $anime = Anime::factory()->create(['mal_id' => 100, 'anidb_id' => 555]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importAnime')
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldReceive('handle')
             ->once()
             ->with(Mockery::on(fn ($a) => $a->id === $anime->id), false)
             ->andReturn(3);
-        $this->app->instance(TitleImportService::class, $mock);
+        $this->app->instance(ImportAnimeTitlesAction::class, $mock);
 
         $this->artisan('anidb:import-titles', ['malId' => 100])
             ->expectsOutputToContain('Imported 3 title(s)')
@@ -72,12 +72,12 @@ class AniDbTitlesCommandTest extends TestCase
     {
         $anime = Anime::factory()->create(['mal_id' => 300, 'anidb_id' => 999]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importAnime')
+        $mock = Mockery::mock(ImportAnimeTitlesAction::class);
+        $mock->shouldReceive('handle')
             ->once()
             ->with(Mockery::any(), true)
             ->andReturn(2);
-        $this->app->instance(TitleImportService::class, $mock);
+        $this->app->instance(ImportAnimeTitlesAction::class, $mock);
 
         $this->artisan('anidb:import-titles', ['malId' => 300, '--force' => true])
             ->assertExitCode(0);

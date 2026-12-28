@@ -2,15 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Actions\ImportEpisodeTitleAction;
+use App\Domain\AnimeImport\Contracts\TitleImportProvider;
+use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Models\Anime;
 use App\Models\Episode;
-use App\Services\TitleImport\TitleImportService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use Tests\TestCase;
 
 class ImportAniDbEpisodeTitlesJobTest extends TestCase
@@ -26,20 +28,20 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
             ['number' => 3],
         )->create(['anime_id' => $anime->id]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importEpisode')
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldReceive('getEpisodeUkTitle')
             ->times(3)
-            ->andReturn(true, false, true);
-        $this->app->instance(TitleImportService::class, $mock);
+            ->andReturn(new EpisodeTitleImportDto('Перший'), null, new EpisodeTitleImportDto('Третій'));
 
         Log::shouldReceive('info')->zeroOrMoreTimes();
 
         $job = new ImportAniDbEpisodeTitlesJob($anime->id);
-        $job->handle($mock);
+        $job->handle($this->app->make(ImportEpisodeTitleAction::class));
 
+        $this->assertSame(['Перший', null, 'Третій'], $anime->episodes()->pluck('title_uk')->all());
         $this->assertDatabaseHas('import_logs', [
             'anime_id' => $anime->id,
-            'status' => 3, // Completed
+            'status' => ImportStatusEnum::Completed->value,
         ]);
     }
 
@@ -48,16 +50,15 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
         $anime = Anime::factory()->create(['anidb_id' => 9999]);
         // No episodes created
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldNotReceive('importEpisode');
-        $this->app->instance(TitleImportService::class, $mock);
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldNotReceive('getEpisodeUkTitle');
 
         $job = new ImportAniDbEpisodeTitlesJob($anime->id);
-        $job->handle($mock);
+        $job->handle($this->app->make(ImportEpisodeTitleAction::class));
 
         $this->assertDatabaseHas('import_logs', [
             'anime_id' => $anime->id,
-            'status' => 3, // Completed
+            'status' => ImportStatusEnum::Completed->value,
         ]);
     }
 
@@ -70,18 +71,17 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
             ['number' => 3],
         )->create(['anime_id' => $anime->id]);
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldReceive('importEpisode')
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldReceive('getEpisodeUkTitle')
             ->times(3)
-            ->andReturn(true);
-        $this->app->instance(TitleImportService::class, $mock);
+            ->andReturn(new EpisodeTitleImportDto('Назва'));
 
         $job = new ImportAniDbEpisodeTitlesJob($anime->id);
-        $job->handle($mock);
+        $job->handle($this->app->make(ImportEpisodeTitleAction::class));
 
         $this->assertDatabaseHas('import_logs', [
             'anime_id' => $anime->id,
-            'status' => 3, // Completed
+            'status' => ImportStatusEnum::Completed->value,
         ]);
     }
 
@@ -98,7 +98,7 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
             XML);
         Model::preventLazyLoading();
 
-        (new ImportAniDbEpisodeTitlesJob($anime->id))->handle($this->app->make(TitleImportService::class));
+        (new ImportAniDbEpisodeTitlesJob($anime->id))->handle($this->app->make(ImportEpisodeTitleAction::class));
 
         $this->assertSame(['Перший', 'Другий'], $anime->episodes()->orderBy('number')->pluck('title_uk')->all());
         $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
@@ -114,12 +114,11 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
             ->once()
             ->withArgs(fn ($msg) => str_contains($msg, 'no anidb_id'));
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldNotReceive('importEpisode');
-        $this->app->instance(TitleImportService::class, $mock);
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldNotReceive('getEpisodeUkTitle');
 
         $job = new ImportAniDbEpisodeTitlesJob($anime->id);
-        $job->handle($mock);
+        $job->handle($this->app->make(ImportEpisodeTitleAction::class));
     }
 
     public function test_skips_when_anime_not_found(): void
@@ -129,11 +128,11 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
             ->once()
             ->withArgs(fn ($msg) => str_contains($msg, 'not found'));
 
-        $mock = Mockery::mock(TitleImportService::class);
-        $mock->shouldNotReceive('importEpisode');
+        $mock = $this->mock(TitleImportProvider::class);
+        $mock->shouldNotReceive('getEpisodeUkTitle');
 
         $job = new ImportAniDbEpisodeTitlesJob(99999);
-        $job->handle($mock);
+        $job->handle($this->app->make(ImportEpisodeTitleAction::class));
     }
 
     protected function tearDown(): void

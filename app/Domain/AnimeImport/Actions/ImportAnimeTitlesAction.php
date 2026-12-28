@@ -1,14 +1,13 @@
 <?php
 
-namespace App\Services\TitleImport;
+namespace App\Domain\AnimeImport\Actions;
 
-use App\Contracts\Services\TitleImport\TitleImportProvider;
+use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Models\Anime;
 use App\Models\AnimeTitle;
-use App\Models\Episode;
 use Illuminate\Support\Facades\Log;
 
-class TitleImportService
+class ImportAnimeTitlesAction
 {
     public function __construct(
         private readonly TitleImportProvider $provider,
@@ -20,7 +19,7 @@ class TitleImportService
      *
      * @return int Number of titles imported
      */
-    public function importAnime(Anime $anime, bool $force = false): int
+    public function handle(Anime $anime, bool $force = false): int
     {
         $titles = $this->provider->getAnimeUkTitles($anime);
 
@@ -56,28 +55,5 @@ class TitleImportService
         }
 
         return $imported;
-    }
-
-    /**
-     * Import Ukrainian episode title from the provider.
-     * Skips if already set unless $force is true.
-     */
-    public function importEpisode(Episode $episode, bool $force = false): bool
-    {
-        if (!$force && ! empty($episode->title_uk)) {
-            return false;
-        }
-
-        $dto = $this->provider->getEpisodeUkTitle($episode);
-
-        if ($dto === null) {
-            return false;
-        }
-
-        $episode->update(['title_uk' => $dto->titleUk]);
-
-        Log::info("Imported Ukrainian episode title for anime {$episode->anime_id} ep.{$episode->number}");
-
-        return true;
     }
 }

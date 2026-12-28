@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Contracts\Services\TitleImport\TitleImportProvider;
+use App\Domain\AnimeImport\Contracts\TitleImportProvider;
+use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Episodes\Pages\CreateEpisode;
 use App\Filament\Resources\Episodes\Pages\EditEpisode;
@@ -12,7 +13,6 @@ use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\User;
-use App\Services\TitleImport\Dto\EpisodeTitleImportDto;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\TitleImport\Dto;
+namespace App\Domain\AnimeImport\Dto;
 
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 

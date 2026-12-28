@@ -200,7 +200,6 @@ return [
         App\Providers\AnimeImportServiceProvider::class,
         App\Providers\TranslationServiceProvider::class,
         App\Providers\TransliterationServiceProvider::class,
-        App\Providers\TitleImportServiceProvider::class,
 
     ],
 
@@ -215,8 +214,6 @@ return [
     |
     */
 
-    'aliases' => Facade::defaultAliases()->merge([
-        // 'ExampleClass' => App\Example\ExampleClass::class,
-    ])->toArray(),
+    'aliases' => Facade::defaultAliases()->toArray(),
 
 ];

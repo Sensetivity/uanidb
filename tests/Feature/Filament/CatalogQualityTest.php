@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\AnimeImport\Jobs\FillMissingAnimeDataJob;
 use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
@@ -20,7 +21,6 @@ use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\User;
-use App\Services\TitleImport\TitleImportService;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -194,7 +194,7 @@ class CatalogQualityTest extends TestCase
     public function test_unavailable_translation_and_title_do_not_show_as_completed(): void
     {
         $anime = Anime::factory()->create(['anidb_id' => 7, 'synopsis' => 'Original']);
-        $this->mock(TitleImportService::class)->shouldReceive('importAnime')->once()->andReturn(0);
+        $this->mock(ImportAnimeTitlesAction::class)->shouldReceive('handle')->once()->andReturn(0);
         $this->mock(TranslationService::class)->shouldReceive('translateAnimeSynopsis')->once()->andReturnFalse();
 
         Livewire::test(CatalogQuality::class)
