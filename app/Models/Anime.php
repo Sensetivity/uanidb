@@ -16,6 +16,7 @@ use Database\Factories\AnimeFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -39,6 +40,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string $slug URL friendly title
  * @property string|null $synopsis English synopsis
  * @property string|null $synopsis_uk Ukrainian synopsis
+ * @property int|null $synopsis_uk_description_id AI description the Ukrainian synopsis was made from
  * @property AnimeTypeEnum $type Anime type (TV, Movie, OVA, etc.)
  * @property int|null $episode_count Number of episodes
  * @property AnimeStatusEnum $status Airing status
@@ -77,6 +79,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property-read Collection|Anime[] $relatedAnime Related anime series
  * @property-read Collection|Anime[] $sequels Sequel anime series
  * @property-read Collection|Anime[] $prequels Prequel anime series
+ * @property-read AnimeDescription|null $synopsisDescription AI description the Ukrainian synopsis was made from
  * @property-read Collection|PromotionVideo[] $promotionVideos Promotional videos
  * @property-read Collection|UserAnimeList[] $userLists Users who have this anime in their lists
  * @property-read Collection|Review[] $reviews Reviews of this anime
@@ -164,6 +167,16 @@ class Anime extends BaseModel implements HasMedia
     public function comments(): MorphMany
     {
         return $this->morphMany(Comment::class, 'commentable');
+    }
+
+    /**
+     * Get the AI descriptions written for this anime.
+     *
+     * @return HasMany<AnimeDescription, $this>
+     */
+    public function descriptions(): HasMany
+    {
+        return $this->hasMany(AnimeDescription::class);
     }
 
     /**
@@ -431,6 +444,16 @@ class Anime extends BaseModel implements HasMedia
     }
 
     /**
+     * Get the AI description the Ukrainian synopsis was made from.
+     *
+     * @return BelongsTo<AnimeDescription, $this>
+     */
+    public function synopsisDescription(): BelongsTo
+    {
+        return $this->belongsTo(AnimeDescription::class, 'synopsis_uk_description_id');
+    }
+
+    /**
      * Get all themes associated with this anime.
      *
      * @return BelongsToMany<Theme, $this>
@@ -459,6 +482,18 @@ class Anime extends BaseModel implements HasMedia
     public function userLists(): HasMany
     {
         return $this->hasMany(UserAnimeList::class);
+    }
+
+    /**
+     * A text that replaces a cleared one is no longer made by AI.
+     */
+    protected static function booted(): void
+    {
+        static::saving(static function (self $anime): void {
+            if ($anime->exists && $anime->isDirty('synopsis_uk') && blank($anime->synopsis_uk)) {
+                $anime->synopsis_uk_description_id = null;
+            }
+        });
     }
 
     /**
