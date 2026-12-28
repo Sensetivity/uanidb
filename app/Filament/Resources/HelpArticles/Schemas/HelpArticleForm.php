@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\HelpArticles\Schemas;
 
-use App\Enums\HelpCategoryEnum;
+use App\Domain\Help\Enums\HelpCategoryEnum;
 use Filament\Forms\Components\MarkdownEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;

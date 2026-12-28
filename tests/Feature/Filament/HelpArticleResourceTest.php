@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\HelpCategoryEnum;
+use App\Domain\Help\Enums\HelpCategoryEnum;
 use App\Filament\Resources\HelpArticles\HelpArticleResource;
 use App\Filament\Resources\HelpArticles\Pages\CreateHelpArticle;
 use App\Filament\Resources\HelpArticles\Pages\EditHelpArticle;

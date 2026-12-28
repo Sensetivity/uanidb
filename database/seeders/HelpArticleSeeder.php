@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Enums\HelpCategoryEnum;
+use App\Domain\Help\Enums\HelpCategoryEnum;
 use App\Models\HelpArticle;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;

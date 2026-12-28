@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\HelpCategoryEnum;
+use App\Domain\Help\Enums\HelpCategoryEnum;
 use App\Models\HelpArticle;
 use Illuminate\Database\Eloquent\Factories\Factory;
 

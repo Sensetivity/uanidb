@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\HelpCategoryEnum;
+use App\Domain\Help\Enums\HelpCategoryEnum;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Database\Factories\HelpArticleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
