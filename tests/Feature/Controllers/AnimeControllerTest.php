@@ -3,6 +3,7 @@
 namespace Tests\Feature\Controllers;
 
 use App\Dto\AnimeFilterDto;
+use App\Enums\AnimeSortEnum;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\RankingCategoryEnum;
@@ -37,7 +38,7 @@ class AnimeControllerTest extends TestCase
         $this->assertEquals(['action', 'comedy'], $dto->genres);
         $this->assertEquals(2024, $dto->yearFrom);
         $this->assertEquals(8.0, $dto->minScore);
-        $this->assertEquals('score', $dto->sortBy);
+        $this->assertSame(AnimeSortEnum::Score, $dto->sort);
     }
 
     public function test_filter_dto_ignores_invalid_slugs(): void

@@ -8,18 +8,11 @@ use App\Enums\AnimeTypeEnum;
 
 readonly class AnimeFilterDto
 {
-    public AnimeSortEnum $sort;
-    public string $sortBy;
-
-    /** @var 'asc'|'desc' */
-    public string $sortDirection;
-
     /**
      * @param  AnimeTypeEnum[]  $types
      * @param  AnimeStatusEnum[]  $statuses
      * @param  string[]  $genres  Genre slugs (lowercased mal_title)
      * @param  string[]  $themes  Theme slugs (lowercased mal_title)
-     * @param  'asc'|'desc'  $sortDirection
      */
     public function __construct(
         public ?string $search = null,
@@ -30,13 +23,8 @@ readonly class AnimeFilterDto
         public ?int $yearFrom = null,
         public ?int $yearTo = null,
         public ?float $minScore = null,
-        string $sortBy = 'popularity',
-        string $sortDirection = 'desc',
-    ) {
-        $this->sort = AnimeSortEnum::fromQuery(($sortDirection === 'asc' ? '-' : '') . $sortBy);
-        $this->sortBy = $this->sort->column();
-        $this->sortDirection = $this->sort->direction();
-    }
+        public AnimeSortEnum $sort = AnimeSortEnum::Popularity,
+    ) {}
 
     /**
      * Create from URL query parameters.
@@ -60,7 +48,7 @@ readonly class AnimeFilterDto
             yearFrom: isset($query['year_from']) ? (int) $query['year_from'] : (isset($query['year']) ? (int) $query['year'] : null),
             yearTo: isset($query['year_to']) ? (int) $query['year_to'] : null,
             minScore: isset($query['score']) ? (float) $query['score'] : null,
-            sortBy: $query['sort'] ?? 'popularity',
+            sort: AnimeSortEnum::fromQuery($query['sort'] ?? null),
         );
     }
 
