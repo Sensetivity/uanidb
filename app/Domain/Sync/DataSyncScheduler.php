@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Services\Sync;
+namespace App\Domain\Sync;
 
+use App\Domain\Sync\Actions\RecalculateSyncPrioritiesAction;
+use App\Domain\Sync\Queries\GetNextSyncBatch;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
-use App\Services\Sync\Actions\RecalculateSyncPrioritiesAction;
-use App\Services\Sync\Queries\GetNextSyncBatch;
 use Illuminate\Database\Eloquent\Collection;
 
 class DataSyncScheduler

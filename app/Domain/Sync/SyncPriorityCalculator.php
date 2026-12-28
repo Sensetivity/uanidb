@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Services\Sync;
+namespace App\Domain\Sync;
 
-use App\Contracts\Services\Sync\PriorityCalculator;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Sync\Contracts\PriorityCalculator;
 use App\Models\Anime;
 
 class SyncPriorityCalculator implements PriorityCalculator

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Contracts\Services\Sync;
+namespace App\Domain\Sync\Contracts;
 
 use App\Models\Anime;
 

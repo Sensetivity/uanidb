@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Sync;
+namespace App\Domain\Sync;
 
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;

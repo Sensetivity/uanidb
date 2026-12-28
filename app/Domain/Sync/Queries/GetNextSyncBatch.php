@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Services\Sync\Queries;
+namespace App\Domain\Sync\Queries;
 
+use App\Domain\Sync\SyncPlanner;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Services\AnimeImport\Queries\ActiveImports;
-use App\Services\Sync\SyncPlanner;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 

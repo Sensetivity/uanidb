@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Services\Sync\Actions;
+namespace App\Domain\Sync\Actions;
 
-use App\Contracts\Services\Sync\PriorityCalculator;
+use App\Domain\Sync\Contracts\PriorityCalculator;
 use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
 use App\Models\Anime;
 use Illuminate\Support\Facades\DB;

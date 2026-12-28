@@ -3,7 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
-use App\Contracts\Services\Sync\PriorityCalculator;
+use App\Domain\Sync\Contracts\PriorityCalculator;
+use App\Domain\Sync\SyncPriorityCalculator;
 use App\Enums\ImportSourceEnum;
 use App\Models\Genre;
 use App\Models\Theme;
@@ -26,7 +27,6 @@ use App\Services\AnimeImport\Processors\SeasonProcessor;
 use App\Services\AnimeImport\Processors\StaffProcessor;
 use App\Services\AnimeImport\Processors\TaxonomyProcessor;
 use App\Services\AnimeImport\Processors\TitleProcessor;
-use App\Services\Sync\SyncPriorityCalculator;
 use Filament\Events\ServingFilament;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Console\Events\CommandStarting;

@@ -4,6 +4,7 @@ namespace Tests\Feature\Services;
 
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Sync\DataSyncScheduler;
 use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
@@ -15,7 +16,6 @@ use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\User;
 use App\Models\UserAnimeList;
-use App\Services\Sync\DataSyncScheduler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;

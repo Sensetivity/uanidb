@@ -4,8 +4,8 @@ namespace Tests\Feature\Services;
 
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Sync\SyncPriorityCalculator;
 use App\Models\Anime;
-use App\Services\Sync\SyncPriorityCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
