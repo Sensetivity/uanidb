@@ -2,7 +2,7 @@
 
 namespace App\Observers;
 
-use App\Enums\WatchlistStatusEnum;
+use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
 use App\Models\UserAnimeList;
 
 class UserAnimeListObserver

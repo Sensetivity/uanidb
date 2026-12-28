@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Observers;
 
-use App\Enums\WatchlistStatusEnum;
+use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
 use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;

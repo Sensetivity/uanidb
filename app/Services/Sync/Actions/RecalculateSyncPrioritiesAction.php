@@ -3,7 +3,7 @@
 namespace App\Services\Sync\Actions;
 
 use App\Contracts\Services\Sync\PriorityCalculator;
-use App\Enums\WatchlistStatusEnum;
+use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
 use App\Models\Anime;
 use Illuminate\Support\Facades\DB;
 

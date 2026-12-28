@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
 use App\Enums\AnimeRatingEnum;
 use App\Enums\PromotionVideoTypeEnum;
 use App\Enums\SeasonOfYearEnum;
-use App\Enums\WatchlistStatusEnum;
 use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;
