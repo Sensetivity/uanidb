@@ -4,10 +4,11 @@ namespace Tests\Feature;
 
 use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
+use App\Domain\AnimeImport\Exceptions\UnreadableAnimeDataException;
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
-use App\Services\AnimeApi\CachedMalClient;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
-use App\Services\AnimeApi\JikanAnimeDataProvider;
+use App\Integrations\Jikan\CachedMalClient;
+use App\Integrations\Jikan\JikanAnimeDataProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -28,7 +29,7 @@ class JikanImportTest extends TestCase
         $provider = new JikanAnimeDataProvider(new CachedMalClient($http));
 
         $this->assertSame([], $provider->getAnimeEpisodes(1));
-        $this->expectException(JikanAnimeApiClientException::class);
+        $this->expectException(AnimeDataProviderException::class);
         $this->expectExceptionMessage('Incomplete episode list');
         $provider->getAnimeEpisodes(2);
     }
@@ -46,7 +47,7 @@ class JikanImportTest extends TestCase
         try {
             $provider->getAnimeEpisodes(1);
             $this->fail('Incomplete episode list was accepted.');
-        } catch (JikanAnimeApiClientException $error) {
+        } catch (AnimeDataProviderException $error) {
             $this->assertStringContainsString('Incomplete episode list', $error->getMessage());
         }
 
@@ -66,7 +67,7 @@ class JikanImportTest extends TestCase
         try {
             $provider->getAnimeCharacters(1);
             $this->fail('Expected a rate limit error.');
-        } catch (JikanAnimeApiClientException $error) {
+        } catch (AnimeDataProviderException $error) {
             $this->assertSame(429, $error->getCode());
         }
 
@@ -109,7 +110,7 @@ class JikanImportTest extends TestCase
         try {
             $provider->getAnimeStaff(2);
             $this->fail('Expected an invalid page error.');
-        } catch (JikanAnimeApiClientException $error) {
+        } catch (UnreadableAnimeDataException $error) {
             $this->assertStringContainsString('Failed to parse', $error->getMessage());
         }
 

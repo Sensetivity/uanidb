@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\AnimeApi;
+namespace App\Integrations\Jikan;
 
 use Jikan\Exception\ParserException;
 use Jikan\Model\Producer\Producer;

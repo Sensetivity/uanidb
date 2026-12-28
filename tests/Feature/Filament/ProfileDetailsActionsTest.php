@@ -4,6 +4,7 @@ namespace Tests\Feature\Filament;
 
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
+use App\Domain\AnimeImport\ProfileDetailsImporter;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
@@ -22,7 +23,6 @@ use App\Models\Episode;
 use App\Models\Person;
 use App\Models\Studio;
 use App\Models\User;
-use App\Services\ProfileDetails\ProfileDetailsImporter;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\Eloquent\Model;

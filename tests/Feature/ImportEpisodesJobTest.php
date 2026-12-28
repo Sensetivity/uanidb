@@ -6,13 +6,13 @@ use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\EpisodeDto;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
 use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -26,13 +26,13 @@ class ImportEpisodesJobTest extends TestCase
         $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'failed_sync_count' => 2]);
         $episode = Episode::factory()->for($anime)->create(['number' => 101, 'title_uk' => 'Перший']);
         $this->mock(AnimeDataProvider::class)->shouldReceive('getAnimeEpisodes')->once()
-            ->andThrow(new JikanAnimeApiClientException('Incomplete episode list'));
+            ->andThrow(new AnimeDataProviderException('Incomplete episode list'));
 
         try {
             (new ImportEpisodesJob($anime->id))->handle($this->app->make(AnimeImportService::class));
             $this->fail('Expected the queue to receive the error.');
         } catch (AnimeImportServiceException $error) {
-            $this->assertInstanceOf(JikanAnimeApiClientException::class, $error->getPrevious());
+            $this->assertInstanceOf(AnimeDataProviderException::class, $error->getPrevious());
         }
 
         $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);

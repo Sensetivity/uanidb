@@ -5,21 +5,21 @@ namespace Tests\Feature;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\EpisodeDto;
 use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
-use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
+use App\Domain\AnimeImport\Exceptions\UnreadableAnimeDataException;
 use App\Jobs\DownloadStudioLogoJob;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\Person;
 use App\Models\Studio;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Jikan\Exception\BadResponseException;
-use Jikan\Exception\ParserException;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
@@ -132,7 +132,7 @@ class ImportDetailsCommandTest extends TestCase
         $unreadable = Character::factory()->create();
         $this->provider->shouldReceive('getCharacterDetails')->with($missing->mal_id)->once()->andReturnNull();
         $this->provider->shouldReceive('getCharacterDetails')->with($unreadable->mal_id)->once()
-            ->andThrow(new JikanAnimeApiClientException('Bad page', 0, new ParserException('Bad page')));
+            ->andThrow(new UnreadableAnimeDataException('Bad page'));
 
         $this->artisan('import:details')->assertSuccessful();
 
@@ -145,7 +145,7 @@ class ImportDetailsCommandTest extends TestCase
     {
         Character::factory()->count(5)->create();
         $this->provider->shouldReceive('getCharacterDetails')->times(3)
-            ->andThrow(new JikanAnimeApiClientException('Blocked', 403, new BadResponseException('Blocked', 403)));
+            ->andThrow(new AnimeDataProviderException('Blocked', 403, new BadResponseException('Blocked', 403)));
 
         $this->artisan('import:details')->assertFailed();
 
@@ -156,7 +156,7 @@ class ImportDetailsCommandTest extends TestCase
     {
         Character::factory()->count(12)->create();
         $this->provider->shouldReceive('getCharacterDetails')->times(10)
-            ->andThrow(new JikanAnimeApiClientException('Captcha', 0, new ParserException('Captcha')));
+            ->andThrow(new UnreadableAnimeDataException('Captcha'));
 
         $this->artisan('import:details')->assertFailed();
 

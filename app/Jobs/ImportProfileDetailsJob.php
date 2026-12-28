@@ -3,12 +3,12 @@
 namespace App\Jobs;
 
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
+use App\Domain\AnimeImport\ProfileDetailsImporter;
 use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
 use App\Models\Studio;
-use App\Services\ProfileDetails\ProfileDetailsImporter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 

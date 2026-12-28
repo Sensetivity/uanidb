@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\AnimeApi;
+namespace App\Integrations\Jikan;
 
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;

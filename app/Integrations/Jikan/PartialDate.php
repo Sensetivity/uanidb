@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\AnimeApi;
+namespace App\Integrations\Jikan;
 
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use DateTimeImmutable;

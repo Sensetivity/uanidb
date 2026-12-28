@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\AnimeApi;
+namespace App\Integrations\Jikan;
 
 use Jikan\Helper\JString;
 use Jikan\Model\Common\Url;

@@ -9,8 +9,8 @@ use App\Domain\AnimeImport\Processors\TitleProcessor;
 use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Integrations\Jikan\JikanAnimeMapper;
 use App\Models\Anime;
-use App\Services\AnimeApi\JikanAnimeMapper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

@@ -4,10 +4,10 @@ namespace Tests\Feature;
 
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
+use App\Domain\AnimeImport\ProfileDetailsImporter;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Jobs\ImportProfileDetailsJob;
 use App\Models\Studio;
-use App\Services\ProfileDetails\ProfileDetailsImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;

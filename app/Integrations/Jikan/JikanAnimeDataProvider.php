@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\AnimeApi;
+namespace App\Integrations\Jikan;
 
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
@@ -10,6 +10,8 @@ use App\Domain\AnimeImport\Dto\PersonDto;
 use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
 use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 use App\Domain\AnimeImport\Dto\VoiceActorDto;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
+use App\Domain\AnimeImport\Exceptions\UnreadableAnimeDataException;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use Carbon\CarbonImmutable;
 use Jikan\Exception\ParserException;
@@ -59,7 +61,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
         $request = new AnimeRequest($id);
         try {
             $anime = $this->fetch($request, fn (): Anime => $this->client->getAnime($request));
-        } catch (JikanAnimeApiClientException $error) {
+        } catch (AnimeDataProviderException $error) {
             if ($error->getCode() === 404) {
                 return null;
             }
@@ -149,7 +151,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             if ($results === [] && ($episodes !== [] || $response->hasNextPage())) {
                 JikanGateway::forget($request->getPath());
 
-                throw new JikanAnimeApiClientException("Incomplete episode list for MAL ID {$id} at offset {$request->getPage()}.");
+                throw new AnimeDataProviderException("Incomplete episode list for MAL ID {$id} at offset {$request->getPage()}.");
             }
 
             foreach ($results as $episode) {
@@ -330,11 +332,14 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
         try {
             return $fetch();
         } catch (\Throwable $error) {
+            $message = 'MAL request failed: ' . $error->getMessage();
             if ($error instanceof ParserException) {
                 JikanGateway::forget($request->getPath());
+
+                throw new UnreadableAnimeDataException($message, (int) $error->getCode(), $error);
             }
 
-            throw new JikanAnimeApiClientException('MAL request failed: ' . $error->getMessage(), (int) $error->getCode(), $error);
+            throw new AnimeDataProviderException($message, (int) $error->getCode(), $error);
         }
     }
 
@@ -347,7 +352,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
     {
         try {
             return $this->fetch($request, $fetch);
-        } catch (JikanAnimeApiClientException $error) {
+        } catch (AnimeDataProviderException $error) {
             if ($error->getCode() === 404) {
                 return null;
             }

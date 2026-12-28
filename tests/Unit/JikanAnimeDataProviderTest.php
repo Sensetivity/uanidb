@@ -2,10 +2,10 @@
 
 namespace Tests\Unit;
 
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
-use App\Services\AnimeApi\JikanAnimeDataProvider;
-use App\Services\AnimeApi\JikanAnimeMapper;
+use App\Integrations\Jikan\JikanAnimeDataProvider;
+use App\Integrations\Jikan\JikanAnimeMapper;
 use Jikan\Exception\BadResponseException;
 use Jikan\Model\Anime\AnimeEpisode;
 use Jikan\Model\Anime\AnimeVideos;
@@ -158,7 +158,7 @@ class JikanAnimeDataProviderTest extends TestCase
         $client = $this->createStub(MalClient::class);
         $client->method('getAnimeVideos')->willThrowException(new \TypeError('Malformed payload'));
 
-        $this->expectException(JikanAnimeApiClientException::class);
+        $this->expectException(AnimeDataProviderException::class);
         $this->expectExceptionMessage('Malformed payload');
         (new JikanAnimeDataProvider($client))->getAnimeVideos(1);
     }

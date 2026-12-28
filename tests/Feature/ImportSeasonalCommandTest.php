@@ -6,13 +6,13 @@ use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Models\Season;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Mockery;
@@ -56,7 +56,7 @@ class ImportSeasonalCommandTest extends TestCase
             new AnimeDto(456, 'Available', AnimeTypeEnum::TV),
         ]);
         $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 2)->andReturn([]);
-        $provider->shouldReceive('getAnime')->once()->with(123)->andThrow(new JikanAnimeApiClientException('Timeout'));
+        $provider->shouldReceive('getAnime')->once()->with(123)->andThrow(new AnimeDataProviderException('Timeout'));
         $available = Anime::factory()->create(['mal_id' => 456, 'type' => AnimeTypeEnum::TV]);
 
         $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter'])

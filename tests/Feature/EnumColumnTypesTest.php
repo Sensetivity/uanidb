@@ -6,10 +6,10 @@ use App\Domain\Catalog\Enums\AnimeRatingEnum;
 use App\Domain\Catalog\Enums\PromotionVideoTypeEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
+use App\Integrations\Jikan\JikanAnimeMapper;
 use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;
-use App\Services\AnimeApi\JikanAnimeMapper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

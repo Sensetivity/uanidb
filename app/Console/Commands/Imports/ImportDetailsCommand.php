@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Imports;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\ProfileDetails\ProfileDetailsImporter;
+use App\Domain\AnimeImport\ProfileDetailsImporter;
 use Illuminate\Console\Command;
 
 class ImportDetailsCommand extends Command

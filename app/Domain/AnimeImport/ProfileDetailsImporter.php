@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Services\ProfileDetails;
+namespace App\Domain\AnimeImport;
 
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\EpisodeDto;
-use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
+use App\Domain\AnimeImport\Exceptions\UnreadableAnimeDataException;
 use App\Jobs\DownloadStudioLogoJob;
+use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
 use App\Models\Studio;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
-use Jikan\Exception\ParserException;
 
 final readonly class ProfileDetailsImporter
 {
@@ -29,7 +29,7 @@ final readonly class ProfileDetailsImporter
      *
      * @return bool False when MAL has no such profile.
      *
-     * @throws JikanAnimeApiClientException
+     * @throws AnimeDataProviderException
      */
     public function import(Character|Person|Episode|Studio $record): bool
     {
@@ -101,12 +101,12 @@ final readonly class ProfileDetailsImporter
                 $this->import($record);
                 $processed++;
                 $failuresInRow = $networkFailuresInRow = 0;
-            } catch (JikanAnimeApiClientException $error) {
+            } catch (AnimeDataProviderException $error) {
                 Log::warning("MAL profile import failed: {$error->getMessage()}", $this->logContext($record));
                 $failed++;
                 $failuresInRow++;
 
-                if ($error->getPrevious() instanceof ParserException || $error->getPrevious() instanceof \Error) {
+                if ($error instanceof UnreadableAnimeDataException || $error->getPrevious() instanceof \Error) {
                     $unreadable[] = $record;
                     $networkFailuresInRow = 0;
                 } else {

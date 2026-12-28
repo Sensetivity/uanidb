@@ -14,6 +14,7 @@ use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 use App\Domain\AnimeImport\Dto\VoiceActorDto;
 use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
 use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
@@ -21,14 +22,13 @@ use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Integrations\Jikan\JikanAnimeMapper;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\Person;
 use App\Models\Studio;
-use App\Services\AnimeApi\JikanAnimeApiClientException;
-use App\Services\AnimeApi\JikanAnimeMapper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -85,7 +85,7 @@ class AnimeImportTest extends TestCase
     public function test_batch_keeps_later_titles_after_a_provider_error(): void
     {
         $anime = Anime::factory()->create(['mal_id' => 22, 'type' => AnimeTypeEnum::TV]);
-        $this->mockProvider->shouldReceive('getAnime')->once()->with(21)->andThrow(new JikanAnimeApiClientException('Unavailable'));
+        $this->mockProvider->shouldReceive('getAnime')->once()->with(21)->andThrow(new AnimeDataProviderException('Unavailable'));
 
         $results = $this->importService->importAnimeByMalIds([21, 22]);
 
@@ -161,7 +161,7 @@ class AnimeImportTest extends TestCase
         $this->importService->importEpisodes($anime);
         $episode = Episode::factory()->for($anime)->create(['number' => 101, 'title_uk' => 'Перший']);
         $this->mockProvider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto(1, 'Updated', AnimeTypeEnum::TV));
-        $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andThrow(new JikanAnimeApiClientException('Timeout'));
+        $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andThrow(new AnimeDataProviderException('Timeout'));
 
         try {
             $this->importService->importAnimeByMalId(1, true);

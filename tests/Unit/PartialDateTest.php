@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\AnimeApi\PartialDate;
+use App\Integrations\Jikan\PartialDate;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

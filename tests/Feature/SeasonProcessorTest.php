@@ -8,9 +8,9 @@ use App\Domain\AnimeImport\Processors\SeasonProcessor;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
+use App\Integrations\Jikan\JikanAnimeMapper;
 use App\Models\Anime;
 use App\Models\Season;
-use App\Services\AnimeApi\JikanAnimeMapper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
