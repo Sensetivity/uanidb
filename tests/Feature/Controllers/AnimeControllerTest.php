@@ -153,4 +153,25 @@ class AnimeControllerTest extends TestCase
         $this->get(route('anime.show', $anime->slug))
             ->assertOk();
     }
+
+    public function test_sort_aliases_produce_the_same_catalog_order(): void
+    {
+        $first = Anime::factory()->create(['title' => 'Zeta', 'popularity' => 2, 'aired_from' => '2020-01-01']);
+        $second = Anime::factory()->create(['title' => 'Alpha', 'popularity' => 1, 'aired_from' => '2022-01-01']);
+        $third = Anime::factory()->create(['title' => 'Gamma', 'popularity' => null, 'aired_from' => '2022-01-01']);
+        $service = app(AnimeService::class);
+
+        foreach (['title-asc', '-title'] as $sort) {
+            $filters = AnimeFilterDto::fromQueryString(['sort' => $sort]);
+            $this->assertSame('title-asc', $filters->toQueryString()['sort']);
+            $this->assertSame([$second->id, $third->id, $first->id], $service->getByFilters($filters)->getCollection()->modelKeys());
+        }
+
+        $latest = AnimeFilterDto::fromQueryString(['sort' => 'newest']);
+        $this->assertSame([$second->id, $third->id, $first->id], $service->getByFilters($latest)->getCollection()->modelKeys());
+        $unknown = AnimeFilterDto::fromQueryString(['sort' => 'invalid', 'year_from' => '', 'year_to' => '', 'score' => '']);
+        $this->assertFalse($unknown->hasFilters());
+        $this->assertSame([], $unknown->toQueryString());
+        $this->assertSame([$second->id, $first->id, $third->id], $service->getByFilters($unknown)->getCollection()->modelKeys());
+    }
 }

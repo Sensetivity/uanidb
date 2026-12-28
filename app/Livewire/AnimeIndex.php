@@ -44,21 +44,30 @@ class AnimeIndex extends Component
     #[Url(as: 'year_to')]
     public string $yearTo = '';
 
+    public function mount(): void
+    {
+        if ($this->sort !== '') {
+            $this->sort = AnimeSortEnum::fromQuery($this->sort)->value;
+        }
+
+        $legacyYear = request()->query('year');
+        if ($this->yearFrom === '' && is_string($legacyYear) && ctype_digit($legacyYear)) {
+            $this->yearFrom = $legacyYear;
+        }
+    }
+
     public function render(AnimeService $animeService): View
     {
-        $sortEnum = AnimeSortEnum::tryFrom($this->sort) ?? AnimeSortEnum::Popularity;
-
-        $filterDto = new AnimeFilterDto(
-            search: $this->search !== '' ? $this->search : null,
-            types: $this->parseTypes(),
-            statuses: $this->parseStatuses(),
-            genres: $this->splitComma($this->genre),
-            yearFrom: $this->yearFrom !== '' ? (int) $this->yearFrom : null,
-            yearTo: $this->yearTo !== '' ? (int) $this->yearTo : null,
-            minScore: $this->score !== '' ? (float) $this->score : null,
-            sortBy: $sortEnum->column(),
-            sortDirection: $sortEnum->direction(),
-        );
+        $filterDto = AnimeFilterDto::fromQueryString([
+            'q' => $this->search,
+            'type' => $this->type,
+            'status' => $this->status,
+            'genre' => $this->genre,
+            'year_from' => $this->yearFrom,
+            'year_to' => $this->yearTo,
+            'score' => $this->score,
+            'sort' => $this->sort,
+        ]);
 
         $animes = $animeService->getByFilters($filterDto, 24);
         $genres = Genre::query()->orderBy('name')->get();
@@ -66,16 +75,14 @@ class AnimeIndex extends Component
         return view('livewire.anime-index', [
             'animes' => $animes,
             'genres' => $genres,
-            'sortEnum' => $sortEnum,
+            'sortEnum' => $filterDto->sort,
             'typeOptions' => array_filter(
                 AnimeTypeEnum::cases(),
                 fn (AnimeTypeEnum $t) => $t !== AnimeTypeEnum::UNKNOWN,
             ),
             'statusOptions' => AnimeStatusEnum::cases(),
             'sortOptions' => AnimeSortEnum::cases(),
-            'hasFilters' => $this->search !== '' || $this->type !== '' || $this->status !== ''
-                || $this->genre !== '' || $this->yearFrom !== '' || $this->yearTo !== ''
-                || $this->score !== '',
+            'hasFilters' => $filterDto->hasFilters(),
         ])->layout('components.layouts.app', [
             'title' => 'Каталог аніме - УкрАніме',
             'activeNav' => 'anime',
@@ -108,65 +115,17 @@ class AnimeIndex extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['search', 'yearFrom', 'yearTo', 'score', 'sort'])) {
+        if (in_array($property, ['search', 'type', 'status', 'genre', 'yearFrom', 'yearTo', 'score', 'sort'], true)) {
             $this->resetPage();
         }
     }
 
-    /**
-     * @return AnimeStatusEnum[]
-     */
-    private function parseStatuses(): array
-    {
-        $statuses = [];
-        foreach ($this->splitComma($this->status) as $slug) {
-            $enum = AnimeStatusEnum::fromSlug($slug);
-            if ($enum) {
-                $statuses[] = $enum;
-            }
-        }
-
-        return $statuses;
-    }
-
-    /**
-     * @return AnimeTypeEnum[]
-     */
-    private function parseTypes(): array
-    {
-        $types = [];
-        foreach ($this->splitComma($this->type) as $slug) {
-            $enum = AnimeTypeEnum::fromSlug($slug);
-            if ($enum) {
-                $types[] = $enum;
-            }
-        }
-
-        return $types;
-    }
-
-    /**
-     * @return string[]
-     */
-    private function splitComma(string $value): array
-    {
-        if ($value === '') {
-            return [];
-        }
-
-        return array_filter(array_map('trim', explode(',', $value)));
-    }
-
     private function toggleCommaSeparated(string $current, string $value): string
     {
-        $items = $current === '' ? [] : array_filter(explode(',', $current));
+        $items = collect(explode(',', $current))->filter()->uniqueStrict();
 
-        if (in_array($value, $items)) {
-            $items = array_values(array_diff($items, [$value]));
-        } else {
-            $items[] = $value;
-        }
-
-        return implode(',', $items);
+        return $items->containsStrict($value)
+            ? $items->reject(fn (string $slug): bool => $slug === $value)->implode(',')
+            : $items->concat([$value])->implode(',');
     }
 }

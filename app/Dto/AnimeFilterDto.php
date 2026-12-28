@@ -2,16 +2,24 @@
 
 namespace App\Dto;
 
+use App\Enums\AnimeSortEnum;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 
 readonly class AnimeFilterDto
 {
+    public AnimeSortEnum $sort;
+    public string $sortBy;
+
+    /** @var 'asc'|'desc' */
+    public string $sortDirection;
+
     /**
      * @param  AnimeTypeEnum[]  $types
      * @param  AnimeStatusEnum[]  $statuses
      * @param  string[]  $genres  Genre slugs (lowercased mal_title)
      * @param  string[]  $themes  Theme slugs (lowercased mal_title)
+     * @param  'asc'|'desc'  $sortDirection
      */
     public function __construct(
         public ?string $search = null,
@@ -22,9 +30,13 @@ readonly class AnimeFilterDto
         public ?int $yearFrom = null,
         public ?int $yearTo = null,
         public ?float $minScore = null,
-        public string $sortBy = 'popularity',
-        public string $sortDirection = 'desc',
-    ) {}
+        string $sortBy = 'popularity',
+        string $sortDirection = 'desc',
+    ) {
+        $this->sort = AnimeSortEnum::fromQuery(($sortDirection === 'asc' ? '-' : '') . $sortBy);
+        $this->sortBy = $this->sort->column();
+        $this->sortDirection = $this->sort->direction();
+    }
 
     /**
      * Create from URL query parameters.
@@ -35,40 +47,20 @@ readonly class AnimeFilterDto
      */
     public static function fromQueryString(array $query): self
     {
-        $types = [];
-        foreach (self::splitComma($query['type'] ?? null) as $slug) {
-            $enum = AnimeTypeEnum::fromSlug($slug);
-            if ($enum) {
-                $types[] = $enum;
-            }
-        }
-
-        $statuses = [];
-        foreach (self::splitComma($query['status'] ?? null) as $slug) {
-            $enum = AnimeStatusEnum::fromSlug($slug);
-            if ($enum) {
-                $statuses[] = $enum;
-            }
-        }
-
-        $sort = $query['sort'] ?? 'popularity';
-        $sortDirection = 'desc';
-        if (str_starts_with($sort, '-')) {
-            $sort = substr($sort, 1);
-            $sortDirection = 'asc';
-        }
+        $query = array_filter($query, static fn ($value): bool => is_string($value) && trim($value) !== '');
+        $types = collect(self::splitComma($query['type'] ?? null))->map(static fn (string $slug): ?AnimeTypeEnum => AnimeTypeEnum::fromSlug($slug));
+        $statuses = collect(self::splitComma($query['status'] ?? null))->map(static fn (string $slug): ?AnimeStatusEnum => AnimeStatusEnum::fromSlug($slug));
 
         return new self(
             search: $query['q'] ?? null,
-            types: $types,
-            statuses: $statuses,
+            types: array_values($types->filter()->all()),
+            statuses: array_values($statuses->filter()->all()),
             genres: self::splitComma($query['genre'] ?? null),
             themes: self::splitComma($query['theme'] ?? null),
             yearFrom: isset($query['year_from']) ? (int) $query['year_from'] : (isset($query['year']) ? (int) $query['year'] : null),
             yearTo: isset($query['year_to']) ? (int) $query['year_to'] : null,
             minScore: isset($query['score']) ? (float) $query['score'] : null,
-            sortBy: $sort,
-            sortDirection: $sortDirection,
+            sortBy: $query['sort'] ?? 'popularity',
         );
     }
 
@@ -125,9 +117,8 @@ readonly class AnimeFilterDto
             $query['score'] = (string) $this->minScore;
         }
 
-        $sortPrefix = $this->sortDirection === 'asc' ? '-' : '';
-        if ($this->sortBy !== 'popularity' || $this->sortDirection !== 'desc') {
-            $query['sort'] = $sortPrefix . $this->sortBy;
+        if ($this->sort !== AnimeSortEnum::Popularity) {
+            $query['sort'] = $this->sort->value;
         }
 
         return $query;
@@ -142,6 +133,6 @@ readonly class AnimeFilterDto
             return [];
         }
 
-        return array_filter(array_map('trim', explode(',', $value)));
+        return array_values(array_filter(array_map('trim', explode(',', $value))));
     }
 }

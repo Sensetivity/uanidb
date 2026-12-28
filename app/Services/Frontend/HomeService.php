@@ -7,10 +7,15 @@ use App\Models\Character;
 use App\Models\Person;
 use App\Models\Season;
 use App\Models\User;
+use App\Services\Frontend\Queries\TrendingAnimeQuery;
 use Illuminate\Database\Eloquent\Collection;
 
 class HomeService
 {
+    public function __construct(
+        private readonly TrendingAnimeQuery $trending,
+    ) {}
+
     public function getCurrentSeason(): ?Season
     {
         return Season::query()
@@ -36,11 +41,6 @@ class HomeService
      */
     public function getTrendingAnime(int $limit = 12): Collection
     {
-        return Anime::query()
-            ->whereNotNull('score')
-            ->orderByPopularity()
-            ->with(['genres', 'studios', 'media'])
-            ->limit($limit)
-            ->get();
+        return $this->trending->get($limit);
     }
 }

@@ -7,11 +7,18 @@ use App\Enums\AnimeTypeEnum;
 use App\Enums\RankingCategoryEnum;
 use App\Models\Anime;
 use App\Models\Season;
+use App\Services\Frontend\Queries\AnimeCatalogQuery;
+use App\Services\Frontend\Queries\TrendingAnimeQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class AnimeService
 {
+    public function __construct(
+        private readonly AnimeCatalogQuery $catalog,
+        private readonly TrendingAnimeQuery $trending,
+    ) {}
+
     public function findBySlug(string $slug): Anime
     {
         /** @var Anime $anime */
@@ -36,24 +43,7 @@ class AnimeService
      */
     public function getByFilters(AnimeFilterDto $filters, int $perPage = 24): LengthAwarePaginator
     {
-        return Anime::query()
-            ->when($filters->search, fn ($q, $search) => $q->search($search))
-            ->when($filters->types, fn ($q, $types) => $q->byType($types))
-            ->when($filters->statuses, fn ($q, $statuses) => $q->byStatus($statuses))
-            ->when($filters->genres, fn ($q, $genres) => $q->byGenres($genres))
-            ->when($filters->themes, fn ($q, $themes) => $q->byThemes($themes))
-            ->when(
-                $filters->yearFrom || $filters->yearTo,
-                fn ($q) => $q->byYearRange($filters->yearFrom, $filters->yearTo),
-            )
-            ->when($filters->minScore, fn ($q, $score) => $q->byMinScore($score))
-            ->with(['genres', 'studios', 'media'])
-            ->when(
-                $filters->sortBy === 'popularity',
-                fn ($q) => $q->orderByPopularity($filters->sortDirection),
-                fn ($q) => $q->orderBy($filters->sortBy, $filters->sortDirection),
-            )
-            ->paginate($perPage);
+        return $this->catalog->paginate($filters, $perPage);
     }
 
     /**
@@ -89,11 +79,6 @@ class AnimeService
      */
     public function getTrending(int $limit = 12): Collection
     {
-        return Anime::query()
-            ->whereNotNull('score')
-            ->orderByPopularity()
-            ->with(['genres', 'studios', 'media'])
-            ->limit($limit)
-            ->get();
+        return $this->trending->get($limit);
     }
 }

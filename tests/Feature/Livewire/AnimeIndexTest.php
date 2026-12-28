@@ -127,6 +127,20 @@ class AnimeIndexTest extends TestCase
             ->assertDontSee('After Range');
     }
 
+    public function test_legacy_sort_and_filter_changes_reset_pagination(): void
+    {
+        Anime::factory()->create(['title' => 'Zeta', 'popularity' => 1]);
+        Anime::factory()->create(['title' => 'Alpha', 'popularity' => 9]);
+        Livewire::withQueryParams(['sort' => '-title'])->test(AnimeIndex::class)
+            ->assertSet('sort', 'title-asc')
+            ->assertSeeInOrder(['Alpha', 'Zeta'])
+            ->call('setPage', 2)
+            ->set('genre', 'action,comedy')
+            ->assertSet('paginators.page', 1);
+        Livewire::withQueryParams(['year' => '2024'])->test(AnimeIndex::class)
+            ->assertSet('yearFrom', '2024');
+    }
+
     public function test_page_accessible_via_route(): void
     {
         $response = $this->get(route('anime.index'));
