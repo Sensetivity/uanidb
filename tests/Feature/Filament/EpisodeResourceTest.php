@@ -139,6 +139,20 @@ class EpisodeResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_single_anidb_import_replaces_an_existing_episode_title(): void
+    {
+        $anime = Anime::factory()->create(['anidb_id' => 23]);
+        $episode = Episode::factory()->for($anime)->create(['title_uk' => 'Попередня назва']);
+        $this->mock(TitleImportProvider::class)->shouldReceive('getEpisodeUkTitle')->once()
+            ->andReturn(new EpisodeTitleImportDto('Нова назва'));
+
+        Livewire::test(ListEpisodes::class)
+            ->callAction(TestAction::make('import_anidb_title')->table($episode))
+            ->assertNotified();
+
+        $this->assertSame('Нова назва', $episode->refresh()->title_uk);
+    }
+
     public function test_titles_share_one_column_that_is_sorted_by_the_shown_title(): void
     {
         $quoted = Episode::factory()->create(['title' => 'Romaji', 'title_en' => 'English', 'title_uk' => '«Балада»']);

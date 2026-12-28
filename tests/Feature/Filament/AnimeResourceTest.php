@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
+use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
@@ -16,6 +17,7 @@ use App\Models\Character;
 use App\Models\Season;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -94,6 +96,35 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(EditAnime::class, ['record' => $anime->id])
             ->assertOk();
+    }
+
+    public function test_import_from_anidb_adds_the_ukrainian_title_and_keeps_manual_titles(): void
+    {
+        $anime = Anime::factory()->create(['anidb_id' => 42]);
+        $manual = $anime->titles()->create([
+            'title' => 'Ручна назва',
+            'language' => 'uk',
+            'source' => AnimeTitleTypeEnum::Manual,
+        ]);
+        Storage::fake('local')->put('anidb/titles.xml', <<<'XML'
+            <animetitles><anime aid="42">
+                <title type="official" xml:lang="uk">Українська назва</title>
+                <title type="official" xml:lang="en">English title</title>
+            </anime></animetitles>
+            XML);
+
+        Livewire::test(EditAnime::class, ['record' => $anime->id])
+            ->callAction('importFromAniDb')
+            ->assertNotified();
+
+        $this->assertModelExists($manual);
+        $this->assertDatabaseHas('anime_titles', [
+            'anime_id' => $anime->id,
+            'title' => 'Українська назва',
+            'language' => 'uk',
+            'source' => AnimeTitleTypeEnum::Official->value,
+        ]);
+        $this->assertSame(2, $anime->titles()->count());
     }
 
     public function test_list_filters_by_season_and_year_of_the_same_season(): void
