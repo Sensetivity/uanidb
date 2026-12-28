@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Services\Frontend;
+namespace App\Domain\Catalog\Services;
 
+use App\Domain\Catalog\Queries\TrendingAnimeQuery;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Person;
 use App\Models\Season;
 use App\Models\User;
-use App\Services\Frontend\Queries\TrendingAnimeQuery;
 use Illuminate\Database\Eloquent\Collection;
 
 class HomeService

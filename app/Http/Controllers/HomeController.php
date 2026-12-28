@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Frontend\HomeService;
+use App\Domain\Catalog\Services\HomeService;
 use Illuminate\View\View;
 
 class HomeController extends Controller

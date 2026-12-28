@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\Enums\StudioSortEnum;
-use App\Services\Frontend\StudioService;
+use App\Domain\Catalog\Services\StudioService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 

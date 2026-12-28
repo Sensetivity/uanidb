@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Frontend\Queries;
+namespace App\Domain\Catalog\Queries;
 
 use App\Domain\Catalog\Dto\AnimeFilterDto;
 use App\Models\Anime;

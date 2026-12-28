@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Frontend\Queries;
+namespace App\Domain\Catalog\Queries;
 
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Collection;

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Catalog\Services\HomeService;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Person;
 use App\Models\Season;
 use App\Models\User;
-use App\Services\Frontend\HomeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

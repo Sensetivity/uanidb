@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Controllers;
 
+use App\Domain\Catalog\Services\StudioService;
 use App\Models\Studio;
-use App\Services\Frontend\StudioService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

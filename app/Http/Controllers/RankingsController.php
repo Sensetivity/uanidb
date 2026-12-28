@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Catalog\Enums\RankingCategoryEnum;
-use App\Services\Frontend\AnimeService;
+use App\Domain\Catalog\Services\AnimeService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 

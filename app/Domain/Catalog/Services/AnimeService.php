@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Services\Frontend;
+namespace App\Domain\Catalog\Services;
 
 use App\Domain\Catalog\Dto\AnimeFilterDto;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\RankingCategoryEnum;
+use App\Domain\Catalog\Queries\AnimeCatalogQuery;
+use App\Domain\Catalog\Queries\TrendingAnimeQuery;
 use App\Models\Anime;
 use App\Models\Season;
-use App\Services\Frontend\Queries\AnimeCatalogQuery;
-use App\Services\Frontend\Queries\TrendingAnimeQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 

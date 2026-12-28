@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Controllers;
 
+use App\Domain\Catalog\Services\PersonService;
 use App\Models\Person;
-use App\Services\Frontend\PersonService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

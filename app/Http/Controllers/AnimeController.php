@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Frontend\AnimeService;
+use App\Domain\Catalog\Services\AnimeService;
 use Illuminate\View\View;
 
 class AnimeController extends Controller

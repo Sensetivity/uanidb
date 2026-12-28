@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Frontend;
+namespace App\Domain\Catalog\Services;
 
 use App\Domain\Catalog\Enums\StudioSortEnum;
 use App\Models\Studio;

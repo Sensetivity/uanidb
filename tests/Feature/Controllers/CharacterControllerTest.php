@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Controllers;
 
+use App\Domain\Catalog\Services\CharacterService;
 use App\Models\Character;
-use App\Services\Frontend\CharacterService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

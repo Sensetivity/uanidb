@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Controllers;
 
+use App\Domain\Catalog\Services\SearchService;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Person;
 use App\Models\Studio;
-use App\Services\Frontend\SearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

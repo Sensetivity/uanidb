@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Catalog\Services\AnimeService;
 use App\Models\Season;
-use App\Services\Frontend\AnimeService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 

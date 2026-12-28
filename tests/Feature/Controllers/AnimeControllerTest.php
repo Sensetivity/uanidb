@@ -7,9 +7,9 @@ use App\Domain\Catalog\Enums\AnimeSortEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\RankingCategoryEnum;
+use App\Domain\Catalog\Services\AnimeService;
 use App\Models\Anime;
 use App\Models\Genre;
-use App\Services\Frontend\AnimeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

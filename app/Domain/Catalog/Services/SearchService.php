@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Frontend;
+namespace App\Domain\Catalog\Services;
 
 use App\Models\Anime;
 use App\Models\Character;
