@@ -58,4 +58,13 @@ return [
         'client_ver' => env('ANIDB_CLIENT_VER', '1'),
     ],
 
+    'ukrainian_data' => [
+        'delay' => (float) env('UKRAINIAN_DATA_DELAY', 2),
+        'glassmoon_client' => env('UKRAINIAN_DATA_GLASSMOON_CLIENT', 'laravel'),
+        'toloka' => [
+            'username' => env('TOLOKA_USERNAME'),
+            'password' => env('TOLOKA_PASSWORD'),
+        ],
+    ],
+
 ];

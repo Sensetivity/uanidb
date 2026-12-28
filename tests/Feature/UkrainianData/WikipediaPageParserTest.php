@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Feature\UkrainianData;
+
+use App\Services\UkrainianData\Exceptions\SourceRequestException;
+use App\Services\UkrainianData\Wikipedia\WikipediaPageParser;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class WikipediaPageParserTest extends TestCase
+{
+    /**
+     * @return array<string, array{string, list<array{heading: string, text: string}>}>
+     */
+    public static function sections(): array
+    {
+        return [
+            'subsections belong to the plot' => [
+                '<h2>Plot</h2><p>Opening.</p><h3>Second arc</h3><p>Later.</p><h2>Cast</h2><p>Someone.</p>',
+                [['heading' => 'Plot', 'text' => 'Opening.'], ['heading' => 'Second arc', 'text' => 'Later.']],
+            ],
+            'plot inside another section' => [
+                '<h2>Світ</h2><p>Про світ.</p><h3>Сюжет серіалу</h3><p>Завʼязка.</p><h3>Музика</h3><p>Композитор.</p>',
+                [['heading' => 'Сюжет серіалу', 'text' => 'Завʼязка.']],
+            ],
+            'premise' => ['<h2>Premise</h2><p>Opening.</p>', [['heading' => 'Premise', 'text' => 'Opening.']]],
+            'no plot' => ['<h2>Release</h2><p>In 2020.</p>', []],
+        ];
+    }
+
+    public function test_a_page_without_an_article_is_an_error(): void
+    {
+        $this->expectException(SourceRequestException::class);
+
+        (new WikipediaPageParser())->parse('<html><body>Checking your browser</body></html>');
+    }
+
+    public function test_the_page_becomes_an_article(): void
+    {
+        $article = $this->parse(
+            '<div class="hatnote">For the manga, see here.</div><table class="infobox"><tr><td><p>Studio</p></td></tr></table>'
+            . '<p class="mw-empty-elt"></p><p><b>Name</b> is a film.<sup class="reference">[1]</sup></p><p>It follows a hero.</p>'
+            . '<div class="mw-heading"><h2>Plot</h2><span class="mw-editsection">[edit]</span></div><p>First.<style>.a{}</style></p><p>Second.</p><ul><li>Third.</li></ul>'
+            . '<div class="navbox"><p>Links</p></div>',
+        );
+
+        $this->assertSame('Name: Title', $article['title']);
+        $this->assertSame(1367914489, $article['revision']);
+        $this->assertSame('2026-08-05T23:26:13Z', $article['modified_at']);
+        $this->assertSame("Name is a film.\nIt follows a hero.", $article['intro']);
+        $this->assertSame('First.', $article['plot_opening']);
+        $this->assertSame([['heading' => 'Plot', 'text' => "First.\nSecond.\nThird."]], $article['plot']);
+    }
+
+    /**
+     * @param list<array{heading: string, text: string}> $plot
+     */
+    #[DataProvider('sections')]
+    public function test_the_plot_is_found_by_its_heading(string $html, array $plot): void
+    {
+        $article = $this->parse("<p>Intro.</p>{$html}");
+
+        $this->assertSame($plot, $article['plot']);
+        $this->assertSame($plot === [] ? null : explode("\n", $plot[0]['text'])[0], $article['plot_opening']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function parse(string $content): array
+    {
+        return (new WikipediaPageParser())->parse(
+            '<html><head><script>RLCONF={"wgRevisionId":1367914489};</script><script type="application/ld+json">{"dateModified":"2026-08-05T23:26:13Z"}</script></head>'
+            . "<body><h1 id=\"firstHeading\"><i>Name: Title</i></h1><div class=\"mw-indicator\"><div class=\"mw-parser-output\">Good article</div></div><div id=\"mw-content-text\"><div class=\"mw-content-ltr mw-parser-output\"><section>{$content}</section></div></div></body></html>",
+        );
+    }
+}

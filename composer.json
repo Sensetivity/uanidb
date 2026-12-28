@@ -14,11 +14,13 @@
         "jikan-me/jikan": "^5.0",
         "laravel/framework": "^13.49",
         "laravel/sanctum": "^4.0",
+        "saloonphp/saloon": "^4.0",
         "spatie/laravel-activitylog": "^4.12",
         "spatie/laravel-medialibrary": "^11.0"
     },
     "require-dev": {
         "beyondcode/laravel-query-detector": "^2.2",
+        "deptrac/deptrac": "^4.0",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.1",
