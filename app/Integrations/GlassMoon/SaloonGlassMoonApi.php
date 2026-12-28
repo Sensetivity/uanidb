@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Services\UkrainianData\GlassMoon;
+namespace App\Integrations\GlassMoon;
 
 use App\Domain\UkrainianData\Contracts\GlassMoonApi;
 use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
 use App\Domain\UkrainianData\Exceptions\SourceBlockedException;
 use App\Domain\UkrainianData\Exceptions\SourceRequestException;
-use App\Services\UkrainianData\GlassMoon\Requests\GetCategoriesRequest;
-use App\Services\UkrainianData\GlassMoon\Requests\GetPageRequest;
-use App\Services\UkrainianData\GlassMoon\Requests\GetPagesRequest;
+use App\Integrations\GlassMoon\Requests\GetCategoriesRequest;
+use App\Integrations\GlassMoon\Requests\GetPageRequest;
+use App\Integrations\GlassMoon\Requests\GetPagesRequest;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Request;
 use Saloon\Http\Response;

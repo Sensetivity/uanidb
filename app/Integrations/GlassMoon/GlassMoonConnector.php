@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\UkrainianData\GlassMoon;
+namespace App\Integrations\GlassMoon;
 
 use Illuminate\Support\Sleep;
 use Saloon\Exceptions\Request\FatalRequestException;

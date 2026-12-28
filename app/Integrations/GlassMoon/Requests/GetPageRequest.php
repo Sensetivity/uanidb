@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\UkrainianData\GlassMoon\Requests;
+namespace App\Integrations\GlassMoon\Requests;
 
 use Saloon\Enums\Method;
 use Saloon\Http\Request;

@@ -3,8 +3,8 @@
 namespace App\Providers;
 
 use App\Domain\UkrainianData\Contracts\GlassMoonApi;
-use App\Services\UkrainianData\GlassMoon\LaravelGlassMoonApi;
-use App\Services\UkrainianData\GlassMoon\SaloonGlassMoonApi;
+use App\Integrations\GlassMoon\LaravelGlassMoonApi;
+use App\Integrations\GlassMoon\SaloonGlassMoonApi;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;

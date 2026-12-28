@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\UkrainianData\GlassMoon;
+namespace App\Integrations\GlassMoon;
 
 use App\Domain\UkrainianData\Contracts\GlassMoonApi;
 use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
