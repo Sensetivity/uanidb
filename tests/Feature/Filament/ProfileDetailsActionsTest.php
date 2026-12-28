@@ -4,6 +4,8 @@ namespace Tests\Feature\Filament;
 
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
+use App\Domain\AnimeImport\Jobs\DownloadStudioLogoJob;
+use App\Domain\AnimeImport\Jobs\ImportProfileDetailsJob;
 use App\Domain\AnimeImport\ProfileDetailsImporter;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
@@ -15,8 +17,6 @@ use App\Filament\Resources\Episodes\Pages\ViewEpisode;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\Studios\Pages\ViewStudio;
-use App\Jobs\DownloadStudioLogoJob;
-use App\Jobs\ImportProfileDetailsJob;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;

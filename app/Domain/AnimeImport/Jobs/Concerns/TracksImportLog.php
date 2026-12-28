@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs\Concerns;
+namespace App\Domain\AnimeImport\Jobs\Concerns;
 
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;

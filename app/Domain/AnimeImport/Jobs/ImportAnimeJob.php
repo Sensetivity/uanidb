@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Domain\AnimeImport\Jobs;
 
 use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Domain\AnimeImport\Actions\DispatchImportDetailsAction;
@@ -8,7 +8,7 @@ use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\BaseImportReservation;
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
-use App\Jobs\Concerns\TracksImportLog;
+use App\Domain\AnimeImport\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use Illuminate\Contracts\Queue\ShouldQueue;

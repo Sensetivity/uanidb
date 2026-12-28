@@ -2,11 +2,11 @@
 
 namespace App\Domain\Sync;
 
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\ImportCharactersStaffJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\ImportCharactersStaffJob;
-use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 
 class SyncPlanner

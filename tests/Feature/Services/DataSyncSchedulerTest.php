@@ -4,12 +4,12 @@ namespace Tests\Feature\Services;
 
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Sync\DataSyncScheduler;
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;

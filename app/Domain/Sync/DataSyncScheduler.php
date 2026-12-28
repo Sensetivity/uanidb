@@ -3,12 +3,12 @@
 namespace App\Domain\Sync;
 
 use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\ImportCharactersStaffJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Domain\Sync\Actions\RecalculateSyncPrioritiesAction;
 use App\Domain\Sync\Queries\GetNextSyncBatch;
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\ImportCharactersStaffJob;
-use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Collection;
 

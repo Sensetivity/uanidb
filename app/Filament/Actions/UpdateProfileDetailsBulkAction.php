@@ -2,7 +2,7 @@
 
 namespace App\Filament\Actions;
 
-use App\Jobs\ImportProfileDetailsJob;
+use App\Domain\AnimeImport\Jobs\ImportProfileDetailsJob;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;

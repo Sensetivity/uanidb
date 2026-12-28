@@ -2,18 +2,18 @@
 
 namespace App\Filament\Resources\Animes\Tables;
 
+use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportCharactersStaffJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
+use App\Domain\AnimeImport\Jobs\ImportProfileDetailsJob;
+use App\Domain\AnimeImport\Jobs\ImportVideosJob;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\ReimportAnimeAction;
-use App\Jobs\ImportAniDbEpisodeTitlesJob;
-use App\Jobs\ImportAniDbTitlesJob;
-use App\Jobs\ImportCharactersStaffJob;
-use App\Jobs\ImportEpisodesJob;
-use App\Jobs\ImportProfileDetailsJob;
-use App\Jobs\ImportVideosJob;
-use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
 use App\Models\Episode;

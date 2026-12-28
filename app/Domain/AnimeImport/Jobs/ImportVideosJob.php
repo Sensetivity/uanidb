@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Domain\AnimeImport\Jobs;
 
 use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
-use App\Jobs\Concerns\TracksImportLog;
-use App\Jobs\Middleware\JikanRateLimitMiddleware;
+use App\Domain\AnimeImport\Jobs\Concerns\TracksImportLog;
+use App\Domain\AnimeImport\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Anime;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

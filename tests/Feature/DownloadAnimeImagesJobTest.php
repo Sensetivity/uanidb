@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
-use App\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;

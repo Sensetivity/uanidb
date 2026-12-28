@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Episodes\Tables;
 
+use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
-use App\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\TitleImport\TitleImportService;

@@ -2,18 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\DownloadStudioLogoJob;
+use App\Domain\AnimeImport\Jobs\FillMissingAnimeDataJob;
+use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\ImportCharactersStaffJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
+use App\Domain\AnimeImport\Jobs\ImportProfileDetailsJob;
+use App\Domain\AnimeImport\Jobs\ImportVideosJob;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\DownloadStudioLogoJob;
-use App\Jobs\FillMissingAnimeDataJob;
-use App\Jobs\ImportAniDbEpisodeTitlesJob;
-use App\Jobs\ImportAniDbTitlesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\ImportCharactersStaffJob;
-use App\Jobs\ImportEpisodesJob;
-use App\Jobs\ImportProfileDetailsJob;
-use App\Jobs\ImportVideosJob;
-use App\Jobs\TranslateAnimeJob;
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Models\Character;
 use App\Models\Studio;
 use PHPUnit\Framework\Attributes\DataProvider;

@@ -3,11 +3,11 @@
 namespace App\Domain\AnimeImport\Actions;
 
 use App\Domain\AnimeImport\ImportRunContext;
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\ImportCharactersStaffJob;
-use App\Jobs\ImportEpisodesJob;
-use App\Jobs\ImportVideosJob;
-use App\Jobs\TranslateAnimeJob;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\ImportCharactersStaffJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
+use App\Domain\AnimeImport\Jobs\ImportVideosJob;
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use Illuminate\Contracts\Queue\ShouldQueue;

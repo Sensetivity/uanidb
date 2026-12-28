@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs\Middleware;
+namespace App\Domain\AnimeImport\Jobs\Middleware;
 
 use Closure;
 use Illuminate\Support\Facades\Redis;

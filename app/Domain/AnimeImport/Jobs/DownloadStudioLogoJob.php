@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Domain\AnimeImport\Jobs;
 
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Models\Studio;

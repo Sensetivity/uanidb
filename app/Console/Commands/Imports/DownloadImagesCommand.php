@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
 use App\Models\Anime;
 use Illuminate\Console\Command;
 

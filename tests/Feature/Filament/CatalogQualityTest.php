@@ -3,19 +3,19 @@
 namespace Tests\Feature\Filament;
 
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Jobs\FillMissingAnimeDataJob;
+use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Domain\Catalog\Quality\Actions\ResolveCatalogIssueAction;
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Domain\Localization\TranslationService;
 use App\Filament\Pages\CatalogQuality;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
-use App\Jobs\FillMissingAnimeDataJob;
-use App\Jobs\ImportAniDbTitlesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;

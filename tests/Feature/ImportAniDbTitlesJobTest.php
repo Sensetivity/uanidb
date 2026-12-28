@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\ImportAniDbTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
 use App\Models\Anime;
 use App\Services\TitleImport\TitleImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

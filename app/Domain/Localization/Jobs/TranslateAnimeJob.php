@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Domain\Localization\Jobs;
 
 use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
+use App\Domain\AnimeImport\Jobs\Concerns\TracksImportLog;
 use App\Domain\Localization\TranslationService;
-use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use Illuminate\Contracts\Queue\ShouldQueue;

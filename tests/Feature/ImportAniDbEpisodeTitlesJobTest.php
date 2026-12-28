@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\ImportAniDbEpisodeTitlesJob;
+use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\TitleImport\TitleImportService;

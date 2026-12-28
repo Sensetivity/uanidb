@@ -7,14 +7,14 @@ use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\ImportCharactersStaffJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
+use App\Domain\AnimeImport\Jobs\ImportVideosJob;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\ImportCharactersStaffJob;
-use App\Jobs\ImportEpisodesJob;
-use App\Jobs\ImportVideosJob;
-use App\Jobs\TranslateAnimeJob;
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use Filament\Events\ServingFilament;
@@ -188,8 +188,12 @@ class ImportAnimeJobTest extends TestCase
 
     public function test_queue_retry_delay_exceeds_every_job_timeout(): void
     {
-        foreach (glob(app_path('Jobs/*.php')) as $file) {
-            $timeout = (new \ReflectionClass('App\\Jobs\\' . basename($file, '.php')))->getDefaultProperties()['timeout'] ?? 60;
+        $files = glob(app_path('Domain/*/Jobs/*Job.php'));
+        $this->assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            $class = 'App\\Domain\\' . basename(dirname($file, 2)) . '\\Jobs\\' . basename($file, '.php');
+            $timeout = (new \ReflectionClass($class))->getDefaultProperties()['timeout'] ?? 60;
             $this->assertGreaterThan($timeout, config('queue.connections.redis.retry_after'), $file);
         }
     }

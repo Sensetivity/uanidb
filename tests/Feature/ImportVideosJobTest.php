@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\PromotionVideoDto;
-use App\Jobs\ImportVideosJob;
+use App\Domain\AnimeImport\Jobs\ImportVideosJob;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;

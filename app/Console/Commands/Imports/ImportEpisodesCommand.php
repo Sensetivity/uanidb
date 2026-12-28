@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Imports;
 
 use App\Domain\AnimeImport\AnimeImportService;
-use App\Jobs\ImportEpisodesJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use Illuminate\Console\Command;
 

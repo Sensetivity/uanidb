@@ -4,6 +4,8 @@ namespace Tests\Feature\Filament;
 
 use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Filament\Actions\BatchImportFromMalAction;
 use App\Filament\Actions\ImportFromMalAction;
@@ -11,8 +13,6 @@ use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Models\User;

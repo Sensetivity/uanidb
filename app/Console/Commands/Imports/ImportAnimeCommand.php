@@ -5,7 +5,7 @@ namespace App\Console\Commands\Imports;
 use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Domain\AnimeImport\AnimeImportService;
 use App\Domain\AnimeImport\ImportRunContext;
-use App\Jobs\TranslateAnimeJob;
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use Illuminate\Console\Command;
 
 class ImportAnimeCommand extends Command

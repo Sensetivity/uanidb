@@ -6,7 +6,7 @@ use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\EpisodeDto;
 use App\Domain\AnimeImport\Exceptions\AnimeDataProviderException;
 use App\Domain\AnimeImport\Exceptions\UnreadableAnimeDataException;
-use App\Jobs\DownloadStudioLogoJob;
+use App\Domain\AnimeImport\Jobs\DownloadStudioLogoJob;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Models\Character;
 use App\Models\Episode;

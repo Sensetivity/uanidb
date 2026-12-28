@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Domain\AnimeImport\AnimeImportService;
+use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\DownloadAnimeImagesJob;
-use App\Jobs\ImportAnimeJob;
+use App\Domain\AnimeImport\Jobs\DownloadAnimeImagesJob;
+use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;

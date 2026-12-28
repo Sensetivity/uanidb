@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Domain\Localization\TranslationService;
-use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\Episode;
 use Illuminate\Foundation\Testing\RefreshDatabase;

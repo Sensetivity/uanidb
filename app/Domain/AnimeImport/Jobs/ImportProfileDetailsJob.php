@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Domain\AnimeImport\Jobs;
 
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
+use App\Domain\AnimeImport\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Domain\AnimeImport\ProfileDetailsImporter;
-use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
