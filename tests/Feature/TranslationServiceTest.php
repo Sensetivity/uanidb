@@ -34,6 +34,20 @@ class TranslationServiceTest extends TestCase
         $this->assertEquals('Чудове аніме про пригоди.', $anime->fresh()->synopsis_uk);
     }
 
+    public function test_translate_anime_synopsis_keeps_a_text_saved_during_the_request(): void
+    {
+        $anime = Anime::factory()->create(['synopsis' => 'A great anime.', 'synopsis_uk' => null]);
+        $provider = Mockery::mock(TranslationProvider::class);
+        $provider->shouldReceive('translate')->once()->andReturnUsing(function () use ($anime): string {
+            Anime::query()->findOrFail($anime->id)->update(['synopsis_uk' => 'Опис редактора.']);
+
+            return 'Машинний переклад.';
+        });
+
+        $this->assertFalse($this->makeService($provider)->translateAnimeSynopsis($anime));
+        $this->assertSame('Опис редактора.', $anime->refresh()->synopsis_uk);
+    }
+
     public function test_translate_anime_synopsis_skips_when_already_translated(): void
     {
         $provider = Mockery::mock(TranslationProvider::class);

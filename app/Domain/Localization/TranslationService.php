@@ -8,6 +8,7 @@ use App\Domain\Localization\Dto\TranslationUsage;
 use App\Models\Anime;
 use App\Models\Episode;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class TranslationService
@@ -66,7 +67,18 @@ class TranslationService
             return false;
         }
 
-        $anime->update(['synopsis_uk' => $translated]);
+        $saved = DB::transaction(static function () use ($anime, $translated): bool {
+            $current = Anime::query()->whereKey($anime->getKey())->lockForUpdate()->first();
+
+            // A person may have saved a text while the provider was answering.
+            return $current !== null && blank($current->synopsis_uk) && $current->update(['synopsis_uk' => $translated]);
+        });
+
+        if (! $saved) {
+            return false;
+        }
+
+        $anime->refresh();
 
         Log::info("Translated synopsis for anime: {$anime->title} (ID: {$anime->id})");
 
