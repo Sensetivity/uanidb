@@ -2,12 +2,12 @@
 
 namespace App\Services\AnimeImport;
 
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
-use App\Dto\CharacterDto;
-use App\Dto\EpisodeDto;
-use App\Dto\PersonDto;
-use App\Dto\PromotionVideoDto;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\CharacterDto;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
+use App\Domain\AnimeImport\Dto\PersonDto;
+use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 use App\Models\Anime;
 
 class PartialAnimeData

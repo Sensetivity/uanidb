@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\MalEntryDto;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
-use App\Dto\MalEntryDto;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\Theme;

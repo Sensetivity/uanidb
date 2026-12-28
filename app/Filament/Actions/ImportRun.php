@@ -2,8 +2,8 @@
 
 namespace App\Filament\Actions;
 
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
-use App\Enums\ImportSourceEnum;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Services\AnimeImport\ImportRunContext;
 use Closure;

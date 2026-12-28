@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\CharacterDto;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
+use App\Domain\AnimeImport\Dto\MalEntryDto;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
-use App\Dto\AnimeDto;
-use App\Dto\CharacterDto;
-use App\Dto\EpisodeDto;
-use App\Dto\MalEntryDto;
-use App\Enums\ImportStatusEnum;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Models\Anime;
 use App\Models\ImportLog;

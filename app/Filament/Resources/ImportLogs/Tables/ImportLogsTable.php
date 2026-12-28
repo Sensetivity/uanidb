@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\ImportLogs\Tables;
 
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportSourceEnum;
-use App\Enums\ImportStatusEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;

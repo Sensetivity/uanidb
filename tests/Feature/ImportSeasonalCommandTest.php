@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
-use App\Dto\AnimeDto;
-use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Models\Season;

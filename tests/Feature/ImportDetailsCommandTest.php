@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
+use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
-use App\Dto\EpisodeDto;
-use App\Dto\ProfileDetailsDto;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Models\Anime;
 use App\Models\Character;

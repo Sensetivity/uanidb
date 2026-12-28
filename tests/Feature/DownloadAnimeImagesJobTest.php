@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Models\Anime;
 use App\Models\ImportLog;

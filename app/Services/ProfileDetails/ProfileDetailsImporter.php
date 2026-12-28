@@ -2,9 +2,9 @@
 
 namespace App\Services\ProfileDetails;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
-use App\Dto\EpisodeDto;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Models\Character;
 use App\Models\Episode;

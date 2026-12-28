@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\ImportLogs\Schemas;
 
-use App\Enums\ImportSourceEnum;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\ImportLog;
 use Filament\Infolists\Components\TextEntry;

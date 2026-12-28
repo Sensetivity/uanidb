@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dto;
+namespace App\Domain\AnimeImport\Dto;
 
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use Carbon\CarbonInterface;
@@ -15,7 +15,5 @@ readonly class ProfileDetailsDto
         public ?DatePrecisionEnum $establishedPrecision = null,
         public ?string            $logoUrl = null,
         public ?string            $website = null,
-    )
-    {
-    }
+    ) {}
 }

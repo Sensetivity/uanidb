@@ -2,7 +2,7 @@
 
 namespace App\Services\AnimeImport\Queries;
 
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Models\ImportLog;
 use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Database\Eloquent\Builder;

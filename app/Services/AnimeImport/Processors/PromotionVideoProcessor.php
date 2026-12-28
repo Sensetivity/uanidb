@@ -2,7 +2,7 @@
 
 namespace App\Services\AnimeImport\Processors;
 
-use App\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Models\Anime;
 use App\Models\PromotionVideo;
 

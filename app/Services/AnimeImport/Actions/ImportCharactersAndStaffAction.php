@@ -2,7 +2,7 @@
 
 namespace App\Services\AnimeImport\Actions;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportServiceException;
 use App\Services\AnimeImport\PartialAnimeData;

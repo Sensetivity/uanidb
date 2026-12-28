@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Contracts\Services\AnimeApi;
+namespace App\Domain\AnimeImport\Contracts;
 
-use App\Dto\AnimeDto;
-use App\Dto\CharacterDto;
-use App\Dto\EpisodeDto;
-use App\Dto\PersonDto;
-use App\Dto\ProfileDetailsDto;
-use App\Dto\PromotionVideoDto;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\CharacterDto;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
+use App\Domain\AnimeImport\Dto\PersonDto;
+use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
+use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 
 interface AnimeDataProvider
 {

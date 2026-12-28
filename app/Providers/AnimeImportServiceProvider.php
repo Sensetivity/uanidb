@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
 use App\Domain\Sync\Contracts\PriorityCalculator;
 use App\Domain\Sync\SyncPriorityCalculator;
-use App\Enums\ImportSourceEnum;
 use App\Models\Genre;
 use App\Models\Theme;
 use App\Services\AnimeApi\CachedMalClient;

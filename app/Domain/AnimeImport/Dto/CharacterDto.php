@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Dto;
+namespace App\Domain\AnimeImport\Dto;
 
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
 

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Enums\ImportStatusEnum;
 use App\Filament\Actions\BatchImportFromMalAction;
 use App\Filament\Actions\ImportFromMalAction;
 use App\Filament\Resources\Animes\Pages\ListAnimes;

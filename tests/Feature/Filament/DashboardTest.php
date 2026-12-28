@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
 use App\Filament\Pages\CatalogQuality;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
 use App\Filament\Widgets\ImportStatus;

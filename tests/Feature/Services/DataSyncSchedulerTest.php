@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Services;
 
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Sync\DataSyncScheduler;
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportEpisodesJob;

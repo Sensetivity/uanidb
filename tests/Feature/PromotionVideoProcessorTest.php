@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
-use App\Dto\PromotionVideoDto;
 use App\Models\Anime;
 use App\Models\PromotionVideo;
 use App\Services\AnimeImport\Processors\PromotionVideoProcessor;

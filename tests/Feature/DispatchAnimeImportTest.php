@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Domain\Sync\DataSyncScheduler;
-use App\Enums\ImportSourceEnum;
-use App\Enums\ImportStatusEnum;
 use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAnimeJob;
 use App\Models\Anime;

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Localization\TranslationService;
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;

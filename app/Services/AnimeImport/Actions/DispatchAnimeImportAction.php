@@ -2,9 +2,9 @@
 
 namespace App\Services\AnimeImport\Actions;
 
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportQueueEnum;
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportQueueEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Jobs\ImportAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;

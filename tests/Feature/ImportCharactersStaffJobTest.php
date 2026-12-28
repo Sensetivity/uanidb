@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\CharacterDto;
+use App\Domain\AnimeImport\Dto\PersonDto;
+use App\Domain\AnimeImport\Dto\VoiceActorDto;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
-use App\Dto\CharacterDto;
-use App\Dto\PersonDto;
-use App\Dto\VoiceActorDto;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;

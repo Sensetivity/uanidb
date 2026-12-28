@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
-use App\Dto\PromotionVideoDto;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\PromotionVideoDto;
 use App\Jobs\ImportVideosJob;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;

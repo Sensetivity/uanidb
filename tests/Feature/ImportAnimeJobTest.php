@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Dto\AnimeDto;
-use App\Enums\ImportSourceEnum;
-use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;

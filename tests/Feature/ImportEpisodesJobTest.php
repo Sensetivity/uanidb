@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Dto\EpisodeDto;
-use App\Enums\ImportStatusEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\Episode;

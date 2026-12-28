@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Dto;
+namespace App\Domain\AnimeImport\Dto;
 
-use App\Enums\MalEntryTypeEnum;
+use App\Domain\AnimeImport\Enums\MalEntryTypeEnum;
 
 readonly class RelatedAnimeEntryDto
 {

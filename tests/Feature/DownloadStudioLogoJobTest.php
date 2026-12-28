@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
-use App\Dto\ProfileDetailsDto;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
 use App\Jobs\DownloadStudioLogoJob;
 use App\Jobs\ImportProfileDetailsJob;
 use App\Models\Studio;

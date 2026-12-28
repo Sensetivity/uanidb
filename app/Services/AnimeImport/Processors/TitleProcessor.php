@@ -2,9 +2,9 @@
 
 namespace App\Services\AnimeImport\Processors;
 
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\AnimeTitleDto;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
-use App\Dto\AnimeFullDto;
-use App\Dto\AnimeTitleDto;
 use App\Models\Anime;
 use App\Models\AnimeTitle;
 

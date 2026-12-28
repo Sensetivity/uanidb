@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
-use App\Dto\ProfileDetailsDto;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\Pages\ViewCharacter;

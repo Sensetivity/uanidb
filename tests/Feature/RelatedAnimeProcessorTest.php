@@ -2,14 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\RelatedAnimeEntryDto;
+use App\Domain\AnimeImport\Dto\RelatedAnimeGroupDto;
+use App\Domain\AnimeImport\Enums\MalEntryTypeEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
-use App\Dto\RelatedAnimeEntryDto;
-use App\Dto\RelatedAnimeGroupDto;
-use App\Enums\MalEntryTypeEnum;
 use App\Models\Anime;
 use App\Services\AnimeImport\Processors\RelatedAnimeProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;

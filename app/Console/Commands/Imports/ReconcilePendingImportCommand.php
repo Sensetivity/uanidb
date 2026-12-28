@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Console\Command;
 use Illuminate\Queue\Jobs\InspectedJob;

@@ -2,12 +2,12 @@
 
 namespace App\Services\AnimeImport\Actions;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Models\Season;

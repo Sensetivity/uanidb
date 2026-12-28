@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Models\ImportLog;
 use App\Services\AnimeImport\Queries\ActiveImports;

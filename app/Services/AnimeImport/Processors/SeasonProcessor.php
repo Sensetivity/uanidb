@@ -2,10 +2,10 @@
 
 namespace App\Services\AnimeImport\Processors;
 
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
 use App\Domain\Catalog\Seasons\SeasonPeriod;
-use App\Dto\AnimeFullDto;
 use App\Models\Anime;
 
 class SeasonProcessor implements RelationProcessor

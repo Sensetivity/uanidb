@@ -2,8 +2,8 @@
 
 namespace App\Services\AnimeImport;
 
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Models\ImportLog;
 use Closure;
 use Illuminate\Contracts\Cache\LockProvider;

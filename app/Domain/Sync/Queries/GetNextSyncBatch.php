@@ -2,9 +2,9 @@
 
 namespace App\Domain\Sync\Queries;
 
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Sync\SyncPlanner;
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use App\Services\AnimeImport\Queries\ActiveImports;

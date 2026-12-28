@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Enums\ImportQueueEnum;
+use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Character;
 use App\Models\Episode;

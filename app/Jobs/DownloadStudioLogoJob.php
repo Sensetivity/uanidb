@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Enums\ImportQueueEnum;
+use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Models\Studio;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;

@@ -2,8 +2,8 @@
 
 namespace App\Services\AnimeImport\Processors;
 
-use App\Dto\AnimeFullDto;
-use App\Dto\MalEntryDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\MalEntryDto;
 use App\Models\Anime;
 use App\Models\Studio;
 

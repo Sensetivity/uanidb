@@ -2,8 +2,8 @@
 
 namespace App\Services\AnimeImport\Processors;
 
-use App\Dto\AnimeFullDto;
-use App\Dto\ExternalLinkDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\ExternalLinkDto;
 use App\Models\Anime;
 use App\Models\AnimeExternalLink;
 use Illuminate\Support\Facades\Log;

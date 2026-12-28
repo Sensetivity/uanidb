@@ -2,15 +2,15 @@
 
 namespace App\Services\AnimeApi;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\CharacterDto;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
+use App\Domain\AnimeImport\Dto\PersonDto;
+use App\Domain\AnimeImport\Dto\ProfileDetailsDto;
+use App\Domain\AnimeImport\Dto\PromotionVideoDto;
+use App\Domain\AnimeImport\Dto\VoiceActorDto;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
-use App\Dto\AnimeDto;
-use App\Dto\CharacterDto;
-use App\Dto\EpisodeDto;
-use App\Dto\PersonDto;
-use App\Dto\ProfileDetailsDto;
-use App\Dto\PromotionVideoDto;
-use App\Dto\VoiceActorDto;
 use Carbon\CarbonImmutable;
 use Jikan\Exception\ParserException;
 use Jikan\Model\Anime\Anime;

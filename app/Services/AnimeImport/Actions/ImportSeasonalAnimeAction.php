@@ -2,7 +2,7 @@
 
 namespace App\Services\AnimeImport\Actions;
 
-use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
 use App\Domain\Catalog\Seasons\SeasonPeriod;

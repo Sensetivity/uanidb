@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Filament;
 
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportSourceEnum;
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
 use App\Filament\Resources\ImportLogs\Pages\ViewImportLog;
 use App\Models\Anime;

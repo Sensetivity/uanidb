@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportSourceEnum;
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportSourceEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

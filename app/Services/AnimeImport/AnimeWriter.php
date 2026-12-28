@@ -2,8 +2,8 @@
 
 namespace App\Services\AnimeImport;
 
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Models\Anime;
 use App\Services\AnimeImport\Processors\RelationProcessor;
 use Illuminate\Support\Facades\DB;

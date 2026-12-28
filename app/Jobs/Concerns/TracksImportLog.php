@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Concerns;
 
-use App\Enums\ImportJobTypeEnum;
-use App\Enums\ImportStatusEnum;
+use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
+use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
 use Illuminate\Support\Facades\Bus;

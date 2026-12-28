@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AnimeImport\Dto\AnimeDto;
+use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Dto\EpisodeDto;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
-use App\Dto\AnimeDto;
-use App\Dto\AnimeFullDto;
-use App\Dto\EpisodeDto;
 use App\Models\Anime;
 use App\Models\Episode;
 use App\Services\AnimeImport\Processors\EpisodeProcessor;
