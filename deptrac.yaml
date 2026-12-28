@@ -1,0 +1,68 @@
+deptrac:
+  paths:
+    - ./app
+
+  layers:
+    - name: Data
+      collectors:
+        - type: classLike
+          value: '^App\\(Services\\UkrainianData\\)?Dto\\'
+    - name: TypeComparison
+      collectors:
+        - type: classLike
+          value: '^App\\Services\\UkrainianData\\Support\\TypeComparison$'
+    - name: Import
+      collectors:
+        - type: classLike
+          value: '^App\\Services\\(AnimeImport|Sync)\\'
+    - name: GlassMoon
+      collectors:
+        - type: classLike
+          value: '^App\\Services\\UkrainianData\\GlassMoon\\'
+    - name: UkrainianData
+      collectors:
+        - type: classLike
+          value: '^App\\Services\\UkrainianData\\(?!(Dto|GlassMoon)\\|Support\\TypeComparison$)'
+    - name: Services
+      collectors:
+        - type: classLike
+          value: '^App\\(Contracts\\|Services\\(?!(AnimeImport|Sync|UkrainianData)\\))'
+    - name: DomainTypes
+      collectors:
+        - type: classLike
+          value: '^(App\\Enums\\|Carbon\\|DateTime(Immutable|Interface)?$)'
+    - name: Presentation
+      collectors:
+        - type: classLike
+          value: '^App\\(Console\\Commands|Filament|Http\\Controllers|Livewire)\\'
+    - name: UiFramework
+      collectors:
+        - type: classLike
+          value: '^(Filament|Livewire)\\'
+    - name: Persistence
+      collectors:
+        - type: classLike
+          value: '^(App\\Models\\|Illuminate\\Database\\|Illuminate\\Support\\Facades\\(DB|Schema)$)'
+    - name: HttpClients
+      collectors:
+        - type: classLike
+          value: '^(GuzzleHttp\\|Illuminate\\Http\\Client\\|Illuminate\\Support\\Facades\\Http$|Symfony\\(Component|Contracts)\\HttpClient\\|Psr\\Http\\Client\\)'
+    - name: ExternalSdk
+      collectors:
+        - type: classLike
+          value: '^(Jikan|DeepL)\\'
+    - name: Saloon
+      collectors:
+        - type: classLike
+          value: '^Saloon\\'
+
+  ruleset:
+    Data: [DomainTypes, TypeComparison]
+    TypeComparison: [DomainTypes]
+    Import: [Data, DomainTypes, Persistence, Services]
+    Services: [Data, DomainTypes, Persistence, HttpClients, ExternalSdk, Import, UkrainianData]
+    UkrainianData: [Data, DomainTypes, Persistence, TypeComparison, Services, HttpClients]
+    GlassMoon: [Data, DomainTypes, Services, UkrainianData, HttpClients, Saloon]
+    Persistence: [DomainTypes, UiFramework]
+    DomainTypes: [UiFramework]
+    Presentation: [Data, DomainTypes, Persistence, Services, Import, UkrainianData, UiFramework, ExternalSdk]

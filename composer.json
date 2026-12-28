@@ -49,6 +49,7 @@
         }
     },
     "scripts": {
+        "check:architecture": "deptrac analyse --config-file=deptrac.yaml --no-cache --no-progress",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
