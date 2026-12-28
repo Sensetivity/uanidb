@@ -85,7 +85,10 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 
 # Seed seasons
-docker compose exec app php artisan db:seed-seasons
+docker compose exec -u www app php artisan seasons:seed
+
+# Add the admin user, genres, themes and studios
+docker compose exec -u www app php artisan db:seed
 ```
 
 ### Development Mode
