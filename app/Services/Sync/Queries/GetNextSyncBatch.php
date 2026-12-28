@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Services\Sync\Queries;
+
+use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportStatusEnum;
+use App\Models\Anime;
+use App\Models\ImportLog;
+use App\Services\AnimeImport\Queries\ActiveImports;
+use App\Services\Sync\SyncPlanner;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+
+class GetNextSyncBatch
+{
+    public function __construct(private readonly SyncPlanner $planner) {}
+
+    /** @return Collection<int, Anime> */
+    public function handle(int $limit = 10): Collection
+    {
+        if ($limit <= 0) {
+            return new Collection();
+        }
+
+        $before = now()->subMinutes((int) config('services.anime_import.sync.min_resync_minutes', 10));
+        $candidates = Anime::query()
+            ->needingSync()
+            ->orderBy('id')
+            ->where(fn (Builder $query) => $query->whereNull('last_synced_at')->orWhere('last_synced_at', '<=', $before))
+            ->whereNotExists(ActiveImports::query()->select('id')->toBase())
+            ->withCount(['episodes', 'characters'])
+            ->withExists(['media as has_main_poster' => fn (Builder $media) => $media->where('collection_name', 'main_poster')])
+            ->addSelect([
+                'recent_episodes' => $this->recentAttempt(ImportJobTypeEnum::ImportEpisodes),
+                'recent_characters' => $this->recentAttempt(ImportJobTypeEnum::ImportCharactersStaff),
+                'recent_images' => $this->recentAttempt(ImportJobTypeEnum::DownloadImages),
+            ]);
+
+        // A card waiting for its next retry must not consume a batch slot.
+        return new Collection($candidates->lazy(max(25, $limit))
+            ->filter(fn (Anime $anime): bool => $this->planner->jobsFor($anime) !== [])
+            ->take($limit)
+            ->values()
+            ->all());
+    }
+
+    /**
+     * A failed request is repeated after a pause. An empty answer means that MAL has no such data,
+     * so it is asked again only after the next base refresh.
+     *
+     * @return Builder<ImportLog>
+     */
+    private function recentAttempt(ImportJobTypeEnum $type): Builder
+    {
+        $minutes = (int) config('services.anime_import.sync.detail_retry_minutes', 60);
+
+        return ImportLog::query()
+            ->select('id')
+            ->whereColumn('import_logs.anime_id', 'animes.id')
+            ->where('job_type', $type)
+            ->where(fn (Builder $attempt) => $attempt
+                ->where(fn (Builder $failed) => $failed
+                    ->where('status', ImportStatusEnum::Failed)
+                    ->where('completed_at', '>', now()->subMinutes($minutes)))
+                ->orWhere(fn (Builder $answered) => $answered
+                    ->where('status', ImportStatusEnum::Completed)
+                    ->whereColumn('import_logs.completed_at', '>=', 'animes.last_synced_at')))
+            ->limit(1);
+    }
+}

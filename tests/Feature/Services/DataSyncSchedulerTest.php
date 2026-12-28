@@ -4,6 +4,9 @@ namespace Tests\Feature\Services;
 
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportStatusEnum;
+use App\Jobs\DownloadAnimeImagesJob;
 use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
@@ -15,6 +18,7 @@ use App\Models\UserAnimeList;
 use App\Services\Sync\DataSyncScheduler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DataSyncSchedulerTest extends TestCase
@@ -66,6 +70,27 @@ class DataSyncSchedulerTest extends TestCase
         $this->assertEquals($low->id, $batch->last()->id);
     }
 
+    public function test_batch_planning_uses_no_additional_queries(): void
+    {
+        $cards = Anime::factory()->count(10)->create([
+            'type' => AnimeTypeEnum::MOVIE, 'status' => AnimeStatusEnum::FINISHED,
+            'last_synced_at' => now()->subDay(), 'sync_priority' => 100,
+        ]);
+
+        foreach ([1, 10] as $limit) {
+            $batch = $this->scheduler->getNextBatch($limit);
+            $this->assertSame($cards->take($limit)->modelKeys(), $batch->modelKeys());
+            $queries = DB::pretend(function () use ($batch): void {
+                foreach ($batch as $anime) {
+                    $jobs = $this->scheduler->determineSyncJobs($anime);
+                    $this->assertNotContains(ImportEpisodesJob::class, $jobs);
+                    $this->assertContains(DownloadAnimeImagesJob::class, $jobs);
+                }
+            });
+            $this->assertSame([], $queries);
+        }
+    }
+
     public function test_batch_respects_limit(): void
     {
         Anime::factory()->neverSynced()->count(5)->create(['sync_priority' => 50]);
@@ -73,6 +98,44 @@ class DataSyncSchedulerTest extends TestCase
         $batch = $this->scheduler->getNextBatch(3);
 
         $this->assertCount(3, $batch);
+    }
+
+    public function test_complete_airing_anime_waits_for_the_resync_interval(): void
+    {
+        $anime = Anime::factory()->airing()->create([
+            'type' => AnimeTypeEnum::TV, 'last_synced_at' => now()->subHours(2), 'sync_priority' => 100,
+        ]);
+        Episode::factory()->create(['anime_id' => $anime->id]);
+        $anime->characters()->attach(Character::factory()->create()->id, ['role' => 'Main']);
+        DB::table('media')->insert([
+            'model_type' => $anime->getMorphClass(), 'model_id' => $anime->id, 'collection_name' => 'main_poster',
+            'name' => 'poster', 'file_name' => 'poster.jpg', 'disk' => 'public', 'size' => 1,
+            'manipulations' => '[]', 'custom_properties' => '[]', 'generated_conversions' => '[]', 'responsive_images' => '[]',
+        ]);
+        $next = Anime::factory()->neverSynced()->create(['sync_priority' => 90]);
+
+        $this->assertTrue($this->scheduler->getNextBatch(1)->sole()->is($next));
+
+        $this->travel(4)->hours();
+        $this->assertSame([ImportAnimeJob::class], $this->scheduler->determineSyncJobs($this->scheduler->getNextBatch(1)->sole()));
+    }
+
+    public function test_cooldown_is_specific_to_the_job_and_does_not_block_a_stale_base(): void
+    {
+        $anime = Anime::factory()->create([
+            'type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED,
+            'last_synced_at' => now()->subDay(), 'sync_priority' => 100,
+        ]);
+        ImportLog::factory()->failed()->create([
+            'anime_id' => $anime->id, 'mal_id' => $anime->mal_id, 'job_type' => ImportJobTypeEnum::ImportEpisodes,
+        ]);
+
+        $jobs = $this->scheduler->determineSyncJobs($this->scheduler->getNextBatch()->sole());
+        $this->assertNotContains(ImportEpisodesJob::class, $jobs);
+        $this->assertContains(DownloadAnimeImagesJob::class, $jobs);
+
+        $anime->update(['last_synced_at' => now()->subDays(15)]);
+        $this->assertSame([ImportAnimeJob::class], $this->scheduler->determineSyncJobs($this->scheduler->getNextBatch()->sole()));
     }
 
     public function test_determine_jobs_for_airing_anime(): void
@@ -144,14 +207,70 @@ class DataSyncSchedulerTest extends TestCase
         $this->assertEquals([ImportAnimeJob::class], $jobs);
     }
 
+    public function test_empty_details_do_not_starve_next_candidate(): void
+    {
+        $this->freezeSecond();
+        $anime = Anime::factory()->create([
+            'type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED,
+            'last_synced_at' => now()->subDay(), 'sync_priority' => 100,
+        ]);
+        $next = Anime::factory()->neverSynced()->create(['sync_priority' => 90]);
+        foreach ([ImportJobTypeEnum::ImportEpisodes, ImportJobTypeEnum::ImportCharactersStaff, ImportJobTypeEnum::DownloadImages] as $job) {
+            ImportLog::factory()->completed()->create([
+                'anime_id' => $anime->id, 'mal_id' => $anime->mal_id, 'job_type' => $job,
+                'status' => $job === ImportJobTypeEnum::DownloadImages ? ImportStatusEnum::Failed : ImportStatusEnum::Completed,
+            ]);
+        }
+
+        $this->travel(30)->minutes();
+        $this->assertTrue($this->scheduler->getNextBatch(1)->sole()->is($next));
+        $this->travel(30)->minutes();
+        $candidate = $this->scheduler->getNextBatch(1)->sole();
+        $this->assertTrue($candidate->is($anime));
+        $this->assertSame([DownloadAnimeImagesJob::class], $this->scheduler->determineSyncJobs($candidate));
+    }
+
+    public function test_empty_mal_answer_is_asked_again_only_after_the_next_base_refresh(): void
+    {
+        $anime = Anime::factory()->create([
+            'type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED,
+            'last_synced_at' => now()->subDays(3), 'sync_priority' => 100,
+        ]);
+        foreach ([ImportJobTypeEnum::ImportEpisodes, ImportJobTypeEnum::ImportCharactersStaff, ImportJobTypeEnum::DownloadImages] as $job) {
+            ImportLog::factory()->completed()->create([
+                'anime_id' => $anime->id, 'mal_id' => $anime->mal_id, 'job_type' => $job, 'completed_at' => now()->subDays(2),
+            ]);
+        }
+        $this->assertEmpty($this->scheduler->getNextBatch());
+
+        $anime->update(['last_synced_at' => now()->subDay()]);
+        $this->assertContains(ImportEpisodesJob::class, $this->scheduler->determineSyncJobs($this->scheduler->getNextBatch()->sole()));
+    }
+
+    public function test_pending_by_mal_id_excludes_candidate_without_anime_id(): void
+    {
+        $this->freezeSecond();
+        $anime = Anime::factory()->neverSynced()->create(['sync_priority' => 100]);
+        $log = ImportLog::factory()->pending()->create(['anime_id' => null, 'mal_id' => $anime->mal_id]);
+        $this->assertFalse($this->scheduler->getNextBatch()->contains($anime));
+        $log->update(['created_at' => now()->subHours(2)]);
+        $this->assertFalse($this->scheduler->getNextBatch()->contains($anime));
+
+        $log->update(['status' => ImportStatusEnum::Running, 'started_at' => now()->subHour()]);
+        $this->assertFalse($this->scheduler->getNextBatch()->contains($anime));
+        $log->update(['started_at' => now()->subHour()->subSecond()]);
+        $this->assertTrue($this->scheduler->getNextBatch()->contains($anime));
+
+        foreach ([ImportStatusEnum::Failed, ImportStatusEnum::Completed] as $status) {
+            $log->update(['status' => $status, 'started_at' => now()]);
+            $this->assertTrue($this->scheduler->getNextBatch()->contains($anime));
+        }
+    }
+
     public function test_recalculate_considers_watchlist(): void
     {
-        $anime1 = Anime::factory()->create([
-            'status' => AnimeStatusEnum::FINISHED,
-            'last_synced_at' => now()->subDays(5),
-            'synopsis' => 'test',
-        ]);
-        $anime2 = Anime::factory()->create([
+        [$anime1, $anime2] = Anime::factory()->count(2)->create([
+            'type' => AnimeTypeEnum::TV,
             'status' => AnimeStatusEnum::FINISHED,
             'last_synced_at' => now()->subDays(5),
             'synopsis' => 'test',
