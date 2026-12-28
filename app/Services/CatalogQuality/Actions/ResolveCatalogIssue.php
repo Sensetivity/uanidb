@@ -26,10 +26,8 @@ final class ResolveCatalogIssue
 
         $records = $this->issues->forIssue($issue)
             ->whereKey($ids)
-            ->where('mal_id', '>', 0)
-            ->when($issue === CatalogIssueEnum::UkrainianTitle, fn ($query) => $query->where('anidb_id', '>', 0))
             ->get()
-            ->whereNull('active_import');
+            ->filter(fn (Anime $anime): bool => $this->issues->blockedReason($issue, $anime) === null);
 
         if ($issue === CatalogIssueEnum::Placeholder) {
             return $records->filter(fn (Anime $anime): bool => $this->dispatch->handle($anime->mal_id))->count();

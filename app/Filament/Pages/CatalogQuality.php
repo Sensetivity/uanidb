@@ -166,12 +166,7 @@ class CatalogQuality extends Page implements HasTable
 
     private function blockedReason(Anime $record): ?string
     {
-        return match (true) {
-            $record->getAttribute('active_import') !== null => 'У черзі або в роботі',
-            $record->mal_id < 1 => 'Немає MAL ID',
-            $this->currentIssue() === CatalogIssueEnum::UkrainianTitle && ! $record->anidb_id => 'Немає AniDB ID',
-            default => null,
-        };
+        return app(CatalogIssuesQuery::class)->blockedReason($this->currentIssue(), $record);
     }
 
     /** @param array<int, int|string> $ids */
