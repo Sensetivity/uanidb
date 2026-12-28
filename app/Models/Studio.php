@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DatePrecisionEnum;
 use App\Models\Builders\StudioBuilder;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -24,6 +25,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $source_logo_url
  * @property string|null $website
  * @property \Carbon\Carbon|null $established_at
+ * @property DatePrecisionEnum|null $established_precision Which part of established_at is known
  * @property \Carbon\Carbon|null $details_synced_at When MAL details were last imported
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
@@ -50,6 +52,7 @@ class Studio extends BaseModel implements HasMedia
     protected $casts = [
         'details_synced_at' => 'datetime',
         'established_at' => 'date',
+        'established_precision' => DatePrecisionEnum::class,
     ];
 
     /**

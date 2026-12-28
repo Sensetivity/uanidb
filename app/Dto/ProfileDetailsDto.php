@@ -2,16 +2,20 @@
 
 namespace App\Dto;
 
+use App\Enums\DatePrecisionEnum;
 use Carbon\CarbonInterface;
 
 readonly class ProfileDetailsDto
 {
     public function __construct(
-        public ?string $about = null,
-        public ?string $japaneseName = null,
-        public ?CarbonInterface $birthDate = null,
-        public ?CarbonInterface $establishedAt = null,
-        public ?string $logoUrl = null,
-        public ?string $website = null,
-    ) {}
+        public ?string            $about = null,
+        public ?string            $japaneseName = null,
+        public ?CarbonInterface   $birthDate = null,
+        public ?CarbonInterface   $establishedAt = null,
+        public ?DatePrecisionEnum $establishedPrecision = null,
+        public ?string            $logoUrl = null,
+        public ?string            $website = null,
+    )
+    {
+    }
 }

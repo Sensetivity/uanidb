@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\ProfileDetailsDto;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\DatePrecisionEnum;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\Pages\ViewCharacter;
@@ -61,6 +62,21 @@ class ProfileDetailsActionsTest extends TestCase
 
         Bus::assertDispatchedTimes(ImportProfileDetailsJob::class, 1);
         Bus::assertDispatched(ImportProfileDetailsJob::class, fn (ImportProfileDetailsJob $job): bool => $missing->is($job->record));
+    }
+
+    public function test_import_does_not_change_the_precision_of_a_date_entered_by_hand(): void
+    {
+        Bus::fake(DownloadStudioLogoJob::class);
+        $studio = Studio::factory()->create(['established_at' => '2005-03-09']);
+        $this->mock(AnimeDataProvider::class)->shouldReceive('getStudioDetails')->once()->andReturn(new ProfileDetailsDto(
+            establishedAt: CarbonImmutable::parse('2005-03-01'),
+            establishedPrecision: DatePrecisionEnum::Month,
+        ));
+
+        (new ImportProfileDetailsJob($studio))->handle($this->app->make(ProfileDetailsImporter::class));
+
+        $this->assertSame('2005-03-09', $studio->refresh()->established_at?->toDateString());
+        $this->assertNull($studio->established_precision);
     }
 
     public function test_job_fills_only_empty_studio_fields(): void

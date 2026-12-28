@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Studios\Schemas;
 
+use App\Enums\DatePrecisionEnum;
 use App\Models\Studio;
 use Carbon\CarbonImmutable;
 use Filament\Infolists\Components\ImageEntry;
@@ -114,7 +115,9 @@ class StudioInfolist
 
                 TextEntry::make('established_at')
                     ->label('Дата заснування')
-                    ->date('d.m.Y')
+                    ->formatStateUsing(fn (Studio $record): ?string => $record->established_at
+                        ? ($record->established_precision ?? DatePrecisionEnum::Day)->format($record->established_at)
+                        : null)
                     ->icon(Heroicon::OutlinedCalendarDays)
                     ->placeholder('—'),
                 TextEntry::make('website')

@@ -272,6 +272,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             about: $this->plainText($studio->getAbout()),
             japaneseName: $this->plainText($japaneseTitle?->getTitle()),
             establishedAt: $established ? CarbonImmutable::instance($established) : null,
+            establishedPrecision: $established instanceof PartialDate ? $established->precision : null,
             logoUrl: MalStudioLogo::realUrl($studio->getImages()->getJpg()->getImageUrl()),
             website: $this->officialSite($studio->getExternalLinks()),
         );

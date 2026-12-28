@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
+use App\Enums\DatePrecisionEnum;
 use App\Services\AnimeApi\CachedMalClient;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeApi\JikanAnimeDataProvider;
@@ -116,7 +117,7 @@ class JikanImportTest extends TestCase
         $this->assertSame(3, $http->getRequestsCount());
     }
 
-    public function test_studio_website_is_read_from_a_page_without_resources(): void
+    public function test_studio_website_and_partial_founding_date_are_read_from_its_page(): void
     {
         config(['services.anime_import.cache_store' => 'array', 'services.anime_import.api_delay' => 0]);
         $provider = new JikanAnimeDataProvider(new CachedMalClient(new MockHttpClient(new MockResponse(<<<'HTML'
@@ -124,12 +125,17 @@ class JikanImportTest extends TestCase
             <div id="contentWrapper"><h1 class="title-name">Madhouse</h1>
             <div id="content">
                 <div><div class="logo"><img data-src="https://cdn.myanimelist.net/logo"></div>
-                    <div class="user-profile-sns mb16"><span><a href="https://www.madhouse.co.jp/">madhouse.co.jp</a></span></div></div>
+                    <div class="user-profile-sns mb16"><span><a href="https://www.madhouse.co.jp/">madhouse.co.jp</a></span></div>
+                    <div class="spaceit_pad"><span class="dark_text">Established:</span> Oct, 1972</div></div>
                 <div><div class="navi-seasonal"><div><ul><li>All (1)</li></ul></div></div></div>
             </div></div></body></html>
             HTML))));
 
-        $this->assertSame('https://www.madhouse.co.jp/', $provider->getStudioDetails(11)?->website);
+        $details = $provider->getStudioDetails(11);
+
+        $this->assertSame('https://www.madhouse.co.jp/', $details?->website);
+        $this->assertSame('1972-10-01', $details->establishedAt?->toDateString());
+        $this->assertSame(DatePrecisionEnum::Month, $details->establishedPrecision);
     }
 
     private function episodePage(?int $number, bool $hasNextPage): string

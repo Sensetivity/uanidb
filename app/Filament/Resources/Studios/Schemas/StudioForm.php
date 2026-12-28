@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Studios\Schemas;
 
+use App\Enums\DatePrecisionEnum;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -22,6 +24,10 @@ class StudioForm
                     ->maxLength(255),
                 DatePicker::make('established_at')
                     ->label('Дата заснування'),
+                Select::make('established_precision')
+                    ->label('Що відомо про дату')
+                    ->options(DatePrecisionEnum::class)
+                    ->placeholder('День, місяць і рік'),
                 TextInput::make('mal_id')
                     ->label('MAL ID')
                     ->numeric(),

@@ -62,7 +62,11 @@ final readonly class ProfileDetailsImporter
                 ...match (true) {
                     $record instanceof Studio => [
                         'name_japanese' => $japaneseName,
-                        'established_at' => $details->establishedAt,
+                        // The precision belongs to the imported date, not to one entered by hand.
+                        ...(blank($record->established_at) ? [
+                            'established_at' => $details->establishedAt,
+                            'established_precision' => $details->establishedPrecision,
+                        ] : []),
                         'source_logo_url' => $this->fittingUrl($details->logoUrl),
                         'website' => $this->fittingUrl($details->website),
                     ],

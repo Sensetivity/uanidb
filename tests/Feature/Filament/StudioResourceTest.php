@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Enums\DatePrecisionEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\Studios\Pages\CreateStudio;
 use App\Filament\Resources\Studios\Pages\EditStudio;
@@ -112,6 +113,13 @@ class StudioResourceTest extends TestCase
 
         Livewire::test(ViewStudio::class, ['record' => $studio->id])
             ->assertOk();
+    }
+
+    public function test_view_page_shows_only_the_known_part_of_the_founding_date(): void
+    {
+        $studio = Studio::factory()->create(['established_at' => '2005-03-01', 'established_precision' => DatePrecisionEnum::Month]);
+
+        Livewire::test(ViewStudio::class, ['record' => $studio->id])->assertSee('03.2005')->assertDontSee('01.03.2005');
     }
 
     public function test_view_page_shows_studio_details_and_statistics(): void
