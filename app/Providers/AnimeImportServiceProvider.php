@@ -9,11 +9,11 @@ use App\Models\Genre;
 use App\Models\Theme;
 use App\Services\AnimeApi\CachedMalClient;
 use App\Services\AnimeApi\JikanAnimeDataProvider;
-use App\Services\AnimeImport\Actions\FillMissingAnimeData;
-use App\Services\AnimeImport\Actions\ImportAnimeBatch;
-use App\Services\AnimeImport\Actions\ImportBaseAnime;
-use App\Services\AnimeImport\Actions\ImportSeasonalAnime;
-use App\Services\AnimeImport\Actions\ImportTopAnime;
+use App\Services\AnimeImport\Actions\FillMissingAnimeDataAction;
+use App\Services\AnimeImport\Actions\ImportAnimeBatchAction;
+use App\Services\AnimeImport\Actions\ImportBaseAnimeAction;
+use App\Services\AnimeImport\Actions\ImportSeasonalAnimeAction;
+use App\Services\AnimeImport\Actions\ImportTopAnimeAction;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\AnimeWriter;
 use App\Services\AnimeImport\Processors\CharacterProcessor;
@@ -70,16 +70,16 @@ class AnimeImportServiceProvider extends ServiceProvider
         $this->app->bind(AnimeDataProvider::class, JikanAnimeDataProvider::class);
 
         $this->app->singleton(AnimeImportService::class);
-        $this->app->when([ImportAnimeBatch::class, ImportSeasonalAnime::class, ImportTopAnime::class])
+        $this->app->when([ImportAnimeBatchAction::class, ImportSeasonalAnimeAction::class, ImportTopAnimeAction::class])
             ->needs('$rateLimitDelay')
             ->giveConfig('services.anime_import.rate_limit_delay', 2);
 
         $genres = new TaxonomyProcessor('genres', Genre::class, 'genres');
-        $this->app->when(FillMissingAnimeData::class)
+        $this->app->when(FillMissingAnimeDataAction::class)
             ->needs(TaxonomyProcessor::class)
             ->give(static fn (): TaxonomyProcessor => $genres);
 
-        $this->app->bind(ImportBaseAnime::class, static fn ($app): ImportBaseAnime => new ImportBaseAnime(
+        $this->app->bind(ImportBaseAnimeAction::class, static fn ($app): ImportBaseAnimeAction => new ImportBaseAnimeAction(
             apiClient: $app->make(AnimeDataProvider::class),
             writer: $app->make(AnimeWriter::class),
             baseProcessors: [

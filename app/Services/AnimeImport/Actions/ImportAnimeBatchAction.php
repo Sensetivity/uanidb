@@ -6,10 +6,10 @@ use App\Models\Anime;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class ImportAnimeBatch
+class ImportAnimeBatchAction
 {
     public function __construct(
-        private readonly ImportAnime $importAnime,
+        private readonly ImportAnimeAction $importAnime,
         private readonly int $rateLimitDelay,
     ) {}
 

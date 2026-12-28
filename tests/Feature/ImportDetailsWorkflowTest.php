@@ -13,7 +13,7 @@ use App\Jobs\ImportVideosJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\Translation\TranslationService;
 use Illuminate\Database\Schema\Blueprint;
@@ -50,7 +50,7 @@ class ImportDetailsWorkflowTest extends TestCase
         Bus::dispatch((new DownloadAnimeImagesJob($anime->id))->delay(30));
         $reserved = Queue::connection()->pop('media');
         $this->assertNotNull($reserved);
-        $dispatch = app(DispatchAnimeImport::class);
+        $dispatch = app(DispatchAnimeImportAction::class);
         $this->assertTrue($dispatch->handle($anime->mal_id, translate: true));
         $this->work('imports', 1);
         $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->sole()->status);
@@ -114,7 +114,7 @@ class ImportDetailsWorkflowTest extends TestCase
         config(['services.anime_import.parallel_details' => true]);
         $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
         Bus::fake();
-        app(DispatchAnimeImport::class)->handle($anime->mal_id);
+        app(DispatchAnimeImportAction::class)->handle($anime->mal_id);
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
         $worker = $this->createStub(\Illuminate\Contracts\Queue\Job::class);
         $worker->method('uuid')->willReturn('worker-id');
@@ -156,7 +156,7 @@ class ImportDetailsWorkflowTest extends TestCase
         $this->mock(TranslationService::class)->shouldReceive('translateAnimeSynopsis')
             ->times($failed === ImportJobTypeEnum::ImportEpisodes ? 0 : 1)->andReturn(true);
 
-        app(DispatchAnimeImport::class)->handle($anime->mal_id, translate: true);
+        app(DispatchAnimeImportAction::class)->handle($anime->mal_id, translate: true);
         $this->work('imports', 4);
         $this->assertSame(1, Queue::size('media'));
         $this->assertSame($failed === ImportJobTypeEnum::ImportEpisodes ? 0 : 1, Queue::size('translations'));

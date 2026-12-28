@@ -7,8 +7,8 @@ use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
-use App\Services\AnimeImport\Actions\DispatchImportDetails;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Services\AnimeImport\Actions\DispatchImportDetailsAction;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -44,7 +44,7 @@ class ImportAnimeJob implements ShouldQueue
 
     public function dispatchTracked(int $malId, ?int $animeId = null): void
     {
-        app(DispatchAnimeImport::class)->handle($this->malId, $this->forceUpdate, $this->translate);
+        app(DispatchAnimeImportAction::class)->handle($this->malId, $this->forceUpdate, $this->translate);
     }
 
     public function failed(?Throwable $exception): void
@@ -74,7 +74,7 @@ class ImportAnimeJob implements ShouldQueue
 
             $importLog->update(['anime_id' => $anime->id]);
 
-            (new DispatchImportDetails($importLog))->handle($anime, $this->translate);
+            (new DispatchImportDetailsAction($importLog))->handle($anime, $this->translate);
         }, $this->malId);
     }
 

@@ -10,7 +10,7 @@ use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAnimeJob;
 use App\Models\Anime;
 use App\Models\ImportLog;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\AnimeImportServiceException;
 use App\Services\Sync\DataSyncScheduler;
@@ -35,7 +35,7 @@ class DispatchAnimeImportTest extends TestCase
         $anime = Anime::factory()->neverSynced()->create(['mal_id' => 42]);
         Context::addHidden('import_origin', ['source' => ImportSourceEnum::Admin->value, 'run_id' => 'from-admin']);
 
-        $this->assertTrue(app(DispatchAnimeImport::class)->handle(42, translate: true));
+        $this->assertTrue(app(DispatchAnimeImportAction::class)->handle(42, translate: true));
         $this->assertFalse(app(DataSyncScheduler::class)->dispatchSyncForAnime($anime));
 
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
@@ -69,20 +69,20 @@ class DispatchAnimeImportTest extends TestCase
     {
         Bus::shouldReceive('dispatch')->once()->andThrow(new RuntimeException('Offline'));
         try {
-            app(DispatchAnimeImport::class)->handle(42);
+            app(DispatchAnimeImportAction::class)->handle(42);
             $this->fail('Expected a dispatch error.');
         } catch (RuntimeException $error) {
             $this->assertSame('Offline', $error->getMessage());
         }
         $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
         Bus::fake();
-        $this->assertTrue(app(DispatchAnimeImport::class)->handle(42));
+        $this->assertTrue(app(DispatchAnimeImportAction::class)->handle(42));
     }
 
     public function test_interrupted_worker_does_not_resume_over_a_newer_import(): void
     {
         Bus::fake()->serializeAndRestore();
-        $dispatch = app(DispatchAnimeImport::class);
+        $dispatch = app(DispatchAnimeImportAction::class);
         $dispatch->handle(42);
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
         $log = ImportLog::query()->sole();
@@ -105,7 +105,7 @@ class DispatchAnimeImportTest extends TestCase
     public function test_manual_queue_retry_opens_a_new_attempt_after_terminal_failure(): void
     {
         Bus::fake()->serializeAndRestore();
-        app(DispatchAnimeImport::class)->handle(42);
+        app(DispatchAnimeImportAction::class)->handle(42);
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
         $log = ImportLog::query()->sole();
         $log->metadata = [...$log->metadata, 'attempt' => 3, 'job_uuid' => 'original-job'];
@@ -125,7 +125,7 @@ class DispatchAnimeImportTest extends TestCase
     {
         Bus::fake();
         config(['queue.default' => 'redis']);
-        app(DispatchAnimeImport::class)->handle(42);
+        app(DispatchAnimeImportAction::class)->handle(42);
         $log = ImportLog::query()->sole();
         $args = ['log' => $log->id, '--close' => true];
         $this->artisan('import:reconcile-pending', $args)->assertFailed();
@@ -144,7 +144,7 @@ class DispatchAnimeImportTest extends TestCase
 
         $this->artisan('import:reconcile-pending', $args)->assertSuccessful();
         $this->assertSame(ImportStatusEnum::Failed, $log->refresh()->status);
-        $this->assertTrue(app(DispatchAnimeImport::class)->handle(42));
+        $this->assertTrue(app(DispatchAnimeImportAction::class)->handle(42));
     }
 
     public function test_repair_does_not_reserve_the_base_import(): void
@@ -152,15 +152,15 @@ class DispatchAnimeImportTest extends TestCase
         Bus::fake();
         $anime = Anime::factory()->create(['mal_id' => 42]);
         (new FillMissingAnimeDataJob($anime->id, CatalogIssueEnum::Genres))->dispatchTracked(42, $anime->id);
-        $this->assertTrue(app(DispatchAnimeImport::class)->handle(42));
-        $this->assertFalse(app(DispatchAnimeImport::class)->handle(42));
+        $this->assertTrue(app(DispatchAnimeImportAction::class)->handle(42));
+        $this->assertFalse(app(DispatchAnimeImportAction::class)->handle(42));
         Bus::assertDispatchedTimes(ImportAnimeJob::class, 1);
     }
 
     public function test_retry_after_worker_interruption_replaces_the_unfinished_attempt(): void
     {
         Bus::fake()->serializeAndRestore();
-        $dispatch = app(DispatchAnimeImport::class);
+        $dispatch = app(DispatchAnimeImportAction::class);
         $dispatch->handle(42);
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
         $first = ImportLog::query()->sole();
@@ -183,7 +183,7 @@ class DispatchAnimeImportTest extends TestCase
     public function test_retry_keeps_one_operation_until_terminal_failure(): void
     {
         Bus::fake()->serializeAndRestore();
-        $dispatch = app(DispatchAnimeImport::class);
+        $dispatch = app(DispatchAnimeImportAction::class);
         $this->assertTrue($dispatch->handle(42));
         $payload = serialize(Bus::dispatched(ImportAnimeJob::class)->sole());
         $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->times(3)->andThrow(new RuntimeException('Timeout'));
@@ -216,7 +216,7 @@ class DispatchAnimeImportTest extends TestCase
     public function test_worker_failure_releases_pending_and_does_not_close_a_new_operation(): void
     {
         Bus::fake()->serializeAndRestore();
-        $dispatch = app(DispatchAnimeImport::class);
+        $dispatch = app(DispatchAnimeImportAction::class);
         $dispatch->handle(42);
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
         $job->failed(new RuntimeException('Timeout'));

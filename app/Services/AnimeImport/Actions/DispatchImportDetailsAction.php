@@ -14,7 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
 
-final readonly class DispatchImportDetails
+final readonly class DispatchImportDetailsAction
 {
     public function __construct(private ImportLog $parent) {}
 

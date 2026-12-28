@@ -7,18 +7,18 @@ use App\Jobs\ImportAnimeJob;
 use App\Jobs\ImportCharactersStaffJob;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
-use App\Services\Sync\Actions\RecalculateSyncPriorities;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Services\Sync\Actions\RecalculateSyncPrioritiesAction;
 use App\Services\Sync\Queries\GetNextSyncBatch;
 use Illuminate\Database\Eloquent\Collection;
 
 class DataSyncScheduler
 {
     public function __construct(
-        private readonly RecalculateSyncPriorities $priorities,
+        private readonly RecalculateSyncPrioritiesAction $priorities,
         private readonly GetNextSyncBatch $batch,
         private readonly SyncPlanner $planner,
-        private readonly DispatchAnimeImport $dispatchImport,
+        private readonly DispatchAnimeImportAction $dispatchImport,
     ) {}
 
     /**

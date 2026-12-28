@@ -13,10 +13,10 @@ use App\Models\Season;
 use App\Services\Seasons\AnimeSeasonLinker;
 use Throwable;
 
-class ImportAnime
+class ImportAnimeAction
 {
     public function __construct(
-        private readonly ImportBaseAnime $base,
+        private readonly ImportBaseAnimeAction $base,
         private readonly AnimeDataProvider $apiClient,
         private readonly AnimeSeasonLinker $seasonLinker,
     ) {}

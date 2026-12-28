@@ -7,7 +7,7 @@ use App\Enums\WatchlistStatusEnum;
 use App\Models\Anime;
 use Illuminate\Support\Facades\DB;
 
-class RecalculateSyncPriorities
+class RecalculateSyncPrioritiesAction
 {
     public function __construct(
         private readonly PriorityCalculator $calculator,

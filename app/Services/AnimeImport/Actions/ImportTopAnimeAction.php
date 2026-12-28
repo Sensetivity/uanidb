@@ -7,11 +7,11 @@ use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportServiceException;
 use Throwable;
 
-class ImportTopAnime
+class ImportTopAnimeAction
 {
     public function __construct(
         private readonly AnimeDataProvider $apiClient,
-        private readonly ImportAnimeBatch $batch,
+        private readonly ImportAnimeBatchAction $batch,
         private readonly int $rateLimitDelay,
     ) {}
 

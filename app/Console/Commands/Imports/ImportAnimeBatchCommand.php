@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Imports;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
@@ -33,7 +33,7 @@ class ImportAnimeBatchCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(AnimeImportService $importService, DispatchAnimeImport $dispatch): int
+    public function handle(AnimeImportService $importService, DispatchAnimeImportAction $dispatch): int
     {
         $from = (int) $this->option('from');
         $to = (int) $this->option('to');

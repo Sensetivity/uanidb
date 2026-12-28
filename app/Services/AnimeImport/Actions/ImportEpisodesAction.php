@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class ImportEpisodes
+class ImportEpisodesAction
 {
     public function __construct(
         private readonly AnimeDataProvider $apiClient,

@@ -10,11 +10,11 @@ use App\Services\Seasons\AnimeSeasonLinker;
 use App\Services\Seasons\SeasonPeriod;
 use Throwable;
 
-class ImportSeasonalAnime
+class ImportSeasonalAnimeAction
 {
     public function __construct(
         private readonly AnimeDataProvider $apiClient,
-        private readonly ImportAnime $importAnime,
+        private readonly ImportAnimeAction $importAnime,
         private readonly AnimeSeasonLinker $seasonLinker,
         private readonly int $rateLimitDelay,
     ) {}

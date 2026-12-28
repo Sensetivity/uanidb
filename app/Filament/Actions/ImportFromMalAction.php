@@ -2,7 +2,7 @@
 
 namespace App\Filament\Actions;
 
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\AnimeImport\MalIdParser;
 use Closure;
 use Filament\Actions\Action;
@@ -39,7 +39,7 @@ class ImportFromMalAction extends Action
                 $malId = (int) MalIdParser::parse((string) $data['mal_id']);
                 ImportRun::start(
                     'Імпорт поставлено в чергу',
-                    static fn (): int => (int) app(DispatchAnimeImport::class)->handle($malId, translate: true),
+                    static fn (): int => (int) app(DispatchAnimeImportAction::class)->handle($malId, translate: true),
                     requested: 1,
                 );
             });

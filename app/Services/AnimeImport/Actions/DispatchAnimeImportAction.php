@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
 use Throwable;
 
-final class DispatchAnimeImport
+final class DispatchAnimeImportAction
 {
     public function handle(int $malId, bool $forceUpdate = false, bool $translate = false): bool
     {

@@ -11,7 +11,7 @@ use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
-use App\Services\CatalogQuality\Actions\ResolveCatalogIssue;
+use App\Services\CatalogQuality\Actions\ResolveCatalogIssueAction;
 use App\Services\CatalogQuality\Queries\CatalogIssuesQuery;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -176,7 +176,7 @@ class CatalogQuality extends Page implements HasTable
         $requested = count($ids);
         ImportRun::start(
             "Карток у черзі — {$requested}",
-            static fn (): int => app(ResolveCatalogIssue::class)->handle($issue, $ids),
+            static fn (): int => app(ResolveCatalogIssueAction::class)->handle($issue, $ids),
             $issue,
             $requested,
         );

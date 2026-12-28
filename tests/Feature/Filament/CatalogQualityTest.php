@@ -18,7 +18,7 @@ use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\User;
-use App\Services\CatalogQuality\Actions\ResolveCatalogIssue;
+use App\Services\CatalogQuality\Actions\ResolveCatalogIssueAction;
 use App\Services\TitleImport\TitleImportService;
 use App\Services\Translation\TranslationService;
 use Filament\Actions\Testing\TestAction;
@@ -141,7 +141,7 @@ class CatalogQualityTest extends TestCase
     {
         Bus::fake();
         $anime = Anime::factory()->failedSync()->create(['synopsis' => null, 'anidb_id' => null]);
-        $resolver = app(ResolveCatalogIssue::class);
+        $resolver = app(ResolveCatalogIssueAction::class);
         $ids = [$anime->id];
         $anime->update(['synopsis' => 'Manual']);
 

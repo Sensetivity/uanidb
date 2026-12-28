@@ -2,7 +2,7 @@
 
 namespace App\Filament\Actions;
 
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\AnimeImport\MalIdParser;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -48,7 +48,7 @@ class BatchImportFromMalAction extends Action
                 }
 
                 $count = count($ids);
-                $dispatch = app(DispatchAnimeImport::class);
+                $dispatch = app(DispatchAnimeImportAction::class);
                 ImportRun::start(
                     "Поставлено в чергу імпорт {$count} аніме",
                     static fn (): int => collect($ids)->filter(

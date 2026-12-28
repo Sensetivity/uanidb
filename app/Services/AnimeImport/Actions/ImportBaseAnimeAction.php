@@ -13,7 +13,7 @@ use App\Services\AnimeImport\Processors\RelationProcessor;
 use Closure;
 use Throwable;
 
-class ImportBaseAnime
+class ImportBaseAnimeAction
 {
     /**
      * @param list<RelationProcessor> $baseProcessors

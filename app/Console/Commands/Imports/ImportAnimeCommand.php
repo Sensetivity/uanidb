@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Imports;
 
 use App\Jobs\TranslateAnimeJob;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
@@ -31,7 +31,7 @@ class ImportAnimeCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(AnimeImportService $importService, DispatchAnimeImport $dispatch): int
+    public function handle(AnimeImportService $importService, DispatchAnimeImportAction $dispatch): int
     {
         $malId = (int) $this->argument('malId');
         $force = $this->option('force');

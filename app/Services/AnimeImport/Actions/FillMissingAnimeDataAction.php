@@ -12,7 +12,7 @@ use App\Services\AnimeImport\Processors\EpisodeProcessor;
 use App\Services\AnimeImport\Processors\TaxonomyProcessor;
 use Illuminate\Support\Facades\DB;
 
-class FillMissingAnimeData
+class FillMissingAnimeDataAction
 {
     public function __construct(
         private readonly AnimeDataProvider $apiClient,

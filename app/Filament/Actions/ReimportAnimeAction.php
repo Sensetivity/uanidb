@@ -3,7 +3,7 @@
 namespace App\Filament\Actions;
 
 use App\Models\Anime;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 
@@ -32,7 +32,7 @@ class ReimportAnimeAction extends Action
             ->action(function (Anime $record): void {
                 ImportRun::start(
                     'Оновлення з MAL поставлено в чергу',
-                    static fn (): int => (int) app(DispatchAnimeImport::class)->handle($record->mal_id, forceUpdate: true),
+                    static fn (): int => (int) app(DispatchAnimeImportAction::class)->handle($record->mal_id, forceUpdate: true),
                     requested: 1,
                 );
             });

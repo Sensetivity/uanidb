@@ -7,14 +7,14 @@ use App\Jobs\FillMissingAnimeDataJob;
 use App\Jobs\ImportAniDbTitlesJob;
 use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
-use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\Actions\DispatchAnimeImportAction;
 use App\Services\CatalogQuality\Queries\CatalogIssuesQuery;
 
-final class ResolveCatalogIssue
+final class ResolveCatalogIssueAction
 {
     public function __construct(
         private readonly CatalogIssuesQuery $issues,
-        private readonly DispatchAnimeImport $dispatch,
+        private readonly DispatchAnimeImportAction $dispatch,
     ) {}
 
     /** @param array<int, int|string> $ids */

@@ -5,28 +5,28 @@ namespace App\Services\AnimeImport;
 use App\Enums\CatalogIssueEnum;
 use App\Models\Anime;
 use App\Models\Season;
-use App\Services\AnimeImport\Actions\FillMissingAnimeData;
-use App\Services\AnimeImport\Actions\ImportAnime;
-use App\Services\AnimeImport\Actions\ImportAnimeBatch;
-use App\Services\AnimeImport\Actions\ImportBaseAnime;
-use App\Services\AnimeImport\Actions\ImportCharactersAndStaff;
-use App\Services\AnimeImport\Actions\ImportEpisodes;
-use App\Services\AnimeImport\Actions\ImportPromotionVideos;
-use App\Services\AnimeImport\Actions\ImportSeasonalAnime;
-use App\Services\AnimeImport\Actions\ImportTopAnime;
+use App\Services\AnimeImport\Actions\FillMissingAnimeDataAction;
+use App\Services\AnimeImport\Actions\ImportAnimeAction;
+use App\Services\AnimeImport\Actions\ImportAnimeBatchAction;
+use App\Services\AnimeImport\Actions\ImportBaseAnimeAction;
+use App\Services\AnimeImport\Actions\ImportCharactersAndStaffAction;
+use App\Services\AnimeImport\Actions\ImportEpisodesAction;
+use App\Services\AnimeImport\Actions\ImportPromotionVideosAction;
+use App\Services\AnimeImport\Actions\ImportSeasonalAnimeAction;
+use App\Services\AnimeImport\Actions\ImportTopAnimeAction;
 
 class AnimeImportService
 {
     public function __construct(
-        private readonly FillMissingAnimeData $fillMissingData,
-        private readonly ImportAnime $importAnimeByMalId,
-        private readonly ImportAnimeBatch $importAnimeByMalIds,
-        private readonly ImportBaseAnime $importBaseAnimeByMalId,
-        private readonly ImportCharactersAndStaff $importCharactersAndStaff,
-        private readonly ImportEpisodes $importEpisodes,
-        private readonly ImportPromotionVideos $importPromotionVideos,
-        private readonly ImportSeasonalAnime $importSeasonalAnime,
-        private readonly ImportTopAnime $importTopAnime,
+        private readonly FillMissingAnimeDataAction $fillMissingData,
+        private readonly ImportAnimeAction $importAnimeByMalId,
+        private readonly ImportAnimeBatchAction $importAnimeByMalIds,
+        private readonly ImportBaseAnimeAction $importBaseAnimeByMalId,
+        private readonly ImportCharactersAndStaffAction $importCharactersAndStaff,
+        private readonly ImportEpisodesAction $importEpisodes,
+        private readonly ImportPromotionVideosAction $importPromotionVideos,
+        private readonly ImportSeasonalAnimeAction $importSeasonalAnime,
+        private readonly ImportTopAnimeAction $importTopAnime,
     ) {}
 
     public function fillMissingData(Anime $anime, CatalogIssueEnum $issue): bool
