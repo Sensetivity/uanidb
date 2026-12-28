@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 720" role="img" aria-labelledby="title" font-family="system-ui, 'Segoe UI', Roboto, Arial, sans-serif">
+  <title id="title">Вибір і завдання в адмінці, факти, текст і перевірка в Claude Code, потім ваша перевірка й публікація в адмінці</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#14110f"/></marker>
+    <style>
+      .admin{fill:#e9ebfd}.claude{fill:#eeeef1}
+      .box{fill:#fff;stroke:#14110f;stroke-width:1.5}.you{fill:#1d2bd8;stroke:#1d2bd8}
+      .name{font-size:16px;font-weight:600;fill:#14110f}.note{font-size:13px;fill:#5a5b66}.light{fill:#fff}
+      .side{font-size:15px;font-weight:600;fill:#14110f}.label{font-size:13px;fill:#14110f}
+      .line{fill:none;stroke:#14110f;stroke-width:1.6}.dash{stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="790" height="720" rx="12" fill="#fff"/>
+  <g transform="translate(20 20)">
+    <rect class="admin" width="330" height="680"/><rect class="claude" x="420" width="330" height="680"/>
+    <text class="side" x="40" y="34">Адмінка</text><text class="side" x="440" y="34">Claude Code (крок 3)</text>
+    <rect class="box" x="40" y="60" width="260" height="72" rx="8"/><text class="name" x="56" y="89">1. Вибір</text><text class="note" x="56" y="112">до 10 аніме, що мають джерела</text>
+    <rect class="box" x="40" y="190" width="260" height="72" rx="8"/><text class="name" x="56" y="219">2. Завдання</text><text class="note" x="56" y="242">готова команда для Claude Code</text>
+    <rect class="box you" x="40" y="450" width="260" height="72" rx="8"/><text class="name light" x="56" y="479">4. Ваша перевірка</text><text class="note light" x="56" y="502">схвалити, повернути, відхилити</text>
+    <rect class="box" x="40" y="580" width="260" height="72" rx="8"/><text class="name" x="56" y="609">5. Публікація</text><text class="note" x="56" y="632">у поле «Опис (українською)»</text>
+    <rect class="box" x="440" y="190" width="240" height="72" rx="8"/><text class="name" x="456" y="219">Факти</text><text class="note" x="456" y="242">нотатки з усіх джерел</text>
+    <rect class="box" x="440" y="320" width="240" height="72" rx="8"/><text class="name" x="456" y="349">Текст</text><text class="note" x="456" y="372">автор не бачить оригіналів</text>
+    <rect class="box" x="440" y="450" width="240" height="72" rx="8"/><text class="name" x="456" y="479">Перевірка</text><text class="note" x="456" y="502">звіряє текст із джерелами</text>
+    <rect class="box dash" x="440" y="580" width="240" height="72" rx="8"/><text class="name" x="456" y="609">Бракує даних</text><text class="note" x="456" y="632">опис не пишеться</text>
+    <path class="line" d="M170 132V188" marker-end="url(#arrow)"/><path class="line" d="M300 226H438" marker-end="url(#arrow)"/>
+    <path class="line" d="M500 262V318" marker-end="url(#arrow)"/><path class="line" d="M500 392V448" marker-end="url(#arrow)"/>
+    <path class="line dash" d="M570 450V394" marker-end="url(#arrow)"/><path class="line" d="M440 486H302" marker-end="url(#arrow)"/>
+    <path class="line dash" d="M250 450V356H438" marker-end="url(#arrow)"/><path class="line" d="M170 522V578" marker-end="url(#arrow)"/>
+    <path class="line dash" d="M680 226H716V616H682" marker-end="url(#arrow)"/>
+    <text class="label" x="375" y="217" text-anchor="middle">партія</text><text class="label" x="510" y="295">лише факти</text>
+    <text class="label" x="580" y="426">до 2 повторів</text><text class="label" x="375" y="477" text-anchor="middle">чернетки</text>
+    <text class="label" x="240" y="374" text-anchor="end">повернути із зауваженням</text><text class="label" x="180" y="555">схвалено</text>
+  </g>
+</svg>
