@@ -6,6 +6,7 @@ use App\Domain\AnimeImport\AnimeWriter;
 use App\Domain\AnimeImport\Contracts\AnimeDataProvider;
 use App\Domain\AnimeImport\Dto\AnimeDto;
 use App\Domain\AnimeImport\Dto\AnimeFullDto;
+use App\Domain\AnimeImport\Events\AnimeImported;
 use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\AnimeImport\Processors\RelationProcessor;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
@@ -40,13 +41,13 @@ class ImportBaseAnimeAction
                 return null;
             }
 
-            if (!$loadDetails) {
-                return $this->writer->save(new AnimeFullDto($dto), $existing, $this->baseProcessors);
-            }
+            $anime = $loadDetails
+                ? $this->writer->save($loadDetails($dto), $existing, [...$this->baseProcessors, ...$this->detailProcessors])
+                : $this->writer->save(new AnimeFullDto($dto), $existing, $this->baseProcessors);
 
-            $data = $loadDetails($dto);
+            AnimeImported::dispatch($anime);
 
-            return $this->writer->save($data, $existing, [...$this->baseProcessors, ...$this->detailProcessors]);
+            return $anime;
         } catch (Throwable $error) {
             throw AnimeImportServiceException::wrap($loadDetails ? 'Failed to import anime' : 'Failed to import base anime', $error);
         }
