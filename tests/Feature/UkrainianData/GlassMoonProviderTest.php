@@ -3,10 +3,10 @@
 namespace Tests\Feature\UkrainianData;
 
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Services\UkrainianData\Dto\PageRef;
-use App\Services\UkrainianData\Dto\SourceRecord;
-use App\Services\UkrainianData\Exceptions\SourceRequestException;
-use App\Services\UkrainianData\Providers\GlassMoonProvider;
+use App\Domain\UkrainianData\Dto\PageRef;
+use App\Domain\UkrainianData\Dto\SourceRecord;
+use App\Domain\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Providers\GlassMoonProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;

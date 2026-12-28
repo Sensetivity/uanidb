@@ -2,10 +2,10 @@
 
 namespace App\Services\UkrainianData\GlassMoon;
 
-use App\Contracts\Services\UkrainianData\GlassMoonApi;
-use App\Enums\UkDataSourceEnum;
-use App\Services\UkrainianData\Exceptions\SourceRequestException;
-use App\Services\UkrainianData\Support\SourceHttpClient;
+use App\Domain\UkrainianData\Contracts\GlassMoonApi;
+use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
+use App\Domain\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Support\SourceHttpClient;
 use Illuminate\Http\Client\Response;
 
 class LaravelGlassMoonApi implements GlassMoonApi

@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\CollectsAnimeFacts;
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\UkrainianData\AnimeNewsNetwork\AnnService;
+use App\Domain\UkrainianData\AnimeNewsNetwork\AnnService;
 use Illuminate\Console\Command;
 
 class FetchAnnCommand extends Command

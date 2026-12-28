@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\UkrainianData;
 
-use App\Services\UkrainianData\Exceptions\SourceRequestException;
-use App\Services\UkrainianData\Wikipedia\WikipediaPageParser;
+use App\Domain\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Wikipedia\WikipediaPageParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 

@@ -3,10 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Enums\UkDataSourceEnum;
-use App\Services\UkrainianData\Dto\FetchResult;
-use App\Services\UkrainianData\Dto\SourceRecord;
-use App\Services\UkrainianData\UkrainianDataService;
+use App\Domain\UkrainianData\Dto\FetchResult;
+use App\Domain\UkrainianData\Dto\SourceRecord;
+use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
+use App\Domain\UkrainianData\UkrainianDataService;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 

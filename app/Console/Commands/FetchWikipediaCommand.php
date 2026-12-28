@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\CollectsAnimeFacts;
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\UkrainianData\Wikipedia\WikipediaService;
+use App\Domain\UkrainianData\Wikipedia\WikipediaService;
 use Illuminate\Console\Command;
 
 class FetchWikipediaCommand extends Command

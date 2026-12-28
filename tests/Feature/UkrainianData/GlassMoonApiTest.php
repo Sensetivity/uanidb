@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\UkrainianData;
 
-use App\Contracts\Services\UkrainianData\GlassMoonApi;
-use App\Services\UkrainianData\Dto\PageRef;
-use App\Services\UkrainianData\Exceptions\SourceBlockedException;
-use App\Services\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Contracts\GlassMoonApi;
+use App\Domain\UkrainianData\Dto\PageRef;
+use App\Domain\UkrainianData\Exceptions\SourceBlockedException;
+use App\Domain\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Providers\GlassMoonProvider;
 use App\Services\UkrainianData\GlassMoon\LaravelGlassMoonApi;
 use App\Services\UkrainianData\GlassMoon\SaloonGlassMoonApi;
-use App\Services\UkrainianData\Providers\GlassMoonProvider;
 use Closure;
 use GuzzleHttp\RequestOptions;
 use Illuminate\Http\Client\Request;

@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\UkrainianData;
 
-use App\Enums\UkDataSourceEnum;
-use App\Services\UkrainianData\Dto\AnimeEntry;
-use App\Services\UkrainianData\Dto\RawPage;
-use App\Services\UkrainianData\Dto\SourceRecord;
-use App\Services\UkrainianData\RecordStore;
+use App\Domain\UkrainianData\Dto\AnimeEntry;
+use App\Domain\UkrainianData\Dto\RawPage;
+use App\Domain\UkrainianData\Dto\SourceRecord;
+use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
+use App\Domain\UkrainianData\RecordStore;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use RuntimeException;

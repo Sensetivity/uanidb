@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Services\UkrainianData\UkrainianDataService;
+use App\Domain\UkrainianData\UkrainianDataService;
 use Illuminate\Console\Command;
 
 class BuildUkrainianDataCommand extends Command

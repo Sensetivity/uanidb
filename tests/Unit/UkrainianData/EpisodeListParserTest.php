@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\UkrainianData;
 
-use App\Services\UkrainianData\Dto\EpisodeTitle;
-use App\Services\UkrainianData\Support\EpisodeListParser;
+use App\Domain\UkrainianData\Dto\EpisodeTitle;
+use App\Domain\UkrainianData\Support\EpisodeListParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -3,11 +3,11 @@
 namespace Tests\Feature\UkrainianData;
 
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Enums\UkDataSourceEnum;
-use App\Services\UkrainianData\Dto\PageRef;
-use App\Services\UkrainianData\Dto\SourceRecord;
-use App\Services\UkrainianData\Exceptions\SourceRequestException;
-use App\Services\UkrainianData\Providers\AniTubeProvider;
+use App\Domain\UkrainianData\Dto\PageRef;
+use App\Domain\UkrainianData\Dto\SourceRecord;
+use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
+use App\Domain\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Providers\AniTubeProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\DataProvider;

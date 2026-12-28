@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\UkrainianData;
 
-use App\Enums\UkDataSourceEnum;
-use App\Services\UkrainianData\Exceptions\SourceBlockedException;
-use App\Services\UkrainianData\Exceptions\SourceRequestException;
-use App\Services\UkrainianData\Support\SourceHttpClient;
+use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
+use App\Domain\UkrainianData\Exceptions\SourceBlockedException;
+use App\Domain\UkrainianData\Exceptions\SourceRequestException;
+use App\Domain\UkrainianData\Support\SourceHttpClient;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\TestWith;

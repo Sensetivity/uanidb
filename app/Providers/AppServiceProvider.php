@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Contracts\Services\UkrainianData\GlassMoonApi;
+use App\Domain\UkrainianData\Contracts\GlassMoonApi;
 use App\Services\UkrainianData\GlassMoon\LaravelGlassMoonApi;
 use App\Services\UkrainianData\GlassMoon\SaloonGlassMoonApi;
 use Illuminate\Contracts\Foundation\Application;

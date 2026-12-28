@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\UkrainianData;
 
-use App\Services\UkrainianData\Support\TextNormalizer;
+use App\Domain\UkrainianData\Support\TextNormalizer;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 

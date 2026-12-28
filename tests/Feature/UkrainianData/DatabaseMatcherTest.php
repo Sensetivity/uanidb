@@ -4,10 +4,10 @@ namespace Tests\Feature\UkrainianData;
 
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\UkrainianData\DatabaseMatcher;
+use App\Domain\UkrainianData\Dto\AnimeEntry;
 use App\Models\Anime;
 use App\Models\AnimeTitle;
-use App\Services\UkrainianData\DatabaseMatcher;
-use App\Services\UkrainianData\Dto\AnimeEntry;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;

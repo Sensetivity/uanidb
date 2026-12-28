@@ -3,14 +3,14 @@
 namespace Tests\Unit\UkrainianData;
 
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
-use App\Enums\DubTypeEnum;
-use App\Enums\UkDataSourceEnum;
-use App\Services\UkrainianData\Dto\AnimeEntry;
-use App\Services\UkrainianData\Dto\AudioTrack;
-use App\Services\UkrainianData\Dto\EpisodeTitle;
-use App\Services\UkrainianData\Dto\RecordWarning;
-use App\Services\UkrainianData\Dto\SourceRecord;
-use App\Services\UkrainianData\RecordMerger;
+use App\Domain\UkrainianData\Dto\AnimeEntry;
+use App\Domain\UkrainianData\Dto\AudioTrack;
+use App\Domain\UkrainianData\Dto\EpisodeTitle;
+use App\Domain\UkrainianData\Dto\RecordWarning;
+use App\Domain\UkrainianData\Dto\SourceRecord;
+use App\Domain\UkrainianData\Enums\DubTypeEnum;
+use App\Domain\UkrainianData\Enums\UkDataSourceEnum;
+use App\Domain\UkrainianData\RecordMerger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
