@@ -15,7 +15,7 @@ use Closure;
  */
 class RecordMerger
 {
-    private const SIMILARITY_PREFIX = 5;
+    private const int SIMILARITY_PREFIX = 5;
 
     public function __construct(
         private readonly RecordSplitter $splitter = new RecordSplitter(),

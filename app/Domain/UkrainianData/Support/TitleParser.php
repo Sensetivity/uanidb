@@ -10,10 +10,10 @@ use App\Domain\UkrainianData\Dto\ParsedTitle;
  */
 class TitleParser
 {
-    private const EPISODE_RANGE = '/(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?\s*(?:з|із|из)\s*([\d]+(?:\s*[-–]\s*[xхXХ?]+)?|[xхXХ?]+)/u';
-    private const SEASON_LIST = '(?:\d{1,2}\s*[-–]\s*\d{1,2}(?!\d)|\d{1,2}(?!\d)(?:\s*,\s*\d{1,2}(?!\d)(?!\s*[-–]\s*\d))*)';
-    private const TECHNICAL_WORDS = '/\b(?:BD-?Rip|BD-?Remux|BD-DVDRip|Blu-?Ray|DVD-?Rip|DVD\d?|WEB-?DL(?:-?Rip)?|WEB-?Rip|HDTV(?:Rip)?|HD-?Rip|TV-?Rip|SAT-?Rip|VHS-?Rip|\d{3,4}[pр])\b/iu';
-    private const YEARS = '[(\[]((?:19|20)\d{2})(?:\s*[-–]\s*((?:19|20)\d{2}))?[)\]]';
+    private const string EPISODE_RANGE = '/(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?\s*(?:з|із|из)\s*([\d]+(?:\s*[-–]\s*[xхXХ?]+)?|[xхXХ?]+)/u';
+    private const string SEASON_LIST = '(?:\d{1,2}\s*[-–]\s*\d{1,2}(?!\d)|\d{1,2}(?!\d)(?:\s*,\s*\d{1,2}(?!\d)(?!\s*[-–]\s*\d))*)';
+    private const string TECHNICAL_WORDS = '/\b(?:BD-?Rip|BD-?Remux|BD-DVDRip|Blu-?Ray|DVD-?Rip|DVD\d?|WEB-?DL(?:-?Rip)?|WEB-?Rip|HDTV(?:Rip)?|HD-?Rip|TV-?Rip|SAT-?Rip|VHS-?Rip|\d{3,4}[pр])\b/iu';
+    private const string YEARS = '[(\[]((?:19|20)\d{2})(?:\s*[-–]\s*((?:19|20)\d{2}))?[)\]]';
 
     public function parse(string $title): ParsedTitle
     {

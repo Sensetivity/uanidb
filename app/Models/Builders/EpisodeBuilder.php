@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class EpisodeBuilder extends Builder
 {
-    private const SYNOPSIS_DELAY_DAYS = 7;
+    private const int SYNOPSIS_DELAY_DAYS = 7;
 
     /**
      * Limit to unchecked episodes. MAL adds synopses some time after airing, so recent episodes wait.

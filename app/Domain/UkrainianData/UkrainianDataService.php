@@ -26,7 +26,7 @@ use Throwable;
  */
 class UkrainianDataService
 {
-    private const MAX_CONSECUTIVE_FAILURES = 5;
+    private const int MAX_CONSECUTIVE_FAILURES = 5;
 
     public function __construct(
         private readonly TolokaProvider $toloka,

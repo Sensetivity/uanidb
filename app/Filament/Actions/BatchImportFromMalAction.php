@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 class BatchImportFromMalAction extends Action
 {
-    private const SHOWN_UNRECOGNIZED = 10;
+    private const int SHOWN_UNRECOGNIZED = 10;
 
     public static function getDefaultName(): ?string
     {

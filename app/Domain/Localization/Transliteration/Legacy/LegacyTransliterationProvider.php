@@ -8,7 +8,7 @@ use App\Domain\Localization\Enums\TransliterationSystemEnum;
 
 class LegacyTransliterationProvider implements TransliterationProvider
 {
-    private LegacyTransliterationService $legacy;
+    private readonly LegacyTransliterationService $legacy;
 
     public function __construct()
     {

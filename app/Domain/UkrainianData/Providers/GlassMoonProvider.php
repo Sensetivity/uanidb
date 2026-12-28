@@ -27,10 +27,10 @@ use InvalidArgumentException;
  */
 class GlassMoonProvider implements SourceProvider
 {
-    private const LABELS = '/^(?:оригінальна назва|сценарій|жанр|країна|студія|серій|кінокомпанія|режисер|автор|рік(?!\p{L})|дата(?!\p{L})|кількість|тривалість|переклад|озвуч|закадров|текст(?!\p{L})|ролі|постер|контроль|редакт|робота(?!\p{L})|оформлення|субтитри|перелік|трейлер|реліз|онлайн|дякуємо)[^\s:]*(?:\s+[^\s:]+){0,4}\s*:/iu';
-    private const LANGUAGES = ['ukr' => 'uk', 'jap' => 'ja', 'jpn' => 'ja', 'eng' => 'en', 'chi' => 'zh', 'kor' => 'ko'];
-    private const SPOILER_MARK = "\u{FFFC}";
-    private const TEAM = 'Glass Moon';
+    private const string LABELS = '/^(?:оригінальна назва|сценарій|жанр|країна|студія|серій|кінокомпанія|режисер|автор|рік(?!\p{L})|дата(?!\p{L})|кількість|тривалість|переклад|озвуч|закадров|текст(?!\p{L})|ролі|постер|контроль|редакт|робота(?!\p{L})|оформлення|субтитри|перелік|трейлер|реліз|онлайн|дякуємо)[^\s:]*(?:\s+[^\s:]+){0,4}\s*:/iu';
+    private const array LANGUAGES = ['ukr' => 'uk', 'jap' => 'ja', 'jpn' => 'ja', 'eng' => 'en', 'chi' => 'zh', 'kor' => 'ko'];
+    private const string SPOILER_MARK = "\u{FFFC}";
+    private const string TEAM = 'Glass Moon';
 
     /** @var array<string, int>|null */
     private ?array $categories = null;

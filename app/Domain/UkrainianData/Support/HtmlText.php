@@ -12,8 +12,8 @@ use Dom\Text;
  */
 class HtmlText
 {
-    private const BLOCKS = ['ADDRESS', 'ARTICLE', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'LI', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TD', 'TH', 'TR', 'UL'];
-    private const IGNORED = ['NOSCRIPT', 'SCRIPT', 'STYLE'];
+    private const array BLOCKS = ['ADDRESS', 'ARTICLE', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'LI', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TD', 'TH', 'TR', 'UL'];
+    private const array IGNORED = ['NOSCRIPT', 'SCRIPT', 'STYLE'];
 
     public static function document(string $html): HTMLDocument
     {

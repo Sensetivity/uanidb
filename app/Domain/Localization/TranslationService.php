@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Log;
 class TranslationService
 {
     public function __construct(
-        private TranslationProvider $provider,
-        private string              $targetLanguage = 'UK',
+        private readonly TranslationProvider $provider,
+        private readonly string              $targetLanguage = 'UK',
     ) {}
 
     /**

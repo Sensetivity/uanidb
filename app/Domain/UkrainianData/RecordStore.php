@@ -17,7 +17,7 @@ use RuntimeException;
  */
 class RecordStore
 {
-    private const ROOT = 'uk-data';
+    private const string ROOT = 'uk-data';
 
     /**
      * @return iterable<array<string, mixed>>

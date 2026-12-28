@@ -4,7 +4,7 @@ namespace App\Domain\AnimeImport;
 
 final class MalIdParser
 {
-    private const MAX_MAL_ID = 4294967295;
+    private const int MAX_MAL_ID = 4294967295;
 
     public static function parse(string $input): ?int
     {

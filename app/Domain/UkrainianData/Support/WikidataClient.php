@@ -7,7 +7,7 @@ use App\Domain\UkrainianData\Exceptions\SourceRequestException;
 
 class WikidataClient
 {
-    private const URL = 'https://query.wikidata.org/sparql';
+    private const string URL = 'https://query.wikidata.org/sparql';
 
     public function __construct(private readonly SourceHttpClient $client) {}
 

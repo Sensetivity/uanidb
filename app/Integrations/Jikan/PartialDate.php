@@ -11,7 +11,7 @@ use DateTimeZone;
  */
 final class PartialDate extends DateTimeImmutable
 {
-    private const FORMATS = [
+    private const array FORMATS = [
         '!M j, Y' => DatePrecisionEnum::Day,
         '!M, Y' => DatePrecisionEnum::Month,
         '!Y' => DatePrecisionEnum::Year,

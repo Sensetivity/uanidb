@@ -9,7 +9,7 @@ use App\Domain\Localization\Enums\TransliterationSystemEnum;
 class TransliterationService
 {
     public function __construct(
-        private TransliterationProvider $provider,
+        private readonly TransliterationProvider $provider,
     ) {}
 
     /**

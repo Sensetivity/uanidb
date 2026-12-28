@@ -14,7 +14,7 @@ use Closure;
  */
 class WikipediaService
 {
-    private const LICENSE = 'CC BY-SA 4.0';
+    private const string LICENSE = 'CC BY-SA 4.0';
 
     public function __construct(
         private readonly SourceHttpClient $client,

@@ -11,8 +11,8 @@ use Dom\Element;
  */
 class WikipediaPageParser
 {
-    private const IGNORED = 'table, figure, style, script, sup.reference, .mw-editsection, .mw-empty-elt, .hatnote, .navbox, .noprint, .infobox, .reflist, .metadata, .thumb';
-    private const PLOT = '/^(?:(?:короткий |загальний )?(?:сюжет|опис сюжету|фабула|синопсис|завʼязка|зав\'язка)(?!\p{L})|(?:plot|premise|synopsis|story|storyline|summary)\b)/iu';
+    private const string IGNORED = 'table, figure, style, script, sup.reference, .mw-editsection, .mw-empty-elt, .hatnote, .navbox, .noprint, .infobox, .reflist, .metadata, .thumb';
+    private const string PLOT = '/^(?:(?:короткий |загальний )?(?:сюжет|опис сюжету|фабула|синопсис|завʼязка|зав\'язка)(?!\p{L})|(?:plot|premise|synopsis|story|storyline|summary)\b)/iu';
 
     /**
      * @return array{title: string, revision: int|null, modified_at: string|null, intro: string|null, plot_opening: string|null, plot: list<array{heading: string, text: string}>}

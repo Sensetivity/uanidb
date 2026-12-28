@@ -15,11 +15,11 @@ use SimpleXMLElement;
 
 class AniDbTitleImportProvider implements TitleImportProvider
 {
-    private const EPISODE_API_DELAY = 2; // seconds between API requests
-    private const EPISODE_CACHE_TTL = 604800; // 7 days in seconds
-    private const TITLES_CACHE_FILE = 'anidb/titles.xml';
-    private const TITLES_CACHE_TTL = 86400; // 24 hours in seconds
-    private const TITLES_DUMP_URL = 'https://anidb.net/api/anime-titles.xml.gz';
+    private const int EPISODE_API_DELAY = 2; // seconds between API requests
+    private const int EPISODE_CACHE_TTL = 604800; // 7 days in seconds
+    private const string TITLES_CACHE_FILE = 'anidb/titles.xml';
+    private const int TITLES_CACHE_TTL = 86400; // 24 hours in seconds
+    private const string TITLES_DUMP_URL = 'https://anidb.net/api/anime-titles.xml.gz';
 
     public function __construct(
         private readonly string $client,

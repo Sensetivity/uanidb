@@ -16,7 +16,7 @@ use LogicException;
 
 final readonly class BaseImportReservation
 {
-    public const OPERATION = 'base_import';
+    public const string OPERATION = 'base_import';
 
     public function __construct(
         public int $malId,

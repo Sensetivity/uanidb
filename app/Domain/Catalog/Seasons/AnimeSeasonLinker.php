@@ -15,7 +15,7 @@ class AnimeSeasonLinker
     /**
      * Anime often starts a few days before the season it belongs to.
      */
-    private const EARLY_START_DAYS = 14;
+    private const int EARLY_START_DAYS = 14;
 
     /**
      * Link an anime to a season whose MAL list contains it.

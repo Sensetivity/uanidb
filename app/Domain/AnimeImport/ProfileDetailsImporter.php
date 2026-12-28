@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\Log;
 final readonly class ProfileDetailsImporter
 {
     /** MAL can answer with a block page and HTTP 200, so a long run of unreadable pages also stops the batch. */
-    private const MAX_CONSECUTIVE_FAILURES = 10;
+    private const int MAX_CONSECUTIVE_FAILURES = 10;
 
-    private const MAX_CONSECUTIVE_NETWORK_FAILURES = 3;
+    private const int MAX_CONSECUTIVE_NETWORK_FAILURES = 3;
 
     public function __construct(private AnimeDataProvider $provider) {}
 

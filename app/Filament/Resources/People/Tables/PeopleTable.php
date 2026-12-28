@@ -30,8 +30,8 @@ class PeopleTable
 {
     use HasProfileDetailsFilters;
 
-    private const SEIYUU = 'Сейю';
-    private const VOICE_ACTOR = 'Актор озвучення';
+    private const string SEIYUU = 'Сейю';
+    private const string VOICE_ACTOR = 'Актор озвучення';
 
     public static function configure(Table $table): Table
     {

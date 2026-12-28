@@ -9,9 +9,9 @@ use DeepL\TooManyRequestsException;
 
 class DeepLTranslationProvider implements UsageAwareProvider
 {
-    private const RETRY_DELAYS = [5, 15, 30];
+    private const array RETRY_DELAYS = [5, 15, 30];
 
-    private DeepLClient $translator;
+    private readonly DeepLClient $translator;
 
     public function __construct(string $apiKey)
     {

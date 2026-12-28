@@ -9,11 +9,11 @@ use App\Domain\UkrainianData\Dto\EpisodeTitle;
  */
 class EpisodeListParser
 {
-    private const EPISODE = '/^(?:серія|епізод|episode|ep\.?)?\s*[#№]?\s*(\d{1,4})\s*(?:серія|епізод)?\s*(?:\(\d+\)\s*)?(?:[.):|–—-]+\s*|(?<=\d\d)\s+(?=[\p{Lu}«"“]))(.*\p{L}.*|\d.*)$/iu';
-    private const RANGE = '/^\d+\s*[-–—]\s*\d+\.?\s*(?:$|\(|(?:сер\p{L}*|епіз\p{L}*|з|із|из)(?!\p{L}))/iu';
-    private const SEASON = '/^(?:(?:[сc]езон|season)\s*(\d{1,2})|(\d{1,2})\s*(?:-?й)?\s+(?:[сc]езон|season))(?!\d)\s*(?:$|[(\[:.]|[-–—]\s*(?!\d))(?!.*(?:скрін|media|знімк))/iu';
-    private const SEVERAL = '/^(\d{1,4})[-–—](\d{1,4})\s*[.:)|–—-]\s*(\p{L}.*)$/u';
-    private const TIME = '/^\d{1,2}(?::\d{2}){1,2}\s*(?:хв\.?)?$/u';
+    private const string EPISODE = '/^(?:серія|епізод|episode|ep\.?)?\s*[#№]?\s*(\d{1,4})\s*(?:серія|епізод)?\s*(?:\(\d+\)\s*)?(?:[.):|–—-]+\s*|(?<=\d\d)\s+(?=[\p{Lu}«"“]))(.*\p{L}.*|\d.*)$/iu';
+    private const string RANGE = '/^\d+\s*[-–—]\s*\d+\.?\s*(?:$|\(|(?:сер\p{L}*|епіз\p{L}*|з|із|из)(?!\p{L}))/iu';
+    private const string SEASON = '/^(?:(?:[сc]езон|season)\s*(\d{1,2})|(\d{1,2})\s*(?:-?й)?\s+(?:[сc]езон|season))(?!\d)\s*(?:$|[(\[:.]|[-–—]\s*(?!\d))(?!.*(?:скрін|media|знімк))/iu';
+    private const string SEVERAL = '/^(\d{1,4})[-–—](\d{1,4})\s*[.:)|–—-]\s*(\p{L}.*)$/u';
+    private const string TIME = '/^\d{1,2}(?::\d{2}){1,2}\s*(?:хв\.?)?$/u';
 
     /**
      * @param list<string> $lines

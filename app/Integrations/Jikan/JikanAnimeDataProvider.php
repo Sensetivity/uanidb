@@ -48,8 +48,8 @@ use Jikan\Request\Top\TopAnimeRequest;
 
 final readonly class JikanAnimeDataProvider implements AnimeDataProvider
 {
-    private const PAGE_SIZE = 25;
-    private const SOCIAL_HOSTS = ['x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'youtube.com', 'youtu.be', 'tiktok.com', 'weibo.com', 'line.me', 'note.com', 'ameblo.jp', 'wikipedia.org', 'linkedin.com', 'threads.net', 'bsky.app', 'discord.gg', 'pixiv.net', 'twitch.tv', 'vimeo.com', 'bilibili.com'];
+    private const int PAGE_SIZE = 25;
+    private const array SOCIAL_HOSTS = ['x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'youtube.com', 'youtu.be', 'tiktok.com', 'weibo.com', 'line.me', 'note.com', 'ameblo.jp', 'wikipedia.org', 'linkedin.com', 'threads.net', 'bsky.app', 'discord.gg', 'pixiv.net', 'twitch.tv', 'vimeo.com', 'bilibili.com'];
 
     public function __construct(
         private MalClient $client,

@@ -16,8 +16,8 @@ use Throwable;
  */
 class RecordSplitter
 {
-    private const FIXED_FIELDS = ['schema_version', 'id', 'source', 'url', 'section', 'fetched_at', 'record_hash'];
-    private const OVERRIDE_KEYS = ['record_hash', 'fields', 'same_as', 'not_same_as', 'parts', 'note'];
+    private const array FIXED_FIELDS = ['schema_version', 'id', 'source', 'url', 'section', 'fetched_at', 'record_hash'];
+    private const array OVERRIDE_KEYS = ['record_hash', 'fields', 'same_as', 'not_same_as', 'parts', 'note'];
 
     /**
      * @param array<string, mixed>|null $override

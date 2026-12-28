@@ -16,10 +16,10 @@ use App\Domain\UkrainianData\Support\WikidataClient;
  */
 class AnnService
 {
-    private const API_URL = 'https://cdn.animenewsnetwork.com/encyclopedia/api.xml';
-    private const ATTRIBUTION = 'Anime News Network';
-    private const BATCH = 50;
-    private const PAGE_URL = 'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=';
+    private const string API_URL = 'https://cdn.animenewsnetwork.com/encyclopedia/api.xml';
+    private const string ATTRIBUTION = 'Anime News Network';
+    private const int BATCH = 50;
+    private const string PAGE_URL = 'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=';
 
     public function __construct(
         private readonly SourceHttpClient $client,

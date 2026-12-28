@@ -9,7 +9,7 @@ use Normalizer;
  */
 class TextNormalizer
 {
-    private const SEASON_PATTERNS = [
+    private const array SEASON_PATTERNS = [
         '/\b(?:season|[сc]езон)\s*(\d{1,2})\b/iu',
         '/\b(\d{1,2})(?:st|nd|rd|th)\s+season\b/iu',
         '/\b(\d{1,2})(?:-?(?:й|ий))?\s+[сc]езон\b/iu',

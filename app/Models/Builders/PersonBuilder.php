@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class PersonBuilder extends Builder
 {
-    private const KEY_STAFF_ROLES = [
+    private const array KEY_STAFF_ROLES = [
         'Director',
         'Original Creator',
         'Series Composition',

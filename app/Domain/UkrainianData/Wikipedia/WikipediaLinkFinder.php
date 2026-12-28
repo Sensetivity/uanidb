@@ -9,9 +9,9 @@ use App\Domain\UkrainianData\Support\WikidataClient;
  */
 class WikipediaLinkFinder
 {
-    private const LANGUAGES = ['en', 'uk'];
-    private const OWN_ARTICLE = '?subject wdt:P4086 ?mal .';
-    private const RELATED_ARTICLE = '?item wdt:P4086 ?mal ; (wdt:P144|wdt:P179|wdt:P361) ?subject . BIND(EXISTS { ?item wdt:P144 ?subject } AS ?isSource)';
+    private const array LANGUAGES = ['en', 'uk'];
+    private const string OWN_ARTICLE = '?subject wdt:P4086 ?mal .';
+    private const string RELATED_ARTICLE = '?item wdt:P4086 ?mal ; (wdt:P144|wdt:P179|wdt:P361) ?subject . BIND(EXISTS { ?item wdt:P144 ?subject } AS ?isSource)';
 
     public function __construct(private readonly WikidataClient $wikidata) {}
 

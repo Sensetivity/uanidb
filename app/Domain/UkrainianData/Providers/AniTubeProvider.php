@@ -27,8 +27,8 @@ use InvalidArgumentException;
 class AniTubeProvider implements SourceProvider
 {
     public const PAGE_URL = '#^https?://anitube\.in\.ua/(\d+)-[^/]+\.html$#';
-    private const BADGES = '.dubsub, .ukr, .sub';
-    private const LIST_URL = 'https://anitube.in.ua/anime/';
+    private const string BADGES = '.dubsub, .ukr, .sub';
+    private const string LIST_URL = 'https://anitube.in.ua/anime/';
 
     public function __construct(
         private readonly SourceHttpClient $client,
