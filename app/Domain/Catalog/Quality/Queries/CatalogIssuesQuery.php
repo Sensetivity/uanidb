@@ -32,7 +32,7 @@ final class CatalogIssuesQuery
             $counts->selectSub(Anime::query()->withCatalogIssue($issue)->selectRaw('count(*)'), $issue->value);
         }
 
-        return array_map('intval', (array) $counts->first());
+        return array_map(intval(...), (array) $counts->first());
     }
 
     public function forIssue(CatalogIssueEnum $issue): AnimeBuilder

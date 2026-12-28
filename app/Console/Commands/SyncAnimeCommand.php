@@ -46,7 +46,7 @@ class SyncAnimeCommand extends Command
 
             foreach ($batch as $anime) {
                 $jobs = $scheduler->determineSyncJobs($anime);
-                $jobNames = array_map(fn (string $class): string => class_basename($class), $jobs);
+                $jobNames = array_map(class_basename(...), $jobs);
                 $this->line("  [{$anime->sync_priority}] {$anime->title} (MAL: {$anime->mal_id}) → " . implode(', ', $jobNames));
             }
 
