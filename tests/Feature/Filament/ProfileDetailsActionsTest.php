@@ -73,6 +73,7 @@ class ProfileDetailsActionsTest extends TestCase
                 japaneseName: 'スタジオ',
                 establishedAt: CarbonImmutable::parse('2018-03-14'),
                 logoUrl: 'https://cdn.myanimelist.net/logo',
+                website: 'https://studio.example/',
             ));
 
         (new ImportProfileDetailsJob($studio))->handle($this->app->make(ProfileDetailsImporter::class));
@@ -80,6 +81,7 @@ class ProfileDetailsActionsTest extends TestCase
         $studio->refresh();
         $this->assertSame('Власний опис', $studio->about);
         $this->assertSame('スタジオ', $studio->name_japanese);
+        $this->assertSame('https://studio.example/', $studio->website);
         $this->assertSame('2018-03-14', $studio->established_at?->toDateString());
         $this->assertSame('https://cdn.myanimelist.net/logo', $studio->logo_display_url);
         $this->assertNotNull($studio->details_synced_at);

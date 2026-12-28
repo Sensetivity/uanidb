@@ -15,14 +15,16 @@ class ImportDetails extends Command
      *
      * @var string
      */
-    protected $description = 'Import missing character, people and episode details from MAL';
+    protected $description = 'Import missing studio, character, people and episode details from MAL';
 
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'import:details {--limit=100 : Maximum profiles to import per run}';
+    protected $signature = 'import:details
+        {--limit=100 : Maximum profiles to import per run}
+        {--studios : Import only studios}';
 
     /**
      * Execute the console command.
@@ -38,7 +40,7 @@ class ImportDetails extends Command
 
         $this->disableMemoryHogs();
 
-        $result = $importer->importBatch((int) $limit);
+        $result = $importer->importBatch((int) $limit, (bool) $this->option('studios'));
         $this->info("Processed {$result['processed']} profile(s), {$result['failed']} failed.");
 
         if ($result['stopped']) {

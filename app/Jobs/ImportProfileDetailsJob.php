@@ -29,10 +29,6 @@ class ImportProfileDetailsJob implements ShouldQueue
     public function handle(ProfileDetailsImporter $importer): void
     {
         $importer->import($this->record);
-
-        if ($this->record instanceof Studio) {
-            DownloadStudioLogoJob::dispatch($this->record);
-        }
     }
 
     /** @return list<JikanRateLimitMiddleware> */

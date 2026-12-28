@@ -116,6 +116,22 @@ class JikanImportTest extends TestCase
         $this->assertSame(3, $http->getRequestsCount());
     }
 
+    public function test_studio_website_is_read_from_a_page_without_resources(): void
+    {
+        config(['services.anime_import.cache_store' => 'array', 'services.anime_import.api_delay' => 0]);
+        $provider = new JikanAnimeDataProvider(new CachedMalClient(new MockHttpClient(new MockResponse(<<<'HTML'
+            <html><head><meta property="og:url" content="https://myanimelist.net/anime/producer/11/Madhouse"></head><body>
+            <div id="contentWrapper"><h1 class="title-name">Madhouse</h1>
+            <div id="content">
+                <div><div class="logo"><img data-src="https://cdn.myanimelist.net/logo"></div>
+                    <div class="user-profile-sns mb16"><span><a href="https://www.madhouse.co.jp/">madhouse.co.jp</a></span></div></div>
+                <div><div class="navi-seasonal"><div><ul><li>All (1)</li></ul></div></div></div>
+            </div></div></body></html>
+            HTML))));
+
+        $this->assertSame('https://www.madhouse.co.jp/', $provider->getStudioDetails(11)?->website);
+    }
+
     private function episodePage(?int $number, bool $hasNextPage): string
     {
         $link = $hasNextPage ? '<a class="link" href="?offset=100">2</a>' : '';

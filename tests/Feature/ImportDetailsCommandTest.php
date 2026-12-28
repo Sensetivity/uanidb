@@ -6,14 +6,17 @@ use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\EpisodeDto;
 use App\Dto\ProfileDetailsDto;
 use App\Enums\CharacterRoleEnum;
+use App\Jobs\DownloadStudioLogoJob;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\Person;
+use App\Models\Studio;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Jikan\Exception\BadResponseException;
 use Jikan\Exception\ParserException;
@@ -158,6 +161,30 @@ class ImportDetailsCommandTest extends TestCase
         $this->artisan('import:details')->assertFailed();
 
         $this->assertSame(12, Character::query()->whereNull('details_synced_at')->count());
+    }
+
+    public function test_studios_can_be_imported_alone_and_come_first_in_a_full_batch(): void
+    {
+        Bus::fake(DownloadStudioLogoJob::class);
+        $character = Character::factory()->create();
+        $studio = Studio::factory()->create();
+        Studio::factory()->create(['details_synced_at' => now()]);
+        Studio::factory()->create(['mal_id' => null]);
+        $this->provider->shouldReceive('getStudioDetails')->once()->with($studio->mal_id)->andReturn(new ProfileDetailsDto('Про студію'));
+
+        $this->artisan('import:details', ['--studios' => true])->expectsOutputToContain('Processed 1 profile(s)')->assertSuccessful();
+
+        $this->assertSame('Про студію', $studio->refresh()->about);
+        $this->assertNull($character->refresh()->details_synced_at);
+        Bus::assertDispatchedTimes(DownloadStudioLogoJob::class, 1);
+
+        $second = Studio::factory()->create();
+        $this->provider->shouldReceive('getStudioDetails')->once()->with($second->mal_id)->andReturn(new ProfileDetailsDto());
+
+        $this->artisan('import:details', ['--limit' => 1])->assertSuccessful();
+
+        $this->assertNotNull($second->refresh()->details_synced_at);
+        $this->assertNull($character->refresh()->details_synced_at);
     }
 
     protected function setUp(): void

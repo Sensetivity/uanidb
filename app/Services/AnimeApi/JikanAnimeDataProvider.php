@@ -47,6 +47,7 @@ use Jikan\Request\Top\TopAnimeRequest;
 final readonly class JikanAnimeDataProvider implements AnimeDataProvider
 {
     private const PAGE_SIZE = 25;
+    private const SOCIAL_HOSTS = ['x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'youtube.com', 'youtu.be', 'tiktok.com', 'weibo.com', 'line.me', 'note.com', 'ameblo.jp', 'wikipedia.org', 'linkedin.com', 'threads.net', 'bsky.app', 'discord.gg', 'pixiv.net', 'twitch.tv', 'vimeo.com', 'bilibili.com'];
 
     public function __construct(
         private MalClient $client,
@@ -272,6 +273,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             japaneseName: $this->plainText($japaneseTitle?->getTitle()),
             establishedAt: $established ? CarbonImmutable::instance($established) : null,
             logoUrl: MalStudioLogo::realUrl($studio->getImages()->getJpg()->getImageUrl()),
+            website: $this->officialSite($studio->getExternalLinks()),
         );
     }
 
@@ -362,6 +364,24 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
     private function halfPage(array $items, int $page): array
     {
         return array_values(array_slice($items, (($page - 1) % 2) * self::PAGE_SIZE, self::PAGE_SIZE));
+    }
+
+    /**
+     * MAL lists official sites and social networks together.
+     *
+     * @param array<Url> $links
+     */
+    private function officialSite(array $links): ?string
+    {
+        $site = array_find($links, static function (Url $link): bool {
+            $host = strtolower((string) parse_url($link->getUrl(), PHP_URL_HOST));
+
+            return $host !== ''
+                && in_array(parse_url($link->getUrl(), PHP_URL_SCHEME), ['http', 'https'], true)
+                && ! array_any(self::SOCIAL_HOSTS, static fn (string $social): bool => $host === $social || str_ends_with($host, ".{$social}"));
+        });
+
+        return $site?->getUrl();
     }
 
     private function plainText(?string $text): ?string

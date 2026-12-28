@@ -14,6 +14,7 @@ use Jikan\Model\Anime\Episodes;
 use Jikan\Model\Anime\PromoListItem;
 use Jikan\Model\Character\Character;
 use Jikan\Model\Common\Title;
+use Jikan\Model\Common\Url;
 use Jikan\Model\Common\YoutubeMeta;
 use Jikan\Model\Person\Person;
 use Jikan\Model\Producer\Producer;
@@ -213,6 +214,10 @@ class JikanAnimeDataProviderTest extends TestCase
     {
         $studio = $this->createStub(Producer::class);
         $studio->method('getAbout')->willReturn('Tom &amp; Jerry studio');
+        $studio->method('getExternalLinks')->willReturn([
+            new Url('x.com', 'https://x.com/OneWOstudio'),
+            new Url('100studio.jp', 'https://100studio.jp/'),
+        ]);
         $studio->method('getEstablished')->willReturn(new \DateTimeImmutable('2018-03-14'));
         $studio->method('getImages')->willReturnOnConsecutiveCalls(
             WrapImageResource::factory('https://cdn.myanimelist.net/s/common/company_logos/logo'),
@@ -230,6 +235,7 @@ class JikanAnimeDataProviderTest extends TestCase
         $this->assertSame('Tom & Jerry studio', $details?->about);
         $this->assertSame('ワンダブルオースタジオ', $details->japaneseName);
         $this->assertSame('2018-03-14', $details->establishedAt?->toDateString());
+        $this->assertSame('https://100studio.jp/', $details->website);
         $this->assertSame('https://cdn.myanimelist.net/s/common/company_logos/logo', $details->logoUrl);
         $this->assertNull($provider->getStudioDetails(1)?->logoUrl);
     }

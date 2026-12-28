@@ -5,6 +5,7 @@ namespace App\Services\ProfileDetails;
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\EpisodeDto;
 use App\Enums\CharacterRoleEnum;
+use App\Jobs\DownloadStudioLogoJob;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
@@ -62,7 +63,8 @@ final readonly class ProfileDetailsImporter
                     $record instanceof Studio => [
                         'name_japanese' => $japaneseName,
                         'established_at' => $details->establishedAt,
-                        'source_logo_url' => $details->logoUrl,
+                        'source_logo_url' => $this->fittingUrl($details->logoUrl),
+                        'website' => $this->fittingUrl($details->website),
                     ],
                     $record instanceof Person => ['japanese_name' => $japaneseName, 'birth_date' => $details->birthDate],
                     default => ['japanese_name' => $japaneseName],
@@ -77,17 +79,20 @@ final readonly class ProfileDetailsImporter
         }
 
         $this->markAsProcessed($record);
+        if ($record instanceof Studio) {
+            DownloadStudioLogoJob::dispatch($record);
+        }
 
         return true;
     }
 
     /** @return array{processed: int, failed: int, stopped: bool} */
-    public function importBatch(int $limit): array
+    public function importBatch(int $limit, bool $onlyStudios = false): array
     {
         $processed = $failed = $failuresInRow = $networkFailuresInRow = 0;
         $unreadable = [];
 
-        foreach ($this->nextBatch($limit) as $record) {
+        foreach ($this->nextBatch($limit, $onlyStudios) as $record) {
             try {
                 $this->import($record);
                 $processed++;
@@ -126,6 +131,14 @@ final readonly class ProfileDetailsImporter
         return $anime ? $this->provider->getEpisodeDetails((int) $anime->mal_id, (int) $episode->mal_id) : null;
     }
 
+    /**
+     * A cut link would not open, so one longer than its column is skipped.
+     */
+    private function fittingUrl(?string $url): ?string
+    {
+        return mb_strlen((string) $url) > 255 ? null : $url;
+    }
+
     /** @return array{type: string, id: int, mal_id: int|null} */
     private function logContext(Character|Person|Episode|Studio $record): array
     {
@@ -138,16 +151,21 @@ final readonly class ProfileDetailsImporter
         $record->save();
     }
 
-    /** @return Collection<int, Character|Person|Episode> */
-    private function nextBatch(int $limit): Collection
+    /** @return Collection<int, Character|Person|Episode|Studio> */
+    private function nextBatch(int $limit, bool $onlyStudios): Collection
     {
+        $studios = Studio::query()->pendingDetails();
         $mainCharacters = Character::query()->pendingDetails()
             ->whereHas('animes', fn ($animes) => $animes->where('anime_character.role', CharacterRoleEnum::Main));
         $people = Person::query()->pendingDetails()->withKeyRoles();
 
-        /** @var Collection<int, Character|Person|Episode> $batch */
+        $queries = $onlyStudios
+            ? [$studios]
+            : [$studios, $mainCharacters, $people, Character::query()->pendingDetails(), Episode::query()->pendingDetails()];
+
+        /** @var Collection<int, Character|Person|Episode|Studio> $batch */
         $batch = collect();
-        foreach ([$mainCharacters, $people, Character::query()->pendingDetails(), Episode::query()->pendingDetails()] as $query) {
+        foreach ($queries as $query) {
             $remaining = $limit - $batch->count();
             if ($remaining < 1) {
                 break;

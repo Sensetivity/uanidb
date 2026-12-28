@@ -12,5 +12,6 @@ readonly class ProfileDetailsDto
         public ?CarbonInterface $birthDate = null,
         public ?CarbonInterface $establishedAt = null,
         public ?string $logoUrl = null,
+        public ?string $website = null,
     ) {}
 }
