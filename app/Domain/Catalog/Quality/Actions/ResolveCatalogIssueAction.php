@@ -10,11 +10,11 @@ use App\Domain\Catalog\Quality\Queries\CatalogIssuesQuery;
 use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 
-final class ResolveCatalogIssueAction
+final readonly class ResolveCatalogIssueAction
 {
     public function __construct(
-        private readonly CatalogIssuesQuery $issues,
-        private readonly DispatchAnimeImportAction $dispatch,
+        private CatalogIssuesQuery $issues,
+        private DispatchAnimeImportAction $dispatch,
     ) {}
 
     /** @param array<int, int|string> $ids */
