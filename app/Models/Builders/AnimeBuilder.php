@@ -21,6 +21,14 @@ class AnimeBuilder extends Builder
         SQL;
 
     /**
+     * Imported anime whose sources for a description were not looked for yet.
+     */
+    public function awaitingSources(): self
+    {
+        return $this->whereNotNull('mal_id')->whereNotNull('last_synced_at')->whereNull('sources_collected_at');
+    }
+
+    /**
      * Filter by genre slugs (lowercased mal_title) or IDs.
      *
      * @param  string[]|int[]  $genres

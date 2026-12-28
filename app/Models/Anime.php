@@ -57,6 +57,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property float|null $popularity MAL popularity rank, 1 is the most popular
  * @property string|null $source_image_url Original image URL from API
  * @property Carbon|null $last_synced_at When last successfully synced from API
+ * @property Carbon|null $sources_collected_at When sources for its description were last looked for
  * @property float $sync_priority Cached priority score for sync ordering
  * @property int $failed_sync_count Consecutive sync failures for backoff
  * @property Carbon|null $created_at
@@ -118,6 +119,7 @@ class Anime extends BaseModel implements HasMedia
         'rank' => 'integer',
         'popularity' => 'float',
         'last_synced_at' => 'datetime',
+        'sources_collected_at' => 'datetime',
         'sync_priority' => 'float',
         'failed_sync_count' => 'integer',
     ];
