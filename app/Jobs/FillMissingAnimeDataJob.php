@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\CatalogIssueEnum;
 use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Anime;
@@ -25,7 +26,9 @@ class FillMissingAnimeDataJob implements ShouldQueue
     public function __construct(
         private readonly int $animeId,
         private readonly CatalogIssueEnum $issue,
-    ) {}
+    ) {
+        $this->onQueue(ImportQueueEnum::Imports->queue());
+    }
 
     public function handle(AnimeImportService $service): void
     {
@@ -36,7 +39,7 @@ class FillMissingAnimeDataJob implements ShouldQueue
             } elseif (! $service->fillMissingData($anime, $this->issue)) {
                 $log->markAsFailed('MAL не повернув потрібних даних. Картку залишено без змін.');
             }
-        }, trackSync: false);
+        });
     }
 
     /** @return list<JikanRateLimitMiddleware> */

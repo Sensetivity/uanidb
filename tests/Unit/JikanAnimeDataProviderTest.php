@@ -2,8 +2,10 @@
 
 namespace Tests\Unit;
 
+use App\Enums\AnimeTypeEnum;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
 use App\Services\AnimeApi\JikanAnimeDataProvider;
+use App\Services\AnimeApi\JikanAnimeMapper;
 use Jikan\Exception\BadResponseException;
 use Jikan\Model\Anime\AnimeEpisode;
 use Jikan\Model\Anime\AnimeVideos;
@@ -13,6 +15,12 @@ use Jikan\Model\Anime\PromoListItem;
 use Jikan\Model\Character\Character;
 use Jikan\Model\Common\YoutubeMeta;
 use Jikan\Model\Person\Person;
+use Jikan\Model\Search\AnimeSearch;
+use Jikan\Model\Search\AnimeSearchListItem;
+use Jikan\Model\Seasonal\Seasonal;
+use Jikan\Model\Seasonal\SeasonalAnime;
+use Jikan\Model\Top\TopAnime;
+use Jikan\Model\Top\TopAnimeListItem;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeEpisodesRequest;
 use PHPUnit\Framework\TestCase;
@@ -99,6 +107,27 @@ class JikanAnimeDataProviderTest extends TestCase
         $this->assertSame([4.4, null], array_column($episodes, 'rating'));
     }
 
+    public function test_full_and_summary_payloads_preserve_identity_and_optional_fields(): void
+    {
+        $summary = ['mal_id' => 42, 'type' => 'TV Special', 'title' => 'Example'];
+        $item = (new JikanAnimeMapper())->map($summary);
+        $this->assertSame(42, $item->malId);
+        $this->assertSame(AnimeTypeEnum::SPECIAL, $item->type);
+        $this->assertNull($item->airedFrom);
+        $this->assertNull($item->duration);
+        $this->assertSame([], $item->titles);
+
+        $full = (new JikanAnimeMapper())->map($summary + [
+            'aired' => ['from' => '2020-03-01', 'to' => '2020-04-01'],
+            'duration' => '1 hr 45 min',
+            'titles' => [['type' => 'English', 'title' => 'Translated']],
+        ]);
+        $this->assertSame('2020-03-01', $full->airedFrom->toDateString());
+        $this->assertSame('2020-04-01', $full->airedTo->toDateString());
+        $this->assertSame(105, $full->duration);
+        $this->assertSame('Translated', $full->titles[0]->title);
+    }
+
     public function test_get_anime_videos_maps_promo_trailers_and_skips_missing_urls(): void
     {
         $trailer = $this->createStub(YoutubeMeta::class);
@@ -128,6 +157,45 @@ class JikanAnimeDataProviderTest extends TestCase
         $this->expectException(JikanAnimeApiClientException::class);
         $this->expectExceptionMessage('Malformed payload');
         (new JikanAnimeDataProvider($client))->getAnimeVideos(1);
+    }
+
+    public function test_list_responses_map_only_available_anime_details(): void
+    {
+        $found = $this->createStub(AnimeSearchListItem::class);
+        $seasonal = $this->createStub(SeasonalAnime::class);
+        $ranked = $this->createStub(TopAnimeListItem::class);
+        foreach ([$found, $seasonal, $ranked] as $item) {
+            $item->method('getMalId')->willReturn(42);
+            $item->method('getTitle')->willReturn('Example');
+            $item->method('getType')->willReturn('TV Special');
+        }
+        $found->method('getSynopsis')->willReturn('Search result');
+        $ranked->method('getRank')->willReturn(8);
+
+        $search = $this->createStub(AnimeSearch::class);
+        $search->method('getResults')->willReturn([$found]);
+        $season = $this->createStub(Seasonal::class);
+        $season->method('getAnime')->willReturn([$seasonal]);
+        $top = $this->createStub(TopAnime::class);
+        $top->method('getResults')->willReturn([$ranked]);
+        $client = $this->createStub(MalClient::class);
+        $client->method('getAnimeSearch')->willReturn($search);
+        $client->method('getSeasonal')->willReturn($season);
+        $client->method('getTopAnime')->willReturn($top);
+        $provider = new JikanAnimeDataProvider($client);
+
+        $result = $provider->searchAnime('Example')[0];
+        $premiere = $provider->getSeasonalAnime(2023, 'spring')[0];
+        $ranking = $provider->getTopAnime()[0];
+        foreach ([$result, $premiere, $ranking] as $dto) {
+            $this->assertSame(42, $dto->malId);
+            $this->assertSame(AnimeTypeEnum::SPECIAL, $dto->type);
+            $this->assertNull($dto->duration);
+        }
+        $this->assertSame('Search result', $result->synopsis);
+        $this->assertSame([2023, 'spring'], [$premiere->year, $premiere->season]);
+        $this->assertSame(8, $ranking->rank);
+        $this->assertNull($ranking->synopsis);
     }
 
     public function test_missing_promos_return_an_empty_list(): void

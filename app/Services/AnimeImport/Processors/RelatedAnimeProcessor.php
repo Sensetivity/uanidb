@@ -3,50 +3,45 @@
 namespace App\Services\AnimeImport\Processors;
 
 use App\Dto\AnimeFullDto;
+use App\Dto\RelatedAnimeEntryDto;
+use App\Dto\RelatedAnimeGroupDto;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\MalEntryTypeEnum;
 use App\Models\Anime;
+use Illuminate\Support\Collection;
 
 class RelatedAnimeProcessor implements RelationProcessor
 {
-    public function clear(Anime $anime): void
-    {
-        $anime->relatedAnime()->detach();
-    }
-
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
-        if (empty($dto->anime->relatedAnime)) {
-            return;
+        $relationTypes = collect($dto->anime->relatedAnime)->flatMap(
+            fn (RelatedAnimeGroupDto $group): Collection => collect($group->entries)
+                ->filter(static fn (RelatedAnimeEntryDto $entry): bool => $entry->type === MalEntryTypeEnum::Anime
+                    && $entry->malId > 0 && trim($entry->name) !== '')
+                ->map(fn (RelatedAnimeEntryDto $entry): array => [
+                    'id' => $this->findOrCreatePlaceholder($entry)->id,
+                    'relation_type' => $group->relation,
+                ]),
+        );
+
+        if ($relationTypes->isNotEmpty()) {
+            $anime->relatedAnime()->sync($relationTypes
+                ->mapWithKeys(static fn (array $related): array => [$related['id'] => ['relation_type' => $related['relation_type']]])
+                ->all());
         }
+    }
 
-        $pivotData = [];
-
-        foreach ($dto->anime->relatedAnime as $relation) {
-            foreach ($relation->entries as $entry) {
-                if ($entry->type !== MalEntryTypeEnum::Anime) {
-                    continue;
-                }
-
-                $relatedAnime = Anime::query()->withTrashed()->firstOrCreate(
-                    ['mal_id' => $entry->malId],
-                    [
-                        'title' => $entry->name,
-                        'type' => AnimeTypeEnum::UNKNOWN,
-                        'status' => AnimeStatusEnum::NOT_YET_AIRED,
-                        'aired_unknown' => false,
-                    ],
-                );
-
-                $pivotData[$relatedAnime->id] = [
-                    'relation_type' => $relation->relation,
-                ];
-            }
-        }
-
-        if (! empty($pivotData)) {
-            $anime->relatedAnime()->sync($pivotData);
-        }
+    private function findOrCreatePlaceholder(RelatedAnimeEntryDto $entry): Anime
+    {
+        return Anime::query()->withTrashed()->firstOrCreate(
+            ['mal_id' => $entry->malId],
+            [
+                'title' => $entry->name,
+                'type' => AnimeTypeEnum::UNKNOWN,
+                'status' => AnimeStatusEnum::NOT_YET_AIRED,
+                'aired_unknown' => false,
+            ],
+        );
     }
 }

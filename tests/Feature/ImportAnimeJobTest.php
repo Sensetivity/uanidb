@@ -28,6 +28,26 @@ class ImportAnimeJobTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dispatch_failure_does_not_undo_successful_base_sync(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'failed_sync_count' => 2, 'last_synced_at' => null]);
+        $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->once()
+            ->andReturn(new AnimeDto($anime->mal_id, 'Updated', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING));
+        Bus::shouldReceive('chain')->once()->andThrow(new \RuntimeException('Queue unavailable'));
+
+        try {
+            (new ImportAnimeJob($anime->mal_id, true))->handle($this->app->make(AnimeImportService::class));
+            $this->fail('Expected a dispatch error.');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Queue unavailable', $error->getMessage());
+        }
+
+        $this->assertSame('Updated', $anime->refresh()->title);
+        $this->assertSame(0, $anime->failed_sync_count);
+        $this->assertNotNull($anime->last_synced_at);
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
+    }
+
     public function test_failed_refresh_is_counted_and_successful_one_resets_the_counter(): void
     {
         Bus::fake();
@@ -172,6 +192,20 @@ class ImportAnimeJobTest extends TestCase
             $timeout = (new \ReflectionClass('App\\Jobs\\' . basename($file, '.php')))->getDefaultProperties()['timeout'] ?? 60;
             $this->assertGreaterThan($timeout, config('queue.connections.redis.retry_after'), $file);
         }
+    }
+
+    public function test_skipped_base_import_keeps_sync_state(): void
+    {
+        Bus::fake();
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
+        $this->mock(AnimeDataProvider::class)->shouldNotReceive('getAnime');
+
+        (new ImportAnimeJob($anime->mal_id))->handle($this->app->make(AnimeImportService::class));
+
+        $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
+        $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->sole()->status);
     }
 
     public function test_worker_updates_the_queued_log_in_place(): void

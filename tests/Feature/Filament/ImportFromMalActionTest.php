@@ -152,13 +152,29 @@ class ImportFromMalActionTest extends TestCase
         $run = $batch->first()->metadata['run_id'];
         Livewire::test(ListImportLogs::class)
             ->assertActionHasUrl(TestAction::make('progress')->table($batch->first()), ImportLogResource::getUrl('index', ['run' => $run]));
+        $list->callAction(ImportFromMalAction::class, data: ['mal_id' => 1])
+            ->assertNotified('Поставлено в чергу — 0. Пропущено — 1.');
+        $this->assertDatabaseCount(ImportLog::class, 2);
+        $batch->firstWhere('mal_id', 1)->markAsCompleted();
         $list->callAction(ImportFromMalAction::class, data: ['mal_id' => 1]);
         $other = ImportLog::query()->latest('id')->firstOrFail();
+        $this->assertNotSame($run, $other->metadata['run_id']);
 
         Livewire::withQueryParams(['run' => $run])->test(ListImportLogs::class)
             ->assertCanSeeTableRecords($batch)
             ->assertCanNotSeeTableRecords([$other])
             ->assertSee('Очікує');
+    }
+
+    public function test_batch_reports_active_imports_without_submitting_duplicates(): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+        $page = Livewire::test(ListAnimes::class);
+        $page->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => '42']);
+        $page->callAction(BatchImportFromMalAction::class, data: ['mal_ids' => '42, 43'])
+            ->assertNotified('Поставлено в чергу — 1. Пропущено — 1.');
+        Bus::assertDispatchedTimes(ImportAnimeJob::class, 2);
+        $this->assertDatabaseCount(ImportLog::class, 2);
     }
 
     public function test_dispatch_failure_is_reported_in_the_journal_and_notification(): void

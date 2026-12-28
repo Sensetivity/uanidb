@@ -18,6 +18,7 @@ use App\Models\Anime;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\User;
+use App\Services\CatalogQuality\Actions\ResolveCatalogIssue;
 use App\Services\TitleImport\TitleImportService;
 use App\Services\Translation\TranslationService;
 use Filament\Actions\Testing\TestAction;
@@ -92,12 +93,15 @@ class CatalogQualityTest extends TestCase
     {
         $interrupted = Anime::factory()->create();
         $running = Anime::factory()->create();
+        $pending = Anime::factory()->create();
+        ImportLog::factory()->pending()->create(['anime_id' => $pending->id, 'mal_id' => null]);
         ImportLog::factory()->running()->create(['mal_id' => $interrupted->mal_id, 'started_at' => now()->subHours(2)]);
         ImportLog::factory()->running()->create(['mal_id' => $running->mal_id]);
 
         Livewire::test(CatalogQuality::class)
             ->set('issue', CatalogIssueEnum::Genres->value)
             ->assertActionEnabled(TestAction::make('fill')->table($interrupted))
+            ->assertActionDisabled(TestAction::make('fill')->table($pending))
             ->assertActionDisabled(TestAction::make('fill')->table($running));
     }
 
@@ -131,6 +135,21 @@ class CatalogQualityTest extends TestCase
         $this->get(CatalogQuality::getUrl())->assertOk()->assertSee('Центр якості');
         $this->actingAs(User::factory()->create(['is_admin' => false]))
             ->get(CatalogQuality::getUrl())->assertForbidden();
+    }
+
+    public function test_resolution_rechecks_eligibility_and_skips_failures(): void
+    {
+        Bus::fake();
+        $anime = Anime::factory()->failedSync()->create(['synopsis' => null, 'anidb_id' => null]);
+        $resolver = app(ResolveCatalogIssue::class);
+        $ids = [$anime->id];
+        $anime->update(['synopsis' => 'Manual']);
+
+        $this->assertSame(0, $resolver->handle(CatalogIssueEnum::Synopsis, $ids));
+        $this->assertSame(0, $resolver->handle(CatalogIssueEnum::FailedSync, $ids));
+        $this->assertSame(0, $resolver->handle(CatalogIssueEnum::UkrainianTitle, $ids));
+        $this->assertDatabaseCount(ImportLog::class, 0);
+        Bus::assertNothingDispatched();
     }
 
     public function test_translation_only_includes_missing_translations_with_a_source(): void

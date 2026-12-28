@@ -24,7 +24,9 @@ use App\Models\Character;
 use App\Models\Episode;
 use App\Models\ImportLog;
 use App\Models\Person;
+use App\Models\Studio;
 use App\Services\AnimeApi\JikanAnimeApiClientException;
+use App\Services\AnimeApi\JikanAnimeMapper;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\AnimeImportServiceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,6 +39,27 @@ class AnimeImportTest extends TestCase
 
     private AnimeImportService $importService;
     private AnimeDataProvider $mockProvider;
+
+    public function test_base_and_full_refresh_restore_same_anime_id(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $dto = new AnimeDto($anime->mal_id, 'Updated', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING);
+        $this->mockProvider->shouldReceive('getAnime')->twice()->andReturn($dto);
+        $anime->delete();
+        $restored = $this->importService->importBaseAnimeByMalId($anime->mal_id);
+        $this->assertSame($anime->id, $restored->id);
+        $this->assertFalse($restored->trashed());
+        $restored->delete();
+
+        foreach (['getAnimeEpisodes', 'getAnimeCharacters', 'getAnimeStaff', 'getAnimeVideos'] as $method) {
+            $this->mockProvider->shouldReceive($method)->once()->andReturn([]);
+        }
+
+        $result = $this->importService->importAnimeByMalId($anime->mal_id);
+        $this->assertSame($anime->id, $result->id);
+        $this->assertFalse($result->trashed());
+        $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->sole()->status);
+    }
 
     public function test_base_import_populates_a_related_placeholder_without_force(): void
     {
@@ -57,6 +80,18 @@ class AnimeImportTest extends TestCase
         $this->assertSame($placeholder->id, $anime->id);
         $this->assertSame('Synopsis', $anime->synopsis);
         $this->assertTrue($parent->relatedAnime()->sole()->is($anime));
+    }
+
+    public function test_batch_keeps_later_titles_after_a_provider_error(): void
+    {
+        $anime = Anime::factory()->create(['mal_id' => 22, 'type' => AnimeTypeEnum::TV]);
+        $this->mockProvider->shouldReceive('getAnime')->once()->with(21)->andThrow(new JikanAnimeApiClientException('Unavailable'));
+
+        $results = $this->importService->importAnimeByMalIds([21, 22]);
+
+        $this->assertSame([$anime->id], array_column($results, 'id'));
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->where('mal_id', 21)->sole()->status);
+        $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->where('mal_id', 22)->sole()->status);
     }
 
     public function test_console_import_tracks_start_and_completion_in_one_log(): void
@@ -81,6 +116,20 @@ class AnimeImportTest extends TestCase
         $this->assertNotNull($log->completed_at);
     }
 
+    public function test_empty_genres_keep_previous_links(): void
+    {
+        $first = new AnimeDto(42, 'First', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING, genres: [new MalEntryDto(1, 'Action')]);
+        $second = new AnimeDto(42, 'Updated', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING);
+        $this->mockProvider->shouldReceive('getAnime')->twice()->andReturn($first, $second);
+
+        $anime = $this->importService->importBaseAnimeByMalId(42);
+        $genre = $anime->genres()->sole();
+        $this->importService->importBaseAnimeByMalId(42, true);
+
+        $this->assertSame('Updated', $anime->refresh()->title);
+        $this->assertTrue($anime->genres()->sole()->is($genre));
+    }
+
     public function test_empty_mal_answer_keeps_characters_and_staff(): void
     {
         $anime = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
@@ -103,9 +152,14 @@ class AnimeImportTest extends TestCase
 
     public function test_failed_detail_request_preserves_existing_anime_on_force_update(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 1, 'title' => 'Original', 'type' => AnimeTypeEnum::TV]);
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create([
+            'mal_id' => 1, 'title' => 'Original', 'type' => AnimeTypeEnum::TV,
+            'last_synced_at' => $before, 'failed_sync_count' => 2,
+        ]);
         $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andReturn([new EpisodeDto(1, 1, 'Pilot')]);
         $this->importService->importEpisodes($anime);
+        $episode = Episode::factory()->for($anime)->create(['number' => 101, 'title_uk' => 'Перший']);
         $this->mockProvider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto(1, 'Updated', AnimeTypeEnum::TV));
         $this->mockProvider->shouldReceive('getAnimeEpisodes')->once()->andThrow(new JikanAnimeApiClientException('Timeout'));
 
@@ -118,7 +172,10 @@ class AnimeImportTest extends TestCase
 
         $this->assertSame('Original', $anime->refresh()->title);
         $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
-        $this->assertSame('Pilot', $anime->episodes()->sole()->title);
+        $this->assertSame('Pilot', $anime->episodes()->where('number', 1)->sole()->title);
+        $this->assertSame('Перший', $episode->refresh()->title_uk);
+        $this->assertTrue($anime->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
     }
 
     public function test_import_base_anime_does_not_fetch_details(): void
@@ -316,13 +373,16 @@ class AnimeImportTest extends TestCase
 
     public function test_import_skips_existing_without_force(): void
     {
-        $existingAnime = Anime::factory()->create(['mal_id' => 1]);
+        $before = now()->subWeek()->startOfSecond();
+        $existingAnime = Anime::factory()->create(['mal_id' => 1, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
 
         $this->mockProvider->shouldNotReceive('getAnime');
 
         $anime = $this->importService->importAnimeByMalId(1, false);
 
         $this->assertEquals($existingAnime->id, $anime->id);
+        $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
     }
 
     public function test_import_stores_titles_with_jikan_source(): void
@@ -368,6 +428,8 @@ class AnimeImportTest extends TestCase
         $existingAnime = Anime::factory()->create([
             'mal_id' => 1,
             'title' => 'Old Title',
+            'failed_sync_count' => 2,
+            'last_synced_at' => null,
         ]);
 
         $animeDto = new AnimeDto(
@@ -391,6 +453,8 @@ class AnimeImportTest extends TestCase
 
         $this->assertEquals($existingAnime->id, $anime->id);
         $this->assertEquals('New Title', $anime->fresh()->title);
+        $this->assertNotNull($anime->refresh()->last_synced_at);
+        $this->assertSame(0, $anime->failed_sync_count);
     }
 
     public function test_importing_a_deleted_anime_restores_and_updates_it(): void
@@ -408,9 +472,23 @@ class AnimeImportTest extends TestCase
         $this->assertSame('New title', Anime::query()->sole()->title);
     }
 
+    public function test_known_missing_anime_counts_one_failure_per_refresh(): void
+    {
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['last_synced_at' => $before, 'failed_sync_count' => 0]);
+        $this->mockProvider->shouldReceive('getAnime')->twice()->with($anime->mal_id)->andReturnNull();
+
+        $this->assertNull($this->importService->importAnimeByMalId($anime->mal_id, true));
+        $this->assertSame(1, $anime->refresh()->failed_sync_count);
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
+        $this->assertNull($this->importService->importBaseAnimeByMalId($anime->mal_id, true));
+        $this->assertSame(2, $anime->refresh()->failed_sync_count);
+        $this->assertTrue($anime->last_synced_at->equalTo($before));
+    }
+
     public function test_mal_tv_special_maps_to_special(): void
     {
-        $anime = AnimeDto::fromArray(['mal_id' => 42, 'title' => 'Recap', 'type' => 'TV Special']);
+        $anime = (new JikanAnimeMapper())->map(['mal_id' => 42, 'title' => 'Recap', 'type' => 'TV Special']);
 
         $this->assertSame(AnimeTypeEnum::SPECIAL, $anime->type);
     }
@@ -433,9 +511,83 @@ class AnimeImportTest extends TestCase
         $this->assertModelExists($existing);
     }
 
+    public function test_processor_error_rolls_back_base_and_relations(): void
+    {
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['title' => 'Original', 'last_synced_at' => $before, 'failed_sync_count' => 0]);
+        $original = $anime->genres()->create(['name' => 'Original', 'mal_title' => 'Original']);
+        $this->mockProvider->shouldReceive('getAnime')->once()->andReturn(new AnimeDto(
+            $anime->mal_id,
+            'Updated',
+            AnimeTypeEnum::TV,
+            status: AnimeStatusEnum::AIRING,
+            genres: [new MalEntryDto(1, 'New genre')],
+            studios: [new MalEntryDto(2, 'Broken studio')],
+        ));
+        Studio::creating(static function (): void {
+            throw new \RuntimeException('Studio write failed');
+        });
+
+        try {
+            $this->importService->importBaseAnimeByMalId($anime->mal_id, true);
+            $this->fail('Expected the processor error to propagate.');
+        } catch (AnimeImportServiceException $error) {
+            $this->assertStringContainsString('Studio write failed', $error->getMessage());
+        }
+
+        $this->assertSame('Original', $anime->refresh()->title);
+        $this->assertTrue($anime->genres()->sole()->is($original));
+        $this->assertTrue($anime->last_synced_at->equalTo($before));
+        $this->assertSame(1, $anime->failed_sync_count);
+    }
+
+    public function test_studio_refresh_preserves_missing_producer_list(): void
+    {
+        $first = new AnimeDto(
+            42,
+            'First',
+            AnimeTypeEnum::TV,
+            status: AnimeStatusEnum::AIRING,
+            studios: [new MalEntryDto(1, 'Old')],
+            producers: [new MalEntryDto(2, 'Producer')],
+        );
+        $second = new AnimeDto(
+            42,
+            'Updated',
+            AnimeTypeEnum::TV,
+            status: AnimeStatusEnum::AIRING,
+            studios: [new MalEntryDto(3, 'New')],
+        );
+        $this->mockProvider->shouldReceive('getAnime')->twice()->andReturn($first, $second);
+
+        $anime = $this->importService->importBaseAnimeByMalId(42);
+        $producer = $anime->producers()->sole();
+        $this->importService->importBaseAnimeByMalId(42, true);
+
+        $this->assertSame('New', $anime->studios()->sole()->name);
+        $this->assertTrue($anime->producers()->get()->contains($producer));
+    }
+
+    public function test_top_import_preserves_ranking_and_stops_on_empty_page(): void
+    {
+        $items = [new AnimeDto(33, 'First', AnimeTypeEnum::TV), new AnimeDto(22, 'Second', AnimeTypeEnum::TV)];
+        foreach ($items as $item) {
+            Anime::factory()->create(['mal_id' => $item->malId, 'type' => AnimeTypeEnum::TV]);
+        }
+        $this->mockProvider->shouldReceive('getTopAnime')->once()->with('airing', 1)->andReturn($items);
+        $this->mockProvider->shouldReceive('getTopAnime')->once()->with('airing', 2)->andReturn([]);
+        $this->mockProvider->shouldNotReceive('getAnime');
+
+        $results = $this->importService->importTopAnime('airing', 3);
+
+        $this->assertSame([33, 22], array_column($results, 'mal_id'));
+        $this->assertDatabaseCount(ImportLog::class, 2);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
+        config(['services.anime_import.rate_limit_delay' => 0]);
 
         $this->mockProvider = Mockery::mock(AnimeDataProvider::class);
         $this->app->instance(AnimeDataProvider::class, $this->mockProvider);

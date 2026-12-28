@@ -2,7 +2,8 @@
 
 namespace App\Services\AnimeApi;
 
-use Illuminate\Cache\Repository;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Jikan\Http\HttpClientWrapper;
 use Symfony\Component\BrowserKit\Request;
@@ -25,7 +26,7 @@ final class JikanGateway extends HttpClientWrapper
             return new Response($cached);
         }
 
-        return self::cache()->lock($key . ':lock', 60)->block(15, function () use ($request, $key): Response {
+        return self::locks()->lock($key . ':lock', 60)->block(15, function () use ($request, $key): Response {
             $cached = self::cache()->get($key);
             if (is_string($cached)) {
                 return new Response($cached);
@@ -68,6 +69,16 @@ final class JikanGateway extends HttpClientWrapper
         return 'jikan:html:' . hash('sha256', $uri);
     }
 
+    private static function locks(): LockProvider
+    {
+        $store = self::cache()->getStore();
+        if (!$store instanceof LockProvider) {
+            throw new \LogicException('The anime import cache store must support atomic locks.');
+        }
+
+        return $store;
+    }
+
     private function waitForSlot(): void
     {
         $delay = (int) config('services.anime_import.api_delay');
@@ -75,7 +86,7 @@ final class JikanGateway extends HttpClientWrapper
             return;
         }
 
-        self::cache()->lock('jikan:rate-lock', $delay + 2)->block(10, static function () use ($delay): void {
+        self::locks()->lock('jikan:rate-lock', $delay + 2)->block(10, static function () use ($delay): void {
             $wait = (float) self::cache()->get('jikan:next-request', 0) - microtime(true);
             if ($wait > 0) {
                 usleep((int) ($wait * 1_000_000));

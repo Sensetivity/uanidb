@@ -8,13 +8,14 @@ use App\Models\PromotionVideo;
 
 class PromotionVideoProcessor implements RelationProcessor
 {
-    public function clear(Anime $anime): void
-    {
-        $anime->promotionVideos()->delete();
-    }
-
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
+        if ($dto->promotionVideos === []) {
+            return;
+        }
+
+        $anime->promotionVideos()->whereNotIn('video_url', array_column($dto->promotionVideos, 'videoUrl'))->delete();
+
         foreach ($dto->promotionVideos as $videoDto) {
             PromotionVideo::query()->updateOrCreate(
                 [

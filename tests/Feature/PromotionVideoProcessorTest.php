@@ -17,7 +17,7 @@ class PromotionVideoProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_deletes_promotion_videos(): void
+    public function test_empty_list_keeps_promotion_videos(): void
     {
         $anime = Anime::factory()->create();
         $promotionVideo = PromotionVideo::query()->create([
@@ -26,37 +26,9 @@ class PromotionVideoProcessorTest extends TestCase
             'video_url' => 'https://www.youtube.com/watch?v=abc123',
         ]);
 
-        (new PromotionVideoProcessor())->clear($anime);
+        (new PromotionVideoProcessor())->sync($anime, $this->makeDto([]));
 
-        $this->assertDatabaseMissing('promotion_videos', ['id' => $promotionVideo->id]);
-    }
-
-    public function test_clear_then_sync_physically_replaces_promotion_video(): void
-    {
-        $anime = Anime::factory()->create();
-        $videoUrl = 'https://www.youtube.com/watch?v=abc123xyz00';
-        $promotionVideo = PromotionVideo::query()->create([
-            'anime_id' => $anime->id,
-            'title' => 'Old title',
-            'video_url' => $videoUrl,
-        ]);
-        $processor = new PromotionVideoProcessor();
-
-        $processor->clear($anime);
-        $processor->sync($anime, $this->makeDto([
-            new PromotionVideoDto(title: 'Replacement', videoUrl: $videoUrl),
-        ]));
-
-        $this->assertDatabaseMissing('promotion_videos', ['id' => $promotionVideo->id]);
-        $this->assertSame(
-            1,
-            DB::table('promotion_videos')->where('anime_id', $anime->id)->count(),
-        );
-        $this->assertDatabaseHas('promotion_videos', [
-            'anime_id' => $anime->id,
-            'title' => 'Replacement',
-            'video_url' => $videoUrl,
-        ]);
+        $this->assertDatabaseHas('promotion_videos', ['id' => $promotionVideo->id]);
     }
 
     public function test_sync_creates_promotion_videos(): void
@@ -85,6 +57,33 @@ class PromotionVideoProcessorTest extends TestCase
         (new PromotionVideoProcessor())->sync($anime, $this->makeDto([]));
 
         $this->assertEquals(0, $anime->promotionVideos()->count());
+    }
+
+    public function test_sync_removes_stale_promotion_video(): void
+    {
+        $anime = Anime::factory()->create();
+        $videoUrl = 'https://www.youtube.com/watch?v=abc123xyz00';
+        $promotionVideo = PromotionVideo::query()->create([
+            'anime_id' => $anime->id,
+            'title' => 'Old title',
+            'video_url' => 'https://example.org/old',
+        ]);
+        $processor = new PromotionVideoProcessor();
+
+        $processor->sync($anime, $this->makeDto([
+            new PromotionVideoDto(title: 'Replacement', videoUrl: $videoUrl),
+        ]));
+
+        $this->assertDatabaseMissing('promotion_videos', ['id' => $promotionVideo->id]);
+        $this->assertSame(
+            1,
+            DB::table('promotion_videos')->where('anime_id', $anime->id)->count(),
+        );
+        $this->assertDatabaseHas('promotion_videos', [
+            'anime_id' => $anime->id,
+            'title' => 'Replacement',
+            'video_url' => $videoUrl,
+        ]);
     }
 
     public function test_sync_updates_existing_video_by_url(): void

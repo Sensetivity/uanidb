@@ -9,7 +9,13 @@ use App\Models\Genre;
 use App\Models\Theme;
 use App\Services\AnimeApi\CachedMalClient;
 use App\Services\AnimeApi\JikanAnimeDataProvider;
+use App\Services\AnimeImport\Actions\FillMissingAnimeData;
+use App\Services\AnimeImport\Actions\ImportAnimeBatch;
+use App\Services\AnimeImport\Actions\ImportBaseAnime;
+use App\Services\AnimeImport\Actions\ImportSeasonalAnime;
+use App\Services\AnimeImport\Actions\ImportTopAnime;
 use App\Services\AnimeImport\AnimeImportService;
+use App\Services\AnimeImport\AnimeWriter;
 use App\Services\AnimeImport\Processors\CharacterProcessor;
 use App\Services\AnimeImport\Processors\CompanyProcessor;
 use App\Services\AnimeImport\Processors\EpisodeProcessor;
@@ -48,7 +54,7 @@ class AnimeImportServiceProvider extends ServiceProvider
         });
 
         Event::listen(CommandFinished::class, static function (CommandFinished $event): void {
-            if ($event->command !== null && (Context::getHidden('import_origin')['command'] ?? null) === $event->command) {
+            if ((Context::getHidden('import_origin')['command'] ?? null) === $event->command) {
                 Context::forgetHidden('import_origin');
             }
         });
@@ -63,32 +69,34 @@ class AnimeImportServiceProvider extends ServiceProvider
         ));
         $this->app->bind(AnimeDataProvider::class, JikanAnimeDataProvider::class);
 
-        $this->app->singleton(AnimeImportService::class, function ($app) {
-            $apiClient = $app->make(AnimeDataProvider::class);
+        $this->app->singleton(AnimeImportService::class);
+        $this->app->when([ImportAnimeBatch::class, ImportSeasonalAnime::class, ImportTopAnime::class])
+            ->needs('$rateLimitDelay')
+            ->giveConfig('services.anime_import.rate_limit_delay', 2);
 
-            $baseProcessors = [
+        $genres = new TaxonomyProcessor('genres', Genre::class, 'genres');
+        $this->app->when(FillMissingAnimeData::class)
+            ->needs(TaxonomyProcessor::class)
+            ->give(static fn (): TaxonomyProcessor => $genres);
+
+        $this->app->bind(ImportBaseAnime::class, static fn ($app): ImportBaseAnime => new ImportBaseAnime(
+            apiClient: $app->make(AnimeDataProvider::class),
+            writer: $app->make(AnimeWriter::class),
+            baseProcessors: [
                 new TitleProcessor(),
-                new TaxonomyProcessor('genres', Genre::class, 'genres'),
+                $genres,
                 new TaxonomyProcessor('themes', Theme::class, 'themes'),
                 new CompanyProcessor(),
                 new SeasonProcessor(),
                 new RelatedAnimeProcessor(),
                 new ExternalLinkProcessor(),
-            ];
-
-            $detailProcessors = [
-                new EpisodeProcessor(),
-                new CharacterProcessor(),
-                new StaffProcessor(),
-                new PromotionVideoProcessor(),
-            ];
-
-            return new AnimeImportService(
-                apiClient: $apiClient,
-                processors: array_merge($baseProcessors, $detailProcessors),
-                rateLimitDelay: (int) config('services.anime_import.rate_limit_delay', 2),
-                baseProcessors: $baseProcessors,
-            );
-        });
+            ],
+            detailProcessors: [
+                $app->make(EpisodeProcessor::class),
+                $app->make(CharacterProcessor::class),
+                $app->make(StaffProcessor::class),
+                $app->make(PromotionVideoProcessor::class),
+            ],
+        ));
     }
 }

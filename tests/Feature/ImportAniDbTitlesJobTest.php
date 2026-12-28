@@ -16,7 +16,8 @@ class ImportAniDbTitlesJobTest extends TestCase
 
     public function test_imports_titles_for_anime_with_anidb_id(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 1234]);
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['anidb_id' => 1234, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
 
         $mock = Mockery::mock(TitleImportService::class);
         $mock->shouldReceive('importAnime')
@@ -27,6 +28,8 @@ class ImportAniDbTitlesJobTest extends TestCase
 
         $job = new ImportAniDbTitlesJob($anime->id);
         $job->handle($mock);
+        $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
 
         $this->assertDatabaseHas('import_logs', [
             'anime_id' => $anime->id,

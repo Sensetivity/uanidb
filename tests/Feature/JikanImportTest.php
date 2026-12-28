@@ -17,6 +17,42 @@ class JikanImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_empty_first_episode_page_is_valid_only_without_continuation(): void
+    {
+        config(['services.anime_import.cache_store' => 'array', 'services.anime_import.api_delay' => 0]);
+        $http = new MockHttpClient([
+            new MockResponse($this->episodePage(null, false)),
+            new MockResponse($this->episodePage(null, true)),
+        ]);
+        $provider = new JikanAnimeDataProvider(new CachedMalClient($http));
+
+        $this->assertSame([], $provider->getAnimeEpisodes(1));
+        $this->expectException(JikanAnimeApiClientException::class);
+        $this->expectExceptionMessage('Incomplete episode list');
+        $provider->getAnimeEpisodes(2);
+    }
+
+    public function test_empty_promised_episode_page_fails_import(): void
+    {
+        config(['services.anime_import.cache_store' => 'array', 'services.anime_import.api_delay' => 0]);
+        $http = new MockHttpClient([
+            new MockResponse($this->episodePage(1, true)),
+            new MockResponse($this->episodePage(null, false)),
+            new MockResponse($this->episodePage(101, false)),
+        ]);
+        $provider = new JikanAnimeDataProvider(new CachedMalClient($http));
+
+        try {
+            $provider->getAnimeEpisodes(1);
+            $this->fail('Incomplete episode list was accepted.');
+        } catch (JikanAnimeApiClientException $error) {
+            $this->assertStringContainsString('Incomplete episode list', $error->getMessage());
+        }
+
+        $this->assertSame([1, 101], array_column($provider->getAnimeEpisodes(1), 'number'));
+        $this->assertSame(3, $http->getRequestsCount());
+    }
+
     public function test_failed_pages_are_not_cached_and_cast_and_staff_share_one_request(): void
     {
         config(['services.anime_import.cache_store' => 'array', 'services.anime_import.api_delay' => 0]);
@@ -78,5 +114,24 @@ class JikanImportTest extends TestCase
 
         $this->assertSame([], $provider->getAnimeStaff(2));
         $this->assertSame(3, $http->getRequestsCount());
+    }
+
+    private function episodePage(?int $number, bool $hasNextPage): string
+    {
+        $link = $hasNextPage ? '<a class="link" href="?offset=100">2</a>' : '';
+        $episode = $number === null ? '' : <<<HTML
+            <table class="js-watch-episode-list"><tbody><tr>
+                <td class="episode-number">{$number}</td>
+                <td class="episode-title"><a href="/episode/{$number}">Pilot</a><span class="di-ib"></span></td>
+                <td class="episode-aired">Jan 1, 2020</td>
+            </tr></tbody></table>
+            HTML;
+
+        return <<<HTML
+            <div id="content"><table><tbody><tr><td></td><td>
+                <div></div><div><div></div><div><div></div><div><div>{$link}</div></div></div></div>
+                {$episode}
+            </td></tr></tbody></table></div>
+            HTML;
     }
 }

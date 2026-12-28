@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\Episode;
@@ -23,13 +24,15 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
         private readonly int $animeId,
         private readonly bool $force = false,
         private readonly ?array $episodeIds = null,
-    ) {}
+    ) {
+        $this->onQueue(ImportQueueEnum::Translations->queue());
+    }
 
     public function handle(TitleImportService $service): void
     {
         $anime = Anime::query()->find($this->animeId);
 
-        $this->runWithImportLog($anime, function ($importLog) use ($anime, $service): void {
+        $this->runWithImportLog($anime, function ($importLog) use ($service): void {
             if (! $anime = $this->resolveAnimeOrSkip($this->animeId, $importLog)) {
                 return;
             }

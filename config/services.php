@@ -32,6 +32,7 @@ return [
     ],
 
     'anime_import' => [
+        'parallel_details' => env('ANIME_IMPORT_PARALLEL_DETAILS', false),
         'rate_limit_delay' => (int) env('ANIME_IMPORT_RATE_LIMIT_DELAY', 2),
         'api_delay' => (int) env('ANIME_IMPORT_API_DELAY', 1),
         'cache_store' => env('ANIME_IMPORT_CACHE_STORE', env('CACHE_STORE', env('CACHE_DRIVER', 'redis'))),

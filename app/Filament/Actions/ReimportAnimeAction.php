@@ -2,8 +2,8 @@
 
 namespace App\Filament\Actions;
 
-use App\Jobs\ImportAnimeJob;
 use App\Models\Anime;
+use App\Services\AnimeImport\Actions\DispatchAnimeImport;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 
@@ -30,10 +30,11 @@ class ReimportAnimeAction extends Action
                 : 'Імпорт може перезаписати ручні правки. Після основних даних оновляться персонажі, персонал, відео та зображення.')
             ->modalSubmitActionLabel('Оновити')
             ->action(function (Anime $record): void {
-                ImportRun::start('Оновлення з MAL поставлено в чергу', function () use ($record): void {
-                    (new ImportAnimeJob($record->mal_id, forceUpdate: true))
-                        ->dispatchTracked($record->mal_id, $record->id);
-                });
+                ImportRun::start(
+                    'Оновлення з MAL поставлено в чергу',
+                    static fn (): int => (int) app(DispatchAnimeImport::class)->handle($record->mal_id, forceUpdate: true),
+                    requested: 1,
+                );
             });
     }
 }

@@ -15,7 +15,7 @@ class ExternalLinkProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_deletes_external_links(): void
+    public function test_repeated_payload_does_not_duplicate_relations(): void
     {
         $anime = Anime::factory()->create();
         $anime->externalLinks()->createMany([
@@ -23,9 +23,15 @@ class ExternalLinkProcessorTest extends TestCase
             ['name' => 'ANN', 'url' => 'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=6592'],
         ]);
 
-        (new ExternalLinkProcessor())->clear($anime);
+        $processor = new ExternalLinkProcessor();
+        $processor->sync($anime, $this->makeDto([]));
+        $this->assertSame(2, $anime->externalLinks()->count());
 
-        $this->assertEquals(0, $anime->externalLinks()->count());
+        $data = $this->makeDto([new ExternalLinkDto('New', 'https://example.org/updated')]);
+        $processor->sync($anime, $data);
+        $processor->sync($anime, $data);
+
+        $this->assertSame('New', $anime->externalLinks()->sole()->name);
     }
 
     public function test_sync_does_not_update_anidb_id_when_no_anidb_link(): void

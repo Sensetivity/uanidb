@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Dto\AnimeDto;
 use App\Enums\AnimeRatingEnum;
 use App\Enums\PromotionVideoTypeEnum;
 use App\Enums\SeasonOfYearEnum;
@@ -10,6 +9,7 @@ use App\Enums\WatchlistStatusEnum;
 use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;
+use App\Services\AnimeApi\JikanAnimeMapper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,7 +21,7 @@ class EnumColumnTypesTest extends TestCase
 
     public function test_anime_dto_from_array_parses_rating_string(): void
     {
-        $dto = AnimeDto::fromArray([
+        $dto = (new JikanAnimeMapper())->map([
             'mal_id' => 1,
             'title' => 'Test',
             'type' => 'TV',
@@ -33,7 +33,7 @@ class EnumColumnTypesTest extends TestCase
 
     public function test_anime_dto_from_array_sets_null_rating_for_unknown_string(): void
     {
-        $dto = AnimeDto::fromArray([
+        $dto = (new JikanAnimeMapper())->map([
             'mal_id' => 1,
             'title' => 'Test',
             'type' => 'TV',
@@ -45,7 +45,7 @@ class EnumColumnTypesTest extends TestCase
 
     public function test_anime_dto_from_array_sets_null_rating_when_absent(): void
     {
-        $dto = AnimeDto::fromArray([
+        $dto = (new JikanAnimeMapper())->map([
             'mal_id' => 1,
             'title' => 'Test',
             'type' => 'TV',

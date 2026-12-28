@@ -118,7 +118,7 @@ services:
             - dev
 
     # Queue Worker
-    queue:
+    queue: &queue-worker
         build:
             context: .
             dockerfile: docker/php/Dockerfile
@@ -139,6 +139,21 @@ services:
         command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
         profiles:
             - production
+
+    queue-imports:
+        <<: *queue-worker
+        container_name: uanidb-queue-imports
+        command: php artisan queue:work --queue=imports --sleep=3 --tries=3 --max-time=3600
+
+    queue-media:
+        <<: *queue-worker
+        container_name: uanidb-queue-media
+        command: php artisan queue:work --queue=media --sleep=3 --tries=3 --max-time=3600
+
+    queue-translations:
+        <<: *queue-worker
+        container_name: uanidb-queue-translations
+        command: php artisan queue:work --queue=translations --sleep=3 --tries=3 --max-time=3600
 
     # Scheduler (Cron)
     scheduler:

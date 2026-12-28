@@ -46,7 +46,10 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
 {
     private const PAGE_SIZE = 25;
 
-    public function __construct(private MalClient $client) {}
+    public function __construct(
+        private MalClient $client,
+        private JikanAnimeMapper $mapper = new JikanAnimeMapper(),
+    ) {}
 
     public function getAnime(int $id): ?AnimeDto
     {
@@ -63,7 +66,9 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
 
         preg_match('/^(Winter|Spring|Summer|Fall) (\d{4})$/i', $anime->getPremiered() ?? '', $premiered);
         $relations = [];
-        foreach ($anime->getRelated() as $name => $entries) {
+        /** @var array<string, list<MalUrl>> $related Jikan groups URLs by relation name. */
+        $related = $anime->getRelated();
+        foreach ($related as $name => $entries) {
             $relations[] = [
                 'relation' => match ($name) {
                     'Parent Story' => 'parent',
@@ -79,7 +84,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
             ];
         }
 
-        return AnimeDto::fromArray([
+        return $this->mapper->map([
             ...$this->summary($anime),
             'synopsis' => $anime->getSynopsis(),
             'status' => $anime->getStatus(),
@@ -137,7 +142,14 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
         do {
             $request = new AnimeEpisodesRequest($id, $page++);
             $response = $this->fetch($request, fn (): Episodes => $this->client->getAnimeEpisodes($request));
-            foreach ($response->getResults() as $episode) {
+            $results = $response->getResults();
+            if ($results === [] && ($episodes !== [] || $response->hasNextPage())) {
+                JikanGateway::forget($request->getPath());
+
+                throw new JikanAnimeApiClientException("Incomplete episode list for MAL ID {$id} at offset {$request->getPage()}.");
+            }
+
+            foreach ($results as $episode) {
                 $episodes[] = EpisodeDto::fromJikanArray([
                     'mal_id' => $episode->getMalId(),
                     'title' => $episode->getTitle(),
@@ -149,7 +161,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
                     'score' => $episode->getScore(),
                 ], $episode->getMalId());
             }
-        } while ($response->hasNextPage() && $response->getResults() !== []);
+        } while ($response->hasNextPage());
 
         return $episodes;
     }
@@ -227,7 +239,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
         $response = $this->fetch($request, fn (): Seasonal => $this->client->getSeasonal($request));
         $items = array_slice($response->getAnime(), ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
 
-        return array_map(fn (SeasonalAnime $item): AnimeDto => AnimeDto::fromArray([
+        return array_map(fn (SeasonalAnime $item): AnimeDto => $this->mapper->map([
             ...$this->summary($item),
             'season' => $season,
             'year' => $year,
@@ -242,10 +254,11 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
 
     public function getTopAnime(string $type = 'all', int $page = 1): array
     {
+        // @phpstan-ignore argument.type (Jikan documents only null but validates named ranking types in the constructor.)
         $request = new TopAnimeRequest(intdiv($page + 1, 2), $type === 'all' ? null : $type);
         $response = $this->fetch($request, fn (): TopAnime => $this->client->getTopAnime($request));
 
-        return array_map(fn (TopAnimeListItem $item): AnimeDto => AnimeDto::fromArray([
+        return array_map(fn (TopAnimeListItem $item): AnimeDto => $this->mapper->map([
             ...$this->summary($item), 'rank' => $item->getRank(),
         ]), $this->halfPage($response->getResults(), $page));
     }
@@ -255,7 +268,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
         $request = new AnimeSearchRequest($query, intdiv($page + 1, 2));
         $response = $this->fetch($request, fn (): AnimeSearch => $this->client->getAnimeSearch($request));
 
-        return array_map(fn (AnimeSearchListItem $item): AnimeDto => AnimeDto::fromArray([
+        return array_map(fn (AnimeSearchListItem $item): AnimeDto => $this->mapper->map([
             ...$this->summary($item),
             'synopsis' => $item->getSynopsis(),
             'aired' => ['from' => $item->getStartDate(), 'to' => $item->getEndDate()],
@@ -325,7 +338,7 @@ final readonly class JikanAnimeDataProvider implements AnimeDataProvider
      */
     private function halfPage(array $items, int $page): array
     {
-        return array_slice($items, (($page - 1) % 2) * self::PAGE_SIZE, self::PAGE_SIZE);
+        return array_values(array_slice($items, (($page - 1) % 2) * self::PAGE_SIZE, self::PAGE_SIZE));
     }
 
     private function plainText(?string $text): ?string

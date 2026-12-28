@@ -3,41 +3,34 @@
 namespace App\Services\AnimeImport\Processors;
 
 use App\Dto\AnimeFullDto;
+use App\Dto\ExternalLinkDto;
 use App\Models\Anime;
 use App\Models\AnimeExternalLink;
 use Illuminate\Support\Facades\Log;
 
 class ExternalLinkProcessor implements RelationProcessor
 {
-    public function clear(Anime $anime): void
-    {
-        $anime->externalLinks()->delete();
-    }
-
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
-        if (empty($dto->anime->externalLinks)) {
+        $links = collect($dto->anime->externalLinks);
+        if ($links->isEmpty()) {
             return;
         }
 
-        $rows = [];
-        $anidbId = null;
+        $anime->externalLinks()->delete();
+        AnimeExternalLink::query()->insert($links->map(static fn (ExternalLinkDto $link): array => [
+            'anime_id' => $anime->id,
+            'name' => $link->name,
+            'url' => $link->url,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->all());
 
-        foreach ($dto->anime->externalLinks as $link) {
-            $rows[] = [
-                'anime_id'   => $anime->id,
-                'name'       => $link->name,
-                'url'        => $link->url,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-
-            if ($anidbId === null && preg_match('/anidb\.net(?:\/anime\/|.*[?&]aid=)(\d+)/i', $link->url, $matches)) {
-                $anidbId = (int) $matches[1];
-            }
-        }
-
-        AnimeExternalLink::query()->insert($rows);
+        $anidbId = $links->map(static fn (ExternalLinkDto $link): ?int => preg_match(
+            '/anidb\.net(?:\/anime\/|.*[?&]aid=)(\d+)/i',
+            $link->url,
+            $matches,
+        ) ? (int) $matches[1] : null)->first(static fn (?int $id): bool => $id !== null);
 
         if ($anidbId !== null) {
             $takenByOther = Anime::query()

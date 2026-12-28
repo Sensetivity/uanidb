@@ -9,6 +9,7 @@ use App\Enums\AnimeTitleLanguageEnum;
 use App\Enums\AnimeTitleTypeEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Models\Anime;
+use App\Services\AnimeApi\JikanAnimeMapper;
 use App\Services\AnimeImport\Processors\TitleProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ class TitleProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_deletes_mal_titles(): void
+    public function test_empty_titles_keep_mal_titles(): void
     {
         $anime = Anime::factory()->create();
         $anime->titles()->createMany([
@@ -25,9 +26,9 @@ class TitleProcessorTest extends TestCase
             ['title' => 'Title 2', 'language' => 'ja', 'source' => AnimeTitleTypeEnum::Jikan],
         ]);
 
-        (new TitleProcessor())->clear($anime);
+        (new TitleProcessor())->sync($anime, $this->makeDto([]));
 
-        $this->assertEquals(0, $anime->titles()->count());
+        $this->assertSame(2, $anime->titles()->count());
     }
 
     public function test_refresh_keeps_anidb_and_manual_titles(): void
@@ -40,7 +41,6 @@ class TitleProcessorTest extends TestCase
         ]);
         $processor = new TitleProcessor();
 
-        $processor->clear($anime);
         $processor->sync($anime, $this->makeDto([
             new AnimeTitleDto(AnimeTitleLanguageEnum::English, 'Naruto'),
             new AnimeTitleDto(AnimeTitleLanguageEnum::Japanese, 'ナルト'),
@@ -51,7 +51,7 @@ class TitleProcessorTest extends TestCase
 
     public function test_romaji_type_is_excluded_at_dto_parsing_level(): void
     {
-        $dto = AnimeDto::fromArray([
+        $dto = (new JikanAnimeMapper())->map([
             'mal_id' => 1,
             'title'  => 'Attack on Titan',
             'type'   => 'TV',

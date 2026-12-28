@@ -26,7 +26,8 @@ interface AnimeDataProvider
     public function getAnimeCharacters(int $id): array;
 
     /**
-     * Get episodes for an anime.
+     * Return the complete episode list. An incomplete page sequence must fail
+     * because callers may remove local episodes absent from the result.
      *
      * @return array<EpisodeDto>
      */

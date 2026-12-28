@@ -5,22 +5,17 @@ namespace App\Filament\Pages;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\CatalogIssueEnum;
-use App\Enums\ImportStatusEnum;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\ReimportAnimeAction;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
-use App\Jobs\FillMissingAnimeDataJob;
-use App\Jobs\ImportAniDbTitlesJob;
-use App\Jobs\ImportAnimeJob;
-use App\Jobs\TranslateAnimeJob;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
-use App\Models\ImportLog;
+use App\Services\CatalogQuality\Actions\ResolveCatalogIssue;
+use App\Services\CatalogQuality\Queries\CatalogIssuesQuery;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -30,9 +25,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use UnitEnum;
 
@@ -63,19 +56,13 @@ class CatalogQuality extends Page implements HasTable
     /** @return array<string, int> */
     public static function issueCounts(): array
     {
-        $counts = DB::query();
-
-        foreach (CatalogIssueEnum::cases() as $issue) {
-            $counts->selectSub(Anime::query()->withCatalogIssue($issue)->selectRaw('count(*)'), $issue->value);
-        }
-
-        return array_map('intval', (array) $counts->first());
+        return app(CatalogIssuesQuery::class)->counts();
     }
 
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn (): AnimeBuilder => $this->issueQuery()->with('media'))
+            ->query(fn (): AnimeBuilder => app(CatalogIssuesQuery::class)->forIssue($this->currentIssue())->with('media'))
             ->heading(fn (): string => $this->currentIssue()->label())
             ->description(fn (): string => $this->currentIssue()->description())
             ->defaultSort('id', 'desc')
@@ -187,43 +174,17 @@ class CatalogQuality extends Page implements HasTable
         };
     }
 
-    private function issueQuery(): AnimeBuilder
-    {
-        return Anime::query()->withCatalogIssue($this->currentIssue())
-            ->addSelect(['active_import' => ImportLog::query()
-                ->select('id')
-                ->whereColumn('import_logs.mal_id', 'animes.mal_id')
-                // A killed worker leaves its log running, so ignore runs older than an hour.
-                ->where(fn (Builder $logs) => $logs->where('status', ImportStatusEnum::Pending)
-                    ->orWhere(fn (Builder $running) => $running->where('status', ImportStatusEnum::Running)
-                        ->where('started_at', '>=', now()->subHour())))
-                ->limit(1)]);
-    }
-
     /** @param array<int, int|string> $ids */
     private function queueSelected(array $ids): void
     {
         $issue = $this->currentIssue();
-        $records = $this->issueQuery()->whereKey($ids)->get()
-            ->reject(fn (Anime $record): bool => $this->blockedReason($record) !== null);
-
-        if ($records->isEmpty() || $issue === CatalogIssueEnum::FailedSync) {
-            Notification::make()->title('Немає доступних карток для оновлення')->warning()->send();
-
-            return;
-        }
-
-        ImportRun::start("Карток у черзі — {$records->count()}", function () use ($records, $issue): void {
-            foreach ($records as $record) {
-                $job = match ($issue) {
-                    CatalogIssueEnum::Placeholder => new ImportAnimeJob($record->mal_id),
-                    CatalogIssueEnum::UkrainianTitle => new ImportAniDbTitlesJob($record->id),
-                    CatalogIssueEnum::Translation => new TranslateAnimeJob($record->id, withEpisodes: false),
-                    default => new FillMissingAnimeDataJob($record->id, $issue),
-                };
-                $job->dispatchTracked($record->mal_id, $record->id);
-            }
-        }, $issue);
+        $requested = count($ids);
+        ImportRun::start(
+            "Карток у черзі — {$requested}",
+            static fn (): int => app(ResolveCatalogIssue::class)->handle($issue, $ids),
+            $issue,
+            $requested,
+        );
         $this->flushCachedTableRecords();
     }
 }

@@ -70,6 +70,35 @@ class FillMissingAnimeDataJobTest extends TestCase
         $this->assertSame('Hero', $anime->characters()->sole()->name);
     }
 
+    public function test_malformed_genres_do_not_complete_a_repair(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->once()->andReturn(
+            new AnimeDto($anime->mal_id, 'Test', AnimeTypeEnum::TV, genres: [new MalEntryDto(0, ' ')]),
+        );
+
+        $this->runJob($anime, CatalogIssueEnum::Genres);
+
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
+        $this->assertFalse($anime->genres()->exists());
+    }
+
+    public function test_manual_synopsis_added_during_fetch_wins(): void
+    {
+        $anime = Anime::factory()->create(['synopsis' => null]);
+        $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->once()
+            ->andReturnUsing(function () use ($anime): AnimeDto {
+                $anime->update(['synopsis' => 'Ручний опис']);
+
+                return new AnimeDto($anime->mal_id, 'Original', AnimeTypeEnum::TV, synopsis: 'From MAL');
+            });
+
+        $this->runJob($anime, CatalogIssueEnum::Synopsis);
+
+        $this->assertSame('Ручний опис', $anime->refresh()->synopsis);
+        $this->assertSame(ImportStatusEnum::Completed, ImportLog::query()->sole()->status);
+    }
+
     public function test_missing_source_data_reports_a_failure(): void
     {
         $anime = Anime::factory()->create();

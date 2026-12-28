@@ -5,9 +5,14 @@ namespace Tests\Feature;
 use App\Contracts\Services\AnimeApi\AnimeDataProvider;
 use App\Dto\EpisodeDto;
 use App\Enums\AnimeTypeEnum;
+use App\Enums\ImportStatusEnum;
 use App\Jobs\ImportEpisodesJob;
 use App\Models\Anime;
 use App\Models\Episode;
+use App\Models\ImportLog;
+use App\Services\AnimeApi\JikanAnimeApiClientException;
+use App\Services\AnimeImport\AnimeImportService;
+use App\Services\AnimeImport\AnimeImportServiceException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -16,9 +21,29 @@ class ImportEpisodesJobTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_incomplete_episode_refresh_keeps_local_data_and_rethrows(): void
+    {
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'failed_sync_count' => 2]);
+        $episode = Episode::factory()->for($anime)->create(['number' => 101, 'title_uk' => 'Перший']);
+        $this->mock(AnimeDataProvider::class)->shouldReceive('getAnimeEpisodes')->once()
+            ->andThrow(new JikanAnimeApiClientException('Incomplete episode list'));
+
+        try {
+            (new ImportEpisodesJob($anime->id))->handle($this->app->make(AnimeImportService::class));
+            $this->fail('Expected the queue to receive the error.');
+        } catch (AnimeImportServiceException $error) {
+            $this->assertInstanceOf(JikanAnimeApiClientException::class, $error->getPrevious());
+        }
+
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
+        $this->assertSame('Перший', $episode->refresh()->title_uk);
+        $this->assertSame(2, $anime->refresh()->failed_sync_count);
+    }
+
     public function test_job_imports_episodes_for_existing_anime(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 10, 'type' => AnimeTypeEnum::TV]);
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['mal_id' => 10, 'type' => AnimeTypeEnum::TV, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
 
         $mockProvider = Mockery::mock(AnimeDataProvider::class);
         $this->app->instance(AnimeDataProvider::class, $mockProvider);
@@ -35,6 +60,8 @@ class ImportEpisodesJobTest extends TestCase
         $job->handle($this->app->make(\App\Services\AnimeImport\AnimeImportService::class));
 
         $this->assertEquals(2, $anime->episodes()->count());
+        $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
     }
 
     public function test_job_preserves_manual_episode_data_on_reimport(): void

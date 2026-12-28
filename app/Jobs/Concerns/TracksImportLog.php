@@ -6,12 +6,14 @@ use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
 use App\Models\Anime;
 use App\Models\ImportLog;
+use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 trait TracksImportLog
 {
+    private ?BaseImportReservation $baseReservation = null;
     private ?int $pendingImportLogId = null;
 
     abstract protected function jobType(): ImportJobTypeEnum;
@@ -37,6 +39,12 @@ trait TracksImportLog
     {
         $error = $exception?->getMessage() ?: 'Завдання не вдалося виконати.';
 
+        if ($this->baseReservation) {
+            $this->baseReservation->cancel($error);
+
+            return;
+        }
+
         if ($this->pendingImportLogId) {
             ImportLog::query()
                 ->whereIn('status', [ImportStatusEnum::Pending, ImportStatusEnum::Running])
@@ -61,37 +69,30 @@ trait TracksImportLog
         return $anime;
     }
 
-    protected function runWithImportLog(?Anime $anime, \Closure $callback, ?int $malId = null, bool $trackSync = true): void
+    protected function runWithImportLog(?Anime $anime, \Closure $callback, ?int $malId = null): void
     {
         $jobName = class_basename($this);
 
-        $importLog = $this->pendingImportLogId
-            ? ImportLog::query()->where('status', ImportStatusEnum::Pending)->find($this->pendingImportLogId)
-            : null;
-        $importLog ??= $this->createPendingLog($malId ?? $anime?->mal_id, $anime?->id);
+        $importLog = $this->baseReservation
+            ? $this->baseReservation->start($this->job)
+            : $this->startImportLog($anime, $malId);
 
-        $this->failUnfinishedAttempts('Попередню спробу перервано до завершення.');
-
-        if ($jobUuid = $this->job?->uuid()) {
-            $importLog->metadata = [...($importLog->metadata ?? []), 'job_uuid' => $jobUuid];
+        if (!$importLog) {
+            return;
         }
-
-        $importLog->markAsRunning();
 
         try {
             $callback($importLog);
 
             if ($importLog->status === ImportStatusEnum::Running) {
                 $importLog->markAsCompleted();
-                if ($trackSync) {
-                    $anime?->markAsSynced();
-                }
             }
         } catch (Throwable $e) {
             Log::error("{$jobName}: Failed — {$e->getMessage()}");
-            $importLog->markAsFailed($e->getMessage());
-            if ($trackSync) {
-                $anime?->markSyncFailed();
+            if ($this->baseReservation) {
+                $this->baseReservation->failAttempt($importLog, $e->getMessage(), $this->job, $this->tries ?? 1);
+            } else {
+                $importLog->markAsFailed($e->getMessage());
             }
 
             throw $e;
@@ -124,5 +125,23 @@ trait TracksImportLog
             ->where('metadata->job_uuid', $jobUuid)
             ->get()
             ->each(fn (ImportLog $log) => $log->markAsFailed($error));
+    }
+
+    private function startImportLog(?Anime $anime, ?int $malId): ImportLog
+    {
+        $importLog = $this->pendingImportLogId
+            ? ImportLog::query()->where('status', ImportStatusEnum::Pending)->find($this->pendingImportLogId)
+            : null;
+        $importLog ??= $this->createPendingLog($malId ?? $anime?->mal_id, $anime?->id);
+
+        $this->failUnfinishedAttempts('Попередню спробу перервано до завершення.');
+
+        if ($jobUuid = $this->job?->uuid()) {
+            $importLog->metadata = [...($importLog->metadata ?? []), 'job_uuid' => $jobUuid];
+        }
+
+        $importLog->markAsRunning();
+
+        return $importLog;
     }
 }

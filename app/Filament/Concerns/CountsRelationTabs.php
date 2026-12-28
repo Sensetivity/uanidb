@@ -4,6 +4,7 @@ namespace App\Filament\Concerns;
 
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Components\Attributes\Unexposed;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 
 trait CountsRelationTabs
@@ -30,7 +31,8 @@ trait CountsRelationTabs
         $record = $this->getRecord()->loadCount(array_values($relations));
         foreach ($relations as $key => $relation) {
             $count = $record->getAttribute(Str::snake($relation) . '_count');
-            $tabs[$key]->label($tabs[$key]->getLabel() . " ({$count})");
+            $label = $tabs[$key]->getLabel();
+            $tabs[$key]->label(($label instanceof Htmlable ? $label->toHtml() : $label) . " ({$count})");
         }
 
         return $tabs;

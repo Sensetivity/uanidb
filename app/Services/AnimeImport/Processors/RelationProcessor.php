@@ -8,12 +8,8 @@ use App\Models\Anime;
 interface RelationProcessor
 {
     /**
-     * Clear all relation data for the anime model.
-     */
-    public function clear(Anime $anime): void;
-
-    /**
-     * Sync relation data from DTO to the anime model.
+     * Apply the supplied collection in the caller's transaction.
+     * Missing or empty collections must preserve stored data.
      */
     public function sync(Anime $anime, AnimeFullDto $dto): void;
 }

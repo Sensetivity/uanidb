@@ -19,15 +19,23 @@ class RelatedAnimeProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_detaches_related_anime(): void
+    public function test_only_valid_anime_entries_replace_links(): void
     {
         $anime = Anime::factory()->create();
         $related = Anime::factory()->create();
         $anime->relatedAnime()->attach($related->id, ['relation_type' => AnimeRelationEnum::SEQUEL->value]);
 
-        (new RelatedAnimeProcessor())->clear($anime);
+        $processor = new RelatedAnimeProcessor();
+        $processor->sync($anime, $this->makeDto([
+            new RelatedAnimeGroupDto(AnimeRelationEnum::SEQUEL, [new RelatedAnimeEntryDto(10, MalEntryTypeEnum::Manga, 'Manga')]),
+            new RelatedAnimeGroupDto(AnimeRelationEnum::SEQUEL, [new RelatedAnimeEntryDto(0, MalEntryTypeEnum::Anime, '')]),
+        ]));
+        $this->assertTrue($anime->relatedAnime()->sole()->is($related));
 
-        $this->assertCount(0, $anime->relatedAnime()->get());
+        $processor->sync($anime, $this->makeDto([
+            new RelatedAnimeGroupDto(AnimeRelationEnum::SEQUEL, [new RelatedAnimeEntryDto(11, MalEntryTypeEnum::Anime, 'New sequel')]),
+        ]));
+        $this->assertSame('New sequel', $anime->relatedAnime()->sole()->title);
     }
 
     public function test_sync_accepts_a_deleted_related_anime(): void

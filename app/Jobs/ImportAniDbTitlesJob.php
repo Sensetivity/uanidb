@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\ImportLog;
@@ -19,7 +20,9 @@ class ImportAniDbTitlesJob implements ShouldQueue
     public function __construct(
         private readonly int $animeId,
         private readonly bool $force = false,
-    ) {}
+    ) {
+        $this->onQueue(ImportQueueEnum::Translations->queue());
+    }
 
     public function handle(TitleImportService $service): void
     {

@@ -87,7 +87,8 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
 
     public function test_imports_titles_from_anidb_for_several_episodes(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 5373]);
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['anidb_id' => 5373, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
         Episode::factory()->for($anime)->count(2)->sequence(['number' => 1], ['number' => 2])->create(['title_uk' => null]);
         Storage::fake('local')->put('anidb/anime_5373.xml', <<<'XML'
             <anime id="5373"><episodes>
@@ -100,6 +101,8 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
         (new ImportAniDbEpisodeTitlesJob($anime->id))->handle($this->app->make(TitleImportService::class));
 
         $this->assertSame(['Перший', 'Другий'], $anime->episodes()->orderBy('number')->pluck('title_uk')->all());
+        $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
     }
 
     public function test_skips_anime_without_anidb_id(): void

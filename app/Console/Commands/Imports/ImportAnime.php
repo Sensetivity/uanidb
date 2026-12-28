@@ -2,9 +2,10 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Jobs\ImportAnimeJob;
 use App\Jobs\TranslateAnimeJob;
+use App\Services\AnimeImport\Actions\DispatchAnimeImport;
 use App\Services\AnimeImport\AnimeImportService;
+use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
 
 class ImportAnime extends Command
@@ -30,15 +31,22 @@ class ImportAnime extends Command
     /**
      * Execute the console command.
      */
-    public function handle(AnimeImportService $importService): int
+    public function handle(AnimeImportService $importService, DispatchAnimeImport $dispatch): int
     {
         $malId = (int) $this->argument('malId');
         $force = $this->option('force');
         $translate = $this->option('translate');
 
         if ($this->option('queue')) {
-            ImportAnimeJob::dispatch($malId, $force, $translate);
-            $this->info("Dispatched import job for MAL ID: {$malId}");
+            $queued = ImportRunContext::forCommand(
+                (string) $this->getName(),
+                static fn (): bool => $dispatch->handle($malId, $force, $translate),
+            );
+            if ($queued) {
+                $this->info("Dispatched import job for MAL ID: {$malId}");
+            } else {
+                $this->warn("Skipped MAL ID {$malId}. A base import is already queued or running.");
+            }
 
             return self::SUCCESS;
         }

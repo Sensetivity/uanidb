@@ -9,13 +9,6 @@ use App\Models\Studio;
 
 class CompanyProcessor implements RelationProcessor
 {
-    public function clear(Anime $anime): void
-    {
-        $anime->studios()->detach();
-        $anime->producers()->detach();
-        $anime->licensors()->detach();
-    }
-
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
         $this->attachCompanies($anime, $dto->anime->studios, 'studios', [
@@ -38,40 +31,35 @@ class CompanyProcessor implements RelationProcessor
      */
     private function attachCompanies(Anime $anime, array $companies, string $relation, array $pivotDefaults = []): void
     {
-        if (empty($companies)) {
+        $validCompanies = collect($companies)
+            ->filter(static fn (MalEntryDto $entry): bool => $entry->malId > 0 && trim($entry->name) !== '')
+            ->values();
+
+        if ($validCompanies->isEmpty()) {
             return;
         }
 
-        $pivotData = [];
+        $anime->{$relation}()->sync($validCompanies->mapWithKeys(fn (MalEntryDto $entry, int $index): array => [
+            $this->findOrCreateCompany($entry)->id => [
+                'order' => $index,
+                ...$pivotDefaults,
+                ...(isset($pivotDefaults['is_main']) ? ['is_main' => $index === 0] : []),
+            ],
+        ])->all());
+    }
 
-        foreach ($companies as $index => $companyData) {
-            $company = Studio::query()->withTrashed()->firstOrCreate(
-                ['mal_id' => $companyData->malId],
-                ['name' => $companyData->name],
-            );
+    private function findOrCreateCompany(MalEntryDto $entry): Studio
+    {
+        $company = Studio::query()->withTrashed()->firstOrCreate(
+            ['mal_id' => $entry->malId],
+            ['name' => $entry->name],
+        );
 
-            if ($company->trashed()) {
-                $company->name = $companyData->name;
-                $company->restore();
-            }
-
-            $pivot = ['order' => $index];
-
-            if (isset($pivotDefaults['role'])) {
-                $pivot['role'] = $pivotDefaults['role'];
-            }
-
-            if (isset($pivotDefaults['region'])) {
-                $pivot['region'] = $pivotDefaults['region'];
-            }
-
-            if (isset($pivotDefaults['is_main'])) {
-                $pivot['is_main'] = $index === 0;
-            }
-
-            $pivotData[$company->id] = $pivot;
+        if ($company->trashed()) {
+            $company->name = $entry->name;
+            $company->restore();
         }
 
-        $anime->{$relation}()->sync($pivotData);
+        return $company;
     }
 }

@@ -9,11 +9,6 @@ use App\Models\Episode;
 
 class EpisodeProcessor implements RelationProcessor
 {
-    public function clear(Anime $anime): void
-    {
-        $anime->episodes()->forceDelete();
-    }
-
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
         if ($dto->episodes === []) {

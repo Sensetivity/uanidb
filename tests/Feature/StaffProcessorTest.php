@@ -17,15 +17,21 @@ class StaffProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_detaches_people(): void
+    public function test_refresh_replaces_roles_only_with_data(): void
     {
         $anime = Anime::factory()->create();
         $person = Person::factory()->create();
         $anime->people()->attach($person->id, ['role' => 'Director']);
 
-        (new StaffProcessor())->clear($anime);
+        $processor = new StaffProcessor();
+        $processor->sync($anime, $this->makeDto([new PersonDto(malId: 123, name: 'Missing roles', positions: [])]));
+        $this->assertTrue($anime->people()->sole()->is($person));
 
-        $this->assertCount(0, $anime->people()->get());
+        $data = $this->makeDto([new PersonDto(malId: 125, name: 'New staff', positions: ['Writer'])]);
+        $processor->sync($anime, $data);
+        $processor->sync($anime, $data);
+
+        $this->assertSame('Writer', $anime->people()->sole()->pivot->role);
     }
 
     public function test_sync_creates_person_and_attaches_with_positions(): void

@@ -14,6 +14,7 @@ return [
     */
 
     'default' => env('QUEUE_CONNECTION', 'sync'),
+    'split_workers' => env('QUEUE_SPLIT_WORKERS', false),
 
     /*
     |--------------------------------------------------------------------------

@@ -9,6 +9,7 @@ use App\Enums\AnimeTypeEnum;
 use App\Enums\SeasonOfYearEnum;
 use App\Models\Anime;
 use App\Models\Season;
+use App\Services\AnimeApi\JikanAnimeMapper;
 use App\Services\AnimeImport\Processors\SeasonProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class SeasonProcessorTest extends TestCase
 
     public function test_anime_dto_carries_season_and_year(): void
     {
-        $dto = AnimeDto::fromArray([
+        $dto = (new JikanAnimeMapper())->map([
             'mal_id' => 1,
             'title'  => 'Test',
             'type'   => 'TV',
@@ -33,7 +34,7 @@ class SeasonProcessorTest extends TestCase
         $this->assertSame(2024, $dto->year);
     }
 
-    public function test_clear_detaches_all_seasons(): void
+    public function test_missing_season_keeps_existing_link(): void
     {
         $anime  = Anime::factory()->create();
         $season = Season::query()->create([
@@ -43,9 +44,9 @@ class SeasonProcessorTest extends TestCase
         ]);
         $anime->seasons()->attach($season->id);
 
-        $this->processor->clear($anime);
+        $this->processor->sync($anime, $this->makeFullDto($anime, season: null, year: null));
 
-        $this->assertCount(0, $anime->fresh()->seasons);
+        $this->assertTrue($anime->seasons()->sole()->is($season));
     }
 
     public function test_sync_attaches_existing_season(): void

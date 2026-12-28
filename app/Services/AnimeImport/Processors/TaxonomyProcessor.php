@@ -3,6 +3,7 @@
 namespace App\Services\AnimeImport\Processors;
 
 use App\Dto\AnimeFullDto;
+use App\Dto\MalEntryDto;
 use App\Models\Anime;
 
 class TaxonomyProcessor implements RelationProcessor
@@ -18,32 +19,19 @@ class TaxonomyProcessor implements RelationProcessor
         private readonly string $dtoProperty,
     ) {}
 
-    public function clear(Anime $anime): void
-    {
-        $anime->{$this->relation}()->detach();
-    }
-
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
+        /** @var array<MalEntryDto> $terms */
         $terms = $dto->anime->{$this->dtoProperty};
-
-        if (empty($terms)) {
-            return;
-        }
-
-        $ids = [];
-
-        foreach ($terms as $term) {
-            $record = $this->modelClass::query()->firstOrCreate(
+        $ids = collect($terms)
+            ->reject(static fn (MalEntryDto $term): bool => trim($term->name) === '')
+            ->map(fn (MalEntryDto $term): int => $this->modelClass::query()->firstOrCreate(
                 ['mal_title' => $term->name],
                 ['name' => $term->name],
-            );
+            )->id);
 
-            $ids[] = $record->id;
-        }
-
-        if (! empty($ids)) {
-            $anime->{$this->relation}()->sync($ids);
+        if ($ids->isNotEmpty()) {
+            $anime->{$this->relation}()->sync($ids->all());
         }
     }
 }

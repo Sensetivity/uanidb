@@ -17,16 +17,17 @@ class TaxonomyProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_detaches_all_genres(): void
+    public function test_empty_genres_keep_previous_links(): void
     {
         $anime = Anime::factory()->create();
         $genre = Genre::factory()->create();
         $anime->genres()->attach($genre->id);
 
         $processor = new TaxonomyProcessor('genres', Genre::class, 'genres');
-        $processor->clear($anime);
+        $processor->sync($anime, $this->makeDto());
+        $processor->sync($anime, $this->makeDto(genres: [new MalEntryDto(1, '  ')]));
 
-        $this->assertCount(0, $anime->genres()->get());
+        $this->assertTrue($anime->genres()->sole()->is($genre));
     }
 
     public function test_sync_creates_and_attaches_genres(): void

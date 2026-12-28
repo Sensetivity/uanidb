@@ -168,4 +168,23 @@ class ImportSeasonalCommandTest extends TestCase
 
         $this->assertEqualsCanonicalizing([1999, 2023, 2024], $anime->seasons()->pluck('year')->all());
     }
+
+    public function test_repeated_season_page_stops_without_reimport(): void
+    {
+        config(['services.anime_import.rate_limit_delay' => 0]);
+        $items = [new AnimeDto(42, 'First', AnimeTypeEnum::TV), new AnimeDto(43, 'Second', AnimeTypeEnum::TV)];
+        $provider = $this->mock(AnimeDataProvider::class);
+        foreach ($items as $item) {
+            Anime::factory()->create(['mal_id' => $item->malId, 'type' => AnimeTypeEnum::TV]);
+        }
+        foreach ([1, 2] as $page) {
+            $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', $page)->andReturn($items);
+        }
+
+        $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter'])
+            ->expectsOutputToContain('Season page 2 repeated')
+            ->assertFailed();
+
+        $this->assertSame([42, 43], ImportLog::query()->orderBy('id')->pluck('mal_id')->all());
+    }
 }

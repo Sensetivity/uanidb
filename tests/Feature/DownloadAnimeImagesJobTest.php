@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ImportStatusEnum;
 use App\Jobs\DownloadAnimeImagesJob;
 use App\Models\Anime;
+use App\Models\ImportLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
@@ -28,6 +30,7 @@ class DownloadAnimeImagesJobTest extends TestCase
         $job->handle();
 
         $this->assertCount(0, $anime->fresh()->getMedia('main_poster'));
+        $this->assertSame(ImportStatusEnum::Failed, ImportLog::query()->sole()->status);
     }
 
     public function test_job_handles_non_existent_anime_gracefully(): void
@@ -46,11 +49,14 @@ class DownloadAnimeImagesJobTest extends TestCase
 
     public function test_job_skips_anime_with_no_source_image_url(): void
     {
-        $anime = Anime::factory()->create(['source_image_url' => null]);
+        $before = now()->subWeek()->startOfSecond();
+        $anime = Anime::factory()->create(['source_image_url' => null, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
 
         $job = new DownloadAnimeImagesJob($anime->id);
         $job->handle();
 
         $this->assertCount(0, $anime->getMedia('main_poster'));
+        $this->assertTrue($anime->refresh()->last_synced_at->equalTo($before));
+        $this->assertSame(2, $anime->failed_sync_count);
     }
 }

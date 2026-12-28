@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Jobs\Middleware\JikanRateLimitMiddleware;
 use App\Models\Anime;
@@ -21,7 +22,9 @@ class ImportVideosJob implements ShouldQueue
 
     public function __construct(
         private readonly int $animeId,
-    ) {}
+    ) {
+        $this->onQueue(ImportQueueEnum::Imports->queue());
+    }
 
     /**
      * @return array<int>
@@ -35,7 +38,7 @@ class ImportVideosJob implements ShouldQueue
     {
         $anime = Anime::query()->find($this->animeId);
 
-        $this->runWithImportLog($anime, function ($importLog) use ($anime, $importService): void {
+        $this->runWithImportLog($anime, function ($importLog) use ($importService): void {
             if (! $anime = $this->resolveAnimeOrSkip($this->animeId, $importLog)) {
                 return;
             }

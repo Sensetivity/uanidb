@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\ImportJobTypeEnum;
+use App\Enums\ImportQueueEnum;
 use App\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
 use App\Models\Person;
@@ -22,7 +23,9 @@ class DownloadAnimeImagesJob implements ShouldQueue
 
     public function __construct(
         private readonly int $animeId,
-    ) {}
+    ) {
+        $this->onQueue(ImportQueueEnum::Media->queue());
+    }
 
     /**
      * @return array<int>
@@ -36,7 +39,7 @@ class DownloadAnimeImagesJob implements ShouldQueue
     {
         $anime = Anime::query()->find($this->animeId);
 
-        $this->runWithImportLog($anime, function ($importLog) use ($anime): void {
+        $this->runWithImportLog($anime, function ($importLog): void {
             if (! $anime = $this->resolveAnimeOrSkip($this->animeId, $importLog)) {
                 return;
             }
@@ -75,6 +78,10 @@ class DownloadAnimeImagesJob implements ShouldQueue
             });
             Log::info("DownloadAnimeImagesJob: People done — {$peopleDownloaded}/{$personIds->count()} downloaded.");
 
+            if ($anime->source_image_url && ! $anime->refresh()->hasMedia('main_poster')) {
+                $importLog->markAsFailed('Не вдалося завантажити постер.');
+            }
+
             Log::info("DownloadAnimeImagesJob: Completed for '{$anime->title}' (ID: {$anime->id}).");
         });
     }
@@ -97,7 +104,7 @@ class DownloadAnimeImagesJob implements ShouldQueue
         try {
             Log::info("DownloadAnimeImagesJob: Downloading image for {$model->getMorphClass()} ID {$model->getKey()}.");
 
-            $model->addMediaFromUrl($imageUrl) // @phpstan-ignore method.notFound
+            $model->addMediaFromUrl($imageUrl)
                 ->toMediaCollection($collection);
 
             return true;

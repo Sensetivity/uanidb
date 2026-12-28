@@ -16,7 +16,7 @@ class CompanyProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_detaches_all_company_relations(): void
+    public function test_producer_update_keeps_studios_and_licensors(): void
     {
         $anime = Anime::factory()->create();
         $studio = Studio::factory()->create();
@@ -27,11 +27,13 @@ class CompanyProcessorTest extends TestCase
         $anime->producers()->attach($producer->id, ['role' => 'producer', 'order' => 0]);
         $anime->licensors()->attach($licensor->id, ['region' => 'global', 'order' => 0]);
 
-        (new CompanyProcessor())->clear($anime);
+        $processor = new CompanyProcessor();
+        $processor->sync($anime, $this->makeDto(studios: [new MalEntryDto(0, 'No identity')]));
+        $processor->sync($anime, $this->makeDto(producers: [new MalEntryDto(888, 'Replacement')]));
 
-        $this->assertCount(0, $anime->studios()->get());
-        $this->assertCount(0, $anime->producers()->get());
-        $this->assertCount(0, $anime->licensors()->get());
+        $this->assertTrue($anime->studios()->sole()->is($studio));
+        $this->assertSame('Replacement', $anime->producers()->sole()->name);
+        $this->assertTrue($anime->licensors()->sole()->is($licensor));
     }
 
     public function test_sync_attaches_licensors_with_region(): void

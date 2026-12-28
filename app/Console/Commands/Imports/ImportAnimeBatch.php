@@ -2,8 +2,9 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Jobs\ImportAnimeJob;
+use App\Services\AnimeImport\Actions\DispatchAnimeImport;
 use App\Services\AnimeImport\AnimeImportService;
+use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Laravel\Telescope\Telescope;
@@ -31,7 +32,7 @@ class ImportAnimeBatch extends Command
     /**
      * Execute the console command.
      */
-    public function handle(AnimeImportService $importService): int
+    public function handle(AnimeImportService $importService, DispatchAnimeImport $dispatch): int
     {
         $from = (int) $this->option('from');
         $to = (int) $this->option('to');
@@ -40,11 +41,18 @@ class ImportAnimeBatch extends Command
         $this->info("Importing anime from MAL ID {$from} to {$to}...");
 
         if ($this->option('queue')) {
-            for ($malId = $from; $malId <= $to; $malId++) {
-                ImportAnimeJob::dispatch($malId, $force);
-            }
-
-            $this->info('Dispatched ' . ($to - $from + 1) . ' import jobs.');
+            $dispatched = 0;
+            $skipped = 0;
+            ImportRunContext::forCommand((string) $this->getName(), static function () use ($from, $to, $force, $dispatch, &$dispatched, &$skipped): void {
+                for ($malId = $from; $malId <= $to; $malId++) {
+                    if ($dispatch->handle($malId, $force)) {
+                        $dispatched++;
+                    } else {
+                        $skipped++;
+                    }
+                }
+            });
+            $this->info("Dispatched {$dispatched} import jobs. Skipped {$skipped} active imports.");
 
             return self::SUCCESS;
         }

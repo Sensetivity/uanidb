@@ -2,7 +2,8 @@
 
 namespace App\Filament\Actions;
 
-use App\Jobs\ImportAnimeJob;
+use App\Services\AnimeImport\Actions\DispatchAnimeImport;
+use App\Services\AnimeImport\MalIdParser;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -35,7 +36,7 @@ class BatchImportFromMalAction extends Action
                     ->required(),
             ])
             ->action(function (array $data, self $action): void {
-                [$ids, $unrecognized] = self::parseEntries($data['mal_ids']);
+                [$ids, $unrecognized] = MalIdParser::parseEntries($data['mal_ids']);
 
                 if ($ids === []) {
                     Notification::make()
@@ -47,11 +48,14 @@ class BatchImportFromMalAction extends Action
                 }
 
                 $count = count($ids);
-                ImportRun::start("Поставлено в чергу імпорт {$count} аніме", function () use ($ids): void {
-                    foreach ($ids as $malId) {
-                        (new ImportAnimeJob($malId, translate: true))->dispatchTracked($malId);
-                    }
-                });
+                $dispatch = app(DispatchAnimeImport::class);
+                ImportRun::start(
+                    "Поставлено в чергу імпорт {$count} аніме",
+                    static fn (): int => collect($ids)->filter(
+                        static fn (int $malId): bool => $dispatch->handle($malId, translate: true),
+                    )->count(),
+                    requested: $count,
+                );
 
                 if ($unrecognized !== []) {
                     self::notifyUnrecognized($unrecognized);
@@ -74,24 +78,5 @@ class BatchImportFromMalAction extends Action
             ->warning()
             ->persistent()
             ->send();
-    }
-
-    /** @return array{array<int>, array<string>} Unique MAL IDs and the entries that contain none */
-    private static function parseEntries(string $input): array
-    {
-        $ids = [];
-        $unrecognized = [];
-
-        foreach (preg_split('/[\s,;]+/u', $input, flags: PREG_SPLIT_NO_EMPTY) ?: [] as $entry) {
-            $malId = ImportFromMalAction::parseMalId($entry);
-
-            if ($malId === null) {
-                $unrecognized[] = $entry;
-            } else {
-                $ids[$malId] = $malId;
-            }
-        }
-
-        return [array_values($ids), $unrecognized];
     }
 }

@@ -20,7 +20,33 @@ class CharacterProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_detaches_characters_and_deletes_voice_records(): void
+    public function test_partial_cast_refresh_keeps_voices_only_for_characters_without_new_voices(): void
+    {
+        $anime = Anime::factory()->create();
+        $processor = new CharacterProcessor();
+        $first = new VoiceActorDto(100, 'First voice', language: 'Japanese');
+        $second = new VoiceActorDto(101, 'New voice', language: 'Japanese');
+        $processor->sync($anime, $this->makeDto([
+            new CharacterDto(1, 'First', voiceActors: [$first]),
+            new CharacterDto(2, 'Second', voiceActors: [$first]),
+        ]));
+        $processor->sync($anime, $this->makeDto([
+            new CharacterDto(1, 'First'),
+            new CharacterDto(2, 'Second', voiceActors: [$second]),
+        ]));
+
+        $this->assertDatabaseCount('character_voice', 2);
+        $this->assertDatabaseHas('character_voice', [
+            'character_id' => Character::query()->where('mal_id', 1)->sole()->id,
+            'person_id' => Person::query()->where('mal_id', 100)->sole()->id,
+        ]);
+        $this->assertDatabaseHas('character_voice', [
+            'character_id' => Character::query()->where('mal_id', 2)->sole()->id,
+            'person_id' => Person::query()->where('mal_id', 101)->sole()->id,
+        ]);
+    }
+
+    public function test_refresh_replaces_characters_and_voice_records_only_with_data(): void
     {
         $anime = Anime::factory()->create();
         $character = Character::factory()->create();
@@ -37,9 +63,16 @@ class CharacterProcessorTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        (new CharacterProcessor())->clear($anime);
+        $processor = new CharacterProcessor();
+        $processor->sync($anime, $this->makeDto([]));
+        $this->assertTrue($anime->characters()->sole()->is($character));
+        $this->assertDatabaseHas('character_voice', ['anime_id' => $anime->id]);
 
-        $this->assertCount(0, $anime->characters);
+        $processor->sync($anime, $this->makeDto([
+            new CharacterDto(malId: 1003, name: 'Replacement', role: CharacterRoleEnum::Main),
+        ]));
+
+        $this->assertSame('Replacement', $anime->characters()->sole()->name);
         $this->assertDatabaseMissing('character_voice', ['anime_id' => $anime->id]);
     }
 

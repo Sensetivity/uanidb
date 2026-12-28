@@ -18,7 +18,7 @@ class EpisodeProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_clear_force_deletes_all_episodes(): void
+    public function test_empty_list_keeps_episodes(): void
     {
         $anime = Anime::factory()->create();
         Episode::factory()->count(3)->sequence(
@@ -27,9 +27,9 @@ class EpisodeProcessorTest extends TestCase
             ['number' => 3],
         )->create(['anime_id' => $anime->id]);
 
-        (new EpisodeProcessor())->clear($anime);
+        (new EpisodeProcessor())->sync($anime, $this->makeDto([]));
 
-        $this->assertEquals(0, Episode::withTrashed()->where('anime_id', $anime->id)->count());
+        $this->assertSame(3, $anime->episodes()->count());
     }
 
     public function test_sync_creates_episodes(): void
