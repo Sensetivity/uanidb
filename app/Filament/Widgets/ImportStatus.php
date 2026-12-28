@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Enums\ImportStatusEnum;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Models\ImportLog;
+use App\Services\AnimeImport\Queries\ActiveImports;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -19,9 +20,7 @@ class ImportStatus extends StatsOverviewWidget
     {
         $dayAgo = now()->subDay();
         $pending = ImportLog::query()->where('status', ImportStatusEnum::Pending)->count();
-        // A killed worker leaves its log running, so ignore runs older than an hour.
-        $running = ImportLog::query()->where('status', ImportStatusEnum::Running)
-            ->where('started_at', '>=', now()->subHour())->count();
+        $running = ActiveImports::running()->count();
         $failed = $this->finishedSince($dayAgo, ImportStatusEnum::Failed);
         $completed = $this->finishedSince($dayAgo, ImportStatusEnum::Completed);
 

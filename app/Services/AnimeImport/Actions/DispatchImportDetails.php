@@ -12,7 +12,6 @@ use App\Models\ImportLog;
 use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 
 final readonly class DispatchImportDetails
@@ -33,23 +32,18 @@ final readonly class DispatchImportDetails
         )->all();
         $this->parent->update(['metadata' => $metadata]);
 
-        $origin = [
-            ...(Context::getHidden('import_origin') ?? []),
-            'run_id' => $metadata['run_id'],
-            'parent_operation_id' => $metadata['operation_id'],
-        ];
         foreach ($branches as $name => $jobs) {
             if (in_array($name, $metadata['dispatched_branches'] ?? [], true)) {
                 continue;
             }
 
-            Context::scope(static function () use ($jobs): void {
+            ImportRunContext::within($metadata['run_id'], static function () use ($jobs): void {
                 if (count($jobs) === 1) {
                     Bus::dispatch($jobs[0]);
                 } else {
                     Bus::chain($jobs)->dispatch();
                 }
-            }, hidden: ['import_origin' => $origin]);
+            }, ['parent_operation_id' => $metadata['operation_id']]);
 
             $metadata['dispatched_branches'][] = $name;
             $this->parent->update(['metadata' => $metadata]);

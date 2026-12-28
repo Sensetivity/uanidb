@@ -14,15 +14,23 @@ use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ImportAnimeJob implements ShouldQueue
 {
     use Queueable;
-    use TracksImportLog;
+    use TracksImportLog {
+        beginAttempt as private beginUnreservedAttempt;
+        failAttempt as private failUnreservedAttempt;
+        failed as private failUnreserved;
+    }
 
     public int $backoff = 30;
     public int $timeout = 120;
     public int $tries = 3;
+
+    /** Jobs run without the dispatcher have no reservation. */
+    private ?BaseImportReservation $baseReservation = null;
 
     public function __construct(
         private readonly int $malId,
@@ -37,6 +45,15 @@ class ImportAnimeJob implements ShouldQueue
     public function dispatchTracked(int $malId, ?int $animeId = null): void
     {
         app(DispatchAnimeImport::class)->handle($this->malId, $this->forceUpdate, $this->translate);
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        if ($this->baseReservation) {
+            $this->baseReservation->cancel($this->failureMessage($exception));
+        } else {
+            $this->failUnreserved($exception);
+        }
     }
 
     public function handle(AnimeImportService $importService): void
@@ -59,6 +76,22 @@ class ImportAnimeJob implements ShouldQueue
 
             (new DispatchImportDetails($importLog))->handle($anime, $this->translate);
         }, $this->malId);
+    }
+
+    protected function beginAttempt(?Anime $anime, ?int $malId): ?ImportLog
+    {
+        return $this->baseReservation
+            ? $this->baseReservation->start($this->job)
+            : $this->beginUnreservedAttempt($anime, $malId);
+    }
+
+    protected function failAttempt(ImportLog $importLog, string $error): void
+    {
+        if ($this->baseReservation) {
+            $this->baseReservation->failAttempt($importLog, $error, $this->job, $this->tries);
+        } else {
+            $this->failUnreservedAttempt($importLog, $error);
+        }
     }
 
     protected function jobType(): ImportJobTypeEnum

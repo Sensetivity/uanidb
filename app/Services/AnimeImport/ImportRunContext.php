@@ -31,9 +31,12 @@ final class ImportRunContext
         return Context::getHidden('import_origin')['run_id'] ?? (string) Str::uuid();
     }
 
-    public static function within(string $runId, Closure $operation): void
+    /**
+     * @param array<string, string> $details Further facts for the logs created by the operation
+     */
+    public static function within(string $runId, Closure $operation, array $details = []): void
     {
         $origin = Context::getHidden('import_origin') ?? [];
-        Context::scope($operation, hidden: ['import_origin' => [...$origin, 'run_id' => $runId]]);
+        Context::scope($operation, hidden: ['import_origin' => [...$origin, 'run_id' => $runId, ...$details]]);
     }
 }

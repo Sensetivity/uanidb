@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Enums\ImportJobTypeEnum;
 use App\Enums\ImportStatusEnum;
-use App\Models\ImportLog;
 use App\Services\AnimeImport\BaseImportReservation;
 use Illuminate\Console\Command;
 use Illuminate\Queue\Jobs\InspectedJob;
@@ -21,9 +19,7 @@ class ReconcilePendingImport extends Command
     public function handle(): int
     {
         return DB::transaction(function (): int {
-            $log = ImportLog::query()
-                ->where('job_type', ImportJobTypeEnum::ImportAnime)
-                ->where('metadata->operation', BaseImportReservation::OPERATION)
+            $log = BaseImportReservation::logs()
                 ->where('status', ImportStatusEnum::Pending)
                 ->where('created_at', '<', now()->subHour())
                 ->lockForUpdate()

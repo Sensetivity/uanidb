@@ -49,6 +49,14 @@ final readonly class BaseImportReservation
         });
     }
 
+    /** @return Builder<ImportLog> */
+    public static function logs(): Builder
+    {
+        return ImportLog::query()
+            ->where('job_type', ImportJobTypeEnum::ImportAnime)
+            ->where('metadata->operation', self::OPERATION);
+    }
+
     public function start(?Job $worker): ?ImportLog
     {
         return self::synchronized($this->malId, fn (): ?ImportLog => $this->claimAttempt($worker));
@@ -87,11 +95,9 @@ final readonly class BaseImportReservation
                 return null;
             }
 
-            $superseded = ImportLog::query()
+            $superseded = self::logs()
                 ->where('mal_id', $this->malId)
-                ->where('job_type', ImportJobTypeEnum::ImportAnime)
                 ->where('id', '>', $log->id)
-                ->where('metadata->operation', self::OPERATION)
                 ->exists();
             if ($superseded) {
                 if (in_array($log->status, [ImportStatusEnum::Pending, ImportStatusEnum::Running], true)) {
