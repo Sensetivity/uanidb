@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Contracts\Services\Transliteration;
+namespace App\Domain\Localization\Contracts;
 
-use App\Enums\ScriptTypeEnum;
-use App\Enums\TransliterationSystemEnum;
+use App\Domain\Localization\Enums\ScriptTypeEnum;
+use App\Domain\Localization\Enums\TransliterationSystemEnum;
 
 interface TransliterationProvider
 {

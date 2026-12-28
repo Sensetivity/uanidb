@@ -2,9 +2,9 @@
 
 namespace Tests\Unit;
 
-use App\Enums\ScriptTypeEnum;
-use App\Enums\TransliterationSystemEnum;
-use App\Services\Transliteration\Providers\KovalenkoTransliterationProvider;
+use App\Domain\Localization\Enums\ScriptTypeEnum;
+use App\Domain\Localization\Enums\TransliterationSystemEnum;
+use App\Domain\Localization\Transliteration\Providers\KovalenkoTransliterationProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;

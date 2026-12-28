@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use App\Contracts\Services\Transliteration\TransliterationProvider;
-use App\Services\Transliteration\Legacy\LegacyTransliterationProvider;
-use App\Services\Transliteration\Providers\KovalenkoTransliterationProvider;
-use App\Services\Transliteration\TransliterationService;
+use App\Domain\Localization\Contracts\TransliterationProvider;
+use App\Domain\Localization\Transliteration\Legacy\LegacyTransliterationProvider;
+use App\Domain\Localization\Transliteration\Providers\KovalenkoTransliterationProvider;
+use App\Domain\Localization\TransliterationService;
 use Illuminate\Support\ServiceProvider;
 
 class TransliterationServiceProvider extends ServiceProvider

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Transliteration\Legacy;
+namespace App\Domain\Localization\Transliteration\Legacy;
 
 class LegacyTransliterationService
 {

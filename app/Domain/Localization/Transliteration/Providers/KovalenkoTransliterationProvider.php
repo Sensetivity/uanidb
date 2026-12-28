@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Services\Transliteration\Providers;
+namespace App\Domain\Localization\Transliteration\Providers;
 
-use App\Contracts\Services\Transliteration\TransliterationProvider;
-use App\Enums\ScriptTypeEnum;
-use App\Enums\TransliterationSystemEnum;
+use App\Domain\Localization\Contracts\TransliterationProvider;
+use App\Domain\Localization\Enums\ScriptTypeEnum;
+use App\Domain\Localization\Enums\TransliterationSystemEnum;
 
 class KovalenkoTransliterationProvider implements TransliterationProvider
 {

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\Services\Transliteration\TransliterationProvider;
-use App\Enums\ScriptTypeEnum;
-use App\Enums\TransliterationSystemEnum;
-use App\Services\Transliteration\Legacy\LegacyTransliterationProvider;
-use App\Services\Transliteration\Providers\KovalenkoTransliterationProvider;
-use App\Services\Transliteration\TransliterationService;
+use App\Domain\Localization\Contracts\TransliterationProvider;
+use App\Domain\Localization\Enums\ScriptTypeEnum;
+use App\Domain\Localization\Enums\TransliterationSystemEnum;
+use App\Domain\Localization\Transliteration\Legacy\LegacyTransliterationProvider;
+use App\Domain\Localization\Transliteration\Providers\KovalenkoTransliterationProvider;
+use App\Domain\Localization\TransliterationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
