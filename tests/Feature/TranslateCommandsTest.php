@@ -24,6 +24,8 @@ class TranslateCommandsTest extends TestCase
 
     public function test_translate_anime_requires_flag_or_id(): void
     {
+        $this->mockTranslationService()->shouldNotReceive('translateAnimeSynopsis');
+
         $this->artisan('translate:anime')
             ->assertFailed();
     }
@@ -67,6 +69,8 @@ class TranslateCommandsTest extends TestCase
 
     public function test_translate_episodes_anime_not_found(): void
     {
+        $this->mockTranslationService()->shouldNotReceive('translateEpisode');
+
         $this->artisan('translate:episodes', ['animeId' => 999])
             ->assertFailed();
     }
