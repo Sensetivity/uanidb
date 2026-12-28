@@ -44,7 +44,7 @@ class TranslationService
         $targetLang = $targetLanguage ?? $this->targetLanguage;
         $cacheKey = $this->cacheKey($text, $targetLang);
 
-        return Cache::remember($cacheKey, now()->addMonth(), fn () => $this->provider->translate($text, $targetLang));
+        return Cache::remember($cacheKey, now()->addMonth(), fn (): ?string => $this->provider->translate($text, $targetLang));
     }
 
     /**

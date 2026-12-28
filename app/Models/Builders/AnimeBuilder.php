@@ -30,7 +30,7 @@ class AnimeBuilder extends Builder
         return $this->whereHas(
             'genres',
             fn (Builder $sub) => $sub->whereIn($column, is_string($genres[0])
-                ? array_map(fn ($g) => ucfirst(strtolower((string) $g)), $genres)
+                ? array_map(fn ($g): string => ucfirst(strtolower((string) $g)), $genres)
                 : $genres),
         );
     }
@@ -52,7 +52,7 @@ class AnimeBuilder extends Builder
                 ->when($year, fn (Builder $q) => $q->where('year', $year)));
 
             if (! $season) {
-                $query->orWhere(fn (self $anime) => $anime->byYearRange($year, $year));
+                $query->orWhere(fn (self $anime): self => $anime->byYearRange($year, $year));
             }
         });
     }
@@ -83,7 +83,7 @@ class AnimeBuilder extends Builder
         return $this->whereHas(
             'themes',
             fn (Builder $sub) => $sub->whereIn($column, is_string($themes[0])
-                ? array_map(fn ($t) => ucfirst(strtolower((string) $t)), $themes)
+                ? array_map(fn ($t): string => ucfirst(strtolower((string) $t)), $themes)
                 : $themes),
         );
     }

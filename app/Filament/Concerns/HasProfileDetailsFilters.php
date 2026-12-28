@@ -19,7 +19,7 @@ trait HasProfileDetailsFilters
                 ->queries(
                     true: fn (Builder $query) => $query->where('about', '!=', ''),
                     false: fn (Builder $query) => $query->where(fn (Builder $q) => $q->whereNull('about')->orWhere('about', '')),
-                    blank: fn (Builder $query) => $query,
+                    blank: fn (Builder $query): Builder => $query,
                 ),
             TernaryFilter::make('details_synced_at')
                 ->label('Дані MAL')

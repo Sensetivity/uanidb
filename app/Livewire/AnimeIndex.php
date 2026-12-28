@@ -78,7 +78,7 @@ class AnimeIndex extends Component
             'sortEnum' => $filterDto->sort,
             'typeOptions' => array_filter(
                 AnimeTypeEnum::cases(),
-                fn (AnimeTypeEnum $t) => $t !== AnimeTypeEnum::UNKNOWN,
+                fn (AnimeTypeEnum $t): bool => $t !== AnimeTypeEnum::UNKNOWN,
             ),
             'statusOptions' => AnimeStatusEnum::cases(),
             'sortOptions' => AnimeSortEnum::cases(),

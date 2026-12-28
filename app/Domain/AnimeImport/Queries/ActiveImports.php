@@ -39,7 +39,7 @@ class ActiveImports
     {
         return $logs->where(fn (Builder $active) => $active
             ->where('status', ImportStatusEnum::Pending)
-            ->orWhere(fn (Builder $running) => self::whereRunning($running)));
+            ->orWhere(fn (Builder $running): Builder => self::whereRunning($running)));
     }
 
     /**

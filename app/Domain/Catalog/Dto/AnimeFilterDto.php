@@ -78,11 +78,11 @@ readonly class AnimeFilterDto
         }
 
         if ($this->types) {
-            $query['type'] = implode(',', array_map(fn (AnimeTypeEnum $t) => $t->slug(), $this->types));
+            $query['type'] = implode(',', array_map(fn (AnimeTypeEnum $t): string => $t->slug(), $this->types));
         }
 
         if ($this->statuses) {
-            $query['status'] = implode(',', array_map(fn (AnimeStatusEnum $s) => $s->slug(), $this->statuses));
+            $query['status'] = implode(',', array_map(fn (AnimeStatusEnum $s): string => $s->slug(), $this->statuses));
         }
 
         if ($this->genres) {

@@ -25,7 +25,7 @@ class SeasonsController extends Controller
 
         $allAnimes = $season ? $this->animeService->getForSeason($season) : collect();
         $typeCounts = $allAnimes->countBy(fn ($anime) => $anime->type?->value);
-        $animes = $typeFilter ? $allAnimes->filter(fn ($anime) => $anime->type?->slug() === $typeFilter)->values() : $allAnimes;
+        $animes = $typeFilter ? $allAnimes->filter(fn ($anime): bool => $anime->type?->slug() === $typeFilter)->values() : $allAnimes;
         $seasons = Season::query()->orderByDesc('year')->orderByDesc('season_of_year')->get();
 
         return view('main.pages.seasons', compact('season', 'animes', 'allAnimes', 'typeCounts', 'seasons', 'typeFilter'));
