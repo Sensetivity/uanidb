@@ -20,11 +20,27 @@ class RecordStore
     private const string ROOT = 'uk-data';
 
     /**
+     * @return array<string, mixed>|null
+     */
+    public function animeByMalId(int $malId): ?array
+    {
+        return $this->read($this->path('anime', "mal-{$malId}"));
+    }
+
+    /**
      * @return iterable<array<string, mixed>>
      */
     public function ann(): iterable
     {
         yield from $this->readAll('ann');
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function annByMalId(int $malId): ?array
+    {
+        return $this->read($this->path('ann', "mal-{$malId}"));
     }
 
     /**
@@ -141,6 +157,14 @@ class RecordStore
     public function wiki(): iterable
     {
         yield from $this->readAll('wiki');
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function wikiByMalId(int $malId): ?array
+    {
+        return $this->read($this->path('wiki', "mal-{$malId}"));
     }
 
     private function disk(): FilesystemAdapter
