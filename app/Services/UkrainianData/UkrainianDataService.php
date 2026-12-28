@@ -165,8 +165,8 @@ class UkrainianDataService
         $source = match (true) {
             preg_match('#^(?:toloka-\d+$|https?://toloka\.to/t\d+)#', $id) === 1 => UkDataSourceEnum::Toloka,
             preg_match('#^(?:glassmoon-\d+$|https?://gwean-maslinka\.kiev\.ua/[\w-]+/?$)#', $id) === 1 => UkDataSourceEnum::GlassMoon,
-            preg_match('#^https?://anitube\.in\.ua/\d+-[^/]+\.html$#', $id) === 1 => UkDataSourceEnum::AniTube,
-            preg_match('/^anitube-\d+$/', $id) === 1 && $this->store->page($id) !== null => UkDataSourceEnum::AniTube,
+            preg_match(AniTubeProvider::PAGE_URL, $id) === 1 => UkDataSourceEnum::AniTube,
+            $this->savedAniTubePage($id) !== null => UkDataSourceEnum::AniTube,
             preg_match('/^\d+$/', $id) === 1 && in_array($expected, [UkDataSourceEnum::Toloka, UkDataSourceEnum::GlassMoon], true) => $expected,
             default => throw new InvalidArgumentException("Unknown page: {$id}. New AniTube pages need a full address."),
         };
@@ -195,10 +195,8 @@ class UkrainianDataService
     private function references(SourceProvider $provider, array $ids): iterable
     {
         foreach ($ids as $id) {
-            $isSavedAniTubePage = preg_match('/^anitube-\d+$/', $id) === 1 && ($page = $this->store->page($id)) !== null;
-
             try {
-                yield $provider->reference($isSavedAniTubePage ? $page->url : $id);
+                yield $provider->reference($this->savedAniTubePage($id)->url ?? $id);
             } catch (SourceRequestException $exception) {
                 yield $exception;
             }
@@ -268,6 +266,14 @@ class UkrainianDataService
         ];
     }
 
+    /**
+     * AniTube pages open only by a full address, which is known for the saved ones.
+     */
+    private function savedAniTubePage(string $id): ?RawPage
+    {
+        return preg_match('/^anitube-\d+$/', $id) === 1 ? $this->store->page($id) : null;
+    }
+
     private function saveRecord(SourceProvider $provider, RawPage $page): SourceRecord
     {
         $record = $provider->parse($page);
@@ -281,11 +287,7 @@ class UkrainianDataService
         $key = TextNormalizer::titleKey($query);
         $isEmpty = true;
 
-        foreach ($this->store->records() as $record) {
-            if ($record->source !== $result->source) {
-                continue;
-            }
-
+        foreach ($this->store->records($result->source) as $record) {
             $isEmpty = false;
 
             if (array_any([...$record->titlesUk, ...$record->titlesOriginal], static fn (string $title): bool => str_contains(TextNormalizer::titleKey($title), $key))) {

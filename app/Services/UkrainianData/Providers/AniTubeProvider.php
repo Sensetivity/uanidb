@@ -4,7 +4,6 @@ namespace App\Services\UkrainianData\Providers;
 
 use App\Contracts\Services\UkrainianData\SourceProvider;
 use App\Enums\AnimeTypeEnum;
-use App\Enums\DataWarningLevelEnum;
 use App\Enums\UkDataSourceEnum;
 use App\Services\UkrainianData\Dto\AudioTrack;
 use App\Services\UkrainianData\Dto\PageRef;
@@ -27,6 +26,7 @@ use InvalidArgumentException;
  */
 class AniTubeProvider implements SourceProvider
 {
+    public const PAGE_URL = '#^https?://anitube\.in\.ua/(\d+)-[^/]+\.html$#';
     private const BADGES = '.dubsub, .ukr, .sub';
     private const LIST_URL = 'https://anitube.in.ua/anime/';
 
@@ -114,14 +114,14 @@ class AniTubeProvider implements SourceProvider
         [$hasDub, $hasSubtitles] = $this->badge($card, $document);
         $descriptionElement = $details?->querySelector('.my-text');
         $description = $descriptionElement ? implode("\n", HtmlText::lines($descriptionElement)) : '';
-        $warnings = [new RecordWarning('no_episode_titles', DataWarningLevelEnum::Info, 'Джерело не показує назв серій')];
+        $warnings = [RecordWarning::noEpisodeTitles('Джерело не показує назв серій')];
 
         if ($description === '') {
-            $warnings[] = new RecordWarning('no_description', DataWarningLevelEnum::Info, 'Немає опису');
+            $warnings[] = RecordWarning::noDescription();
         }
 
         if ($title->titlesOriginal === []) {
-            $warnings[] = new RecordWarning('no_original_title', DataWarningLevelEnum::Info, 'Немає оригінальної назви');
+            $warnings[] = RecordWarning::noOriginalTitle();
         }
 
         return new SourceRecord(
@@ -150,7 +150,7 @@ class AniTubeProvider implements SourceProvider
 
     public function reference(string $idOrUrl): PageRef
     {
-        if (! preg_match('#^https?://anitube\.in\.ua/(\d+)-[^/]+\.html$#', $idOrUrl, $match)) {
+        if (! preg_match(self::PAGE_URL, $idOrUrl, $match)) {
             throw new InvalidArgumentException("AniTube pages open only by a full address like https://anitube.in.ua/6129-name.html: {$idOrUrl}");
         }
 
@@ -234,7 +234,7 @@ class AniTubeProvider implements SourceProvider
         $link = $card->querySelector('h2 a[href]');
         $url = (string) $link?->getAttribute('href');
 
-        if (! preg_match('#^https?://anitube\.in\.ua/(\d+)-[^/]+\.html$#', $url, $match)) {
+        if (! preg_match(self::PAGE_URL, $url, $match)) {
             return null;
         }
 

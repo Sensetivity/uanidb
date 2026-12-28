@@ -90,6 +90,24 @@ class RecordMerger
     }
 
     /**
+     * @param list<list<int>> $clusters
+     *
+     * @return array<int, int> Cluster by the index of a part
+     */
+    private function clusterOf(array $clusters): array
+    {
+        $clusterOf = [];
+
+        foreach ($clusters as $cluster => $indexes) {
+            foreach ($indexes as $index) {
+                $clusterOf[$index] = $cluster;
+            }
+        }
+
+        return $clusterOf;
+    }
+
+    /**
      * @param array<int, array<int, true>> $neighbours
      * @param array<int, mixed> $nodes
      *
@@ -139,8 +157,7 @@ class RecordMerger
     {
         return ($first->malId !== null && $second->malId !== null && $first->malId !== $second->malId)
             || $first->record->id === $second->record->id
-            || in_array($second->record->id, $first->notSameAs, true)
-            || in_array($first->record->id, $second->notSameAs, true);
+            || $first->isRejectedBy($second);
     }
 
     /**
@@ -188,14 +205,7 @@ class RecordMerger
      */
     private function join(array $clusters, array $connections, Closure $contradicts): array
     {
-        $clusterOf = [];
-
-        foreach ($clusters as $cluster => $indexes) {
-            foreach ($indexes as $index) {
-                $clusterOf[$index] = $cluster;
-            }
-        }
-
+        $clusterOf = $this->clusterOf($clusters);
         $neighbours = [];
 
         foreach ($connections as [$a, $b]) {
@@ -318,20 +328,12 @@ class RecordMerger
      */
     private function possibleMatches(array $parts, array $clusters, array $ambiguous): array
     {
-        $clusterOf = [];
-
-        foreach ($clusters as $cluster => $indexes) {
-            foreach ($indexes as $index) {
-                $clusterOf[$index] = $cluster;
-            }
-        }
-
+        $clusterOf = $this->clusterOf($clusters);
         $matches = [];
         $add = function (int $a, int $b, string $reason) use (&$matches, $clusterOf, $parts): void {
             [$first, $second] = [$parts[$a], $parts[$b]];
-            $isRejected = in_array($second->record->id, $first->notSameAs, true) || in_array($first->record->id, $second->notSameAs, true);
 
-            if ($clusterOf[$a] !== $clusterOf[$b] && $first->record->id !== $second->record->id && ! $isRejected && $first->isPlausibleWith($second)) {
+            if ($clusterOf[$a] !== $clusterOf[$b] && $first->record->id !== $second->record->id && ! $first->isRejectedBy($second) && $first->isPlausibleWith($second)) {
                 $matches[$clusterOf[$a]][$clusterOf[$b]] ??= $reason;
                 $matches[$clusterOf[$b]][$clusterOf[$a]] ??= $reason;
             }

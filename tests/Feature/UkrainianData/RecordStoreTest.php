@@ -69,6 +69,22 @@ class RecordStoreTest extends TestCase
         $this->assertSame(['toloka-1' => ['fields' => ['mal_id' => 5]]], $store->overrides());
     }
 
+    public function test_rebuilding_anime_writes_only_changed_files(): void
+    {
+        $disk = Storage::fake('local');
+        $store = app(RecordStore::class);
+        $store->replaceAnime([new AnimeEntry('mal-1'), new AnimeEntry('mal-2')]);
+        touch($disk->path('uk-data/anime/mal-1.json'), 1000);
+        touch($disk->path('uk-data/anime/mal-2.json'), 1000);
+        clearstatcache();
+
+        $store->replaceAnime([new AnimeEntry('mal-1'), new AnimeEntry('mal-2', malId: 2)]);
+
+        $this->assertSame(1000, $disk->lastModified('uk-data/anime/mal-1.json'));
+        $this->assertGreaterThan(1000, $disk->lastModified('uk-data/anime/mal-2.json'));
+        $this->assertSame(2, json_decode((string) $disk->get('uk-data/anime/mal-2.json'), true)['mal_id']);
+    }
+
     public function test_records_are_stored_as_readable_json(): void
     {
         $disk = Storage::fake('local');

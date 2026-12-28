@@ -22,4 +22,14 @@ class WikidataClient
             ? array_values($answer['results']['bindings'])
             : throw new SourceRequestException('Unexpected answer from Wikidata');
     }
+
+    /**
+     * External identifiers are strings in Wikidata, so a VALUES list needs quotes.
+     *
+     * @param list<int> $ids
+     */
+    public static function values(array $ids): string
+    {
+        return '"' . implode('" "', $ids) . '"';
+    }
 }

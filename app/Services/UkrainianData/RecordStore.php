@@ -2,6 +2,7 @@
 
 namespace App\Services\UkrainianData;
 
+use App\Enums\UkDataSourceEnum;
 use App\Services\UkrainianData\Dto\AnimeEntry;
 use App\Services\UkrainianData\Dto\RawPage;
 use App\Services\UkrainianData\Dto\SourceRecord;
@@ -52,10 +53,8 @@ class RecordStore
      */
     public function pages(): iterable
     {
-        foreach ($this->files('pages') as $path) {
-            if (($data = $this->read($path)) !== null) {
-                yield RawPage::fromArray($data);
-            }
+        foreach ($this->readAll('pages') as $data) {
+            yield RawPage::fromArray($data);
         }
     }
 
@@ -103,12 +102,10 @@ class RecordStore
     /**
      * @return iterable<SourceRecord>
      */
-    public function records(): iterable
+    public function records(?UkDataSourceEnum $source = null): iterable
     {
-        foreach ($this->files('records') as $path) {
-            if (($data = $this->read($path)) !== null) {
-                yield SourceRecord::fromArray($data);
-            }
+        foreach ($this->readAll('records', $source === null ? '' : "{$source->value}-") as $data) {
+            yield SourceRecord::fromArray($data);
         }
     }
 
@@ -156,11 +153,11 @@ class RecordStore
      *
      * @return list<string>
      */
-    private function files(string $directory): array
+    private function files(string $directory, string $prefix = ''): array
     {
         $path = self::ROOT . "/{$directory}";
         $names = is_dir($this->disk()->path($path)) ? (scandir($this->disk()->path($path)) ?: []) : [];
-        $names = array_filter($names, static fn (string $name): bool => str_ends_with($name, '.json'));
+        $names = array_filter($names, static fn (string $name): bool => str_starts_with($name, $prefix) && str_ends_with($name, '.json'));
         sort($names, SORT_NATURAL);
 
         return array_map(static fn (string $name): string => "{$path}/{$name}", $names);
@@ -180,7 +177,7 @@ class RecordStore
      */
     private function read(string $path): ?array
     {
-        $json = $this->disk()->exists($path) ? $this->disk()->get($path) : null;
+        $json = $this->disk()->get($path);
 
         if ($json === null) {
             return null;
@@ -198,9 +195,9 @@ class RecordStore
     /**
      * @return iterable<array<string, mixed>>
      */
-    private function readAll(string $directory): iterable
+    private function readAll(string $directory, string $prefix = ''): iterable
     {
-        foreach ($this->files($directory) as $path) {
+        foreach ($this->files($directory, $prefix) as $path) {
             if (($data = $this->read($path)) !== null) {
                 yield $data;
             }
@@ -209,15 +206,21 @@ class RecordStore
 
     /**
      * Write through a temporary file, so that an interrupted run never leaves half of a file.
+     * Most files do not change between runs, and reading is cheaper than writing.
      *
      * @param array<string, mixed> $data
      */
     private function write(string $path, array $data): void
     {
-        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE) . "\n";
+
+        if ($this->disk()->get($path) === $json) {
+            return;
+        }
+
         $temporary = "{$path}.tmp";
 
-        if (! $this->disk()->put($temporary, $json . "\n") || ! $this->disk()->move($temporary, $path)) {
+        if (! $this->disk()->put($temporary, $json) || ! $this->disk()->move($temporary, $path)) {
             throw new RuntimeException("Cannot write {$path}");
         }
     }

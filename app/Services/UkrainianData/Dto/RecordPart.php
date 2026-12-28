@@ -46,6 +46,14 @@ readonly class RecordPart
         return ! TypeComparison::contradicts($one->type, $this->episodeCount(), $two->type, $other->episodeCount());
     }
 
+    /**
+     * Whether an override of either part says that these are different anime.
+     */
+    public function isRejectedBy(self $other): bool
+    {
+        return in_array($other->record->id, $this->notSameAs, true) || in_array($this->record->id, $other->notSameAs, true);
+    }
+
     private function episodeCount(): int
     {
         return max($this->record->episodesTotal ?? 0, $this->record->episodesAvailable ?? 0, count($this->episodes));

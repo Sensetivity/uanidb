@@ -39,7 +39,7 @@ class WikipediaLinkFinder
 
             foreach (self::LANGUAGES as $language) {
                 if ($url = $row[$language]['value'] ?? null) {
-                    $links[(int) $row['mal']['value']]["{$relation} {$url}"] = ['language' => $language, 'relation' => $relation, 'url' => $url];
+                    $links[(int) $row['mal']['value']][] = ['language' => $language, 'relation' => $relation, 'url' => $url];
                 }
             }
         }
@@ -52,21 +52,18 @@ class WikipediaLinkFinder
     /**
      * The closest relation wins when an article is linked in several ways.
      *
-     * @param array<string, array{language: string, relation: string, url: string}> $links
+     * @param list<array{language: string, relation: string, url: string}> $links
      *
      * @return list<array{language: string, relation: string, url: string}>
      */
     private function closest(array $links): array
     {
         $order = ['anime' => 0, 'source' => 1, 'franchise' => 2];
-        uasort($links, static fn (array $first, array $second): int => [$order[$first['relation']], $first['language'], $first['url']] <=> [$order[$second['relation']], $second['language'], $second['url']]);
-        $closest = [];
 
-        foreach ($links as $link) {
-            $closest[$link['url']] ??= $link;
-        }
-
-        return array_values($closest);
+        return array_values(collect($links)
+            ->sortBy(static fn (array $link): array => [$order[$link['relation']], $link['language'], $link['url']])
+            ->unique('url')
+            ->all());
     }
 
     /**
@@ -76,7 +73,7 @@ class WikipediaLinkFinder
      */
     private function rows(array $malIds, string $pattern): array
     {
-        $ids = '"' . implode('" "', $malIds) . '"';
+        $ids = WikidataClient::values($malIds);
         $variables = $pattern === self::RELATED_ARTICLE ? '?mal ?isSource ?uk ?en' : '?mal ?uk ?en';
 
         return $this->wikidata->query(<<<SPARQL

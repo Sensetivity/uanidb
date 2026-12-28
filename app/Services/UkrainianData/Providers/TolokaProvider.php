@@ -143,15 +143,15 @@ class TolokaProvider implements SourceProvider
         }
 
         if ($episodes === [] && $type !== AnimeTypeEnum::MOVIE) {
-            $warnings[] = new RecordWarning('no_episode_titles', DataWarningLevelEnum::Info, 'Немає назв серій');
+            $warnings[] = RecordWarning::noEpisodeTitles();
         }
 
         if ($description === null) {
-            $warnings[] = new RecordWarning('no_description', DataWarningLevelEnum::Info, 'Немає опису');
+            $warnings[] = RecordWarning::noDescription();
         }
 
         if ($title->titlesOriginal === []) {
-            $warnings[] = new RecordWarning('no_original_title', DataWarningLevelEnum::Info, 'Немає оригінальної назви');
+            $warnings[] = RecordWarning::noOriginalTitle();
         }
 
         [$available, $total] = $this->episodeCounts($title, $durationTotal, count($episodes));

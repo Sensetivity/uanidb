@@ -69,13 +69,20 @@ class AnnService
             }
         }
 
+        $users = [];
+
+        foreach ($links as $malId => $ids) {
+            foreach ($ids as $id) {
+                $users[$id][] = $malId;
+            }
+        }
+
         foreach ($chosen as $malId => $ids) {
             $found = [];
 
             foreach ($ids as $id) {
                 if (isset($entries[$id])) {
-                    $users = array_keys(array_filter($links, static fn (array $linked): bool => in_array($id, $linked, true)));
-                    $found[] = ['ann_id' => $id, 'url' => self::PAGE_URL . $id, 'attribution' => self::ATTRIBUTION, 'also_used_for' => array_values(array_diff($users, [$malId])), ...$entries[$id]];
+                    $found[] = ['ann_id' => $id, 'url' => self::PAGE_URL . $id, 'attribution' => self::ATTRIBUTION, 'also_used_for' => array_values(array_diff($users[$id], [$malId])), ...$entries[$id]];
                 }
             }
 
@@ -114,7 +121,7 @@ class AnnService
             return [];
         }
 
-        $ids = '"' . implode('" "', $malIds) . '"';
+        $ids = WikidataClient::values($malIds);
         $links = [];
 
         foreach ($this->wikidata->query("SELECT DISTINCT ?mal ?ann WHERE { VALUES ?mal { {$ids} } ?item wdt:P4086 ?mal ; wdt:P1985 ?ann }") as $row) {

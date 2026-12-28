@@ -70,27 +70,28 @@ class AnimeEntryBuilder
      */
     private function entry(string $key, array $parts, array $matches, array $warnings): AnimeEntry
     {
-        $malId = $this->mostFrequent(array_map(static fn (RecordPart $part): ?int => $part->malId, $parts));
+        $records = array_column($parts, 'record');
+        $malId = $this->mostFrequent(array_column($parts, 'malId'));
         $stated = array_values(array_filter($parts, static fn (RecordPart $part): bool => ! $part->seasonAssumed));
-        $exact = array_values(array_filter($parts, static fn (RecordPart $part): bool => ! $part->isShared));
+        $exact = array_column(array_filter($parts, static fn (RecordPart $part): bool => ! $part->isShared), 'record');
 
         return new AnimeEntry(
             key: $key,
             malId: $malId,
             malIdSource: $malId === null ? null : 'record',
-            anidbId: $this->mostFrequent(array_map(static fn (RecordPart $part): ?int => $part->anidbId, $parts)),
-            imdbId: $this->mostFrequent(array_map(static fn (RecordPart $part): ?string => $part->record->imdbId, $parts)),
+            anidbId: $this->mostFrequent(array_column($parts, 'anidbId')),
+            imdbId: $this->mostFrequent(array_column($records, 'imdbId')),
             type: $this->type($parts),
-            year: $this->mostFrequent(array_map(static fn (RecordPart $part): ?int => $part->record->yearFrom, $exact)),
-            season: $this->mostFrequent(array_map(static fn (RecordPart $part): int => $part->season, $stated)) ?? 1,
+            year: $this->mostFrequent(array_column($exact, 'yearFrom')),
+            season: $this->mostFrequent(array_column($stated, 'season')) ?? 1,
             seasonAssumed: $stated === [],
             titlesOriginal: array_column($this->variants($parts, static fn (RecordPart $part): array => $part->record->titlesOriginal), 'text'),
             titlesUk: $this->variants($parts, static fn (RecordPart $part): array => $part->record->titlesUk),
             descriptionsUk: $this->variants($parts, static fn (RecordPart $part): array => array_filter([$part->record->description])),
-            episodesTotal: $this->mostFrequent(array_map(static fn (RecordPart $part): ?int => $part->episodesTotal, $parts), true),
+            episodesTotal: $this->mostFrequent(array_column($parts, 'episodesTotal'), true),
             episodes: $this->episodes($parts),
-            hasUkrainianDub: $this->combine(array_map(static fn (RecordPart $part): ?bool => $part->record->hasUkrainianDub, $parts)),
-            hasUkrainianSubtitles: $this->combine(array_map(static fn (RecordPart $part): ?bool => $part->record->hasUkrainianSubtitles, $parts)),
+            hasUkrainianDub: $this->combine(array_column($records, 'hasUkrainianDub')),
+            hasUkrainianSubtitles: $this->combine(array_column($records, 'hasUkrainianSubtitles')),
             dubTeams: $this->teams($parts, static fn (RecordPart $part): array => array_filter($part->record->audio, static fn (AudioTrack $track): bool => $track->isUkrainianDub())),
             subtitleTeams: $this->teams($parts, static fn (RecordPart $part): array => array_filter($part->record->subtitles, static fn (SubtitleTrack $track): bool => $track->isUkrainianSubtitle())),
             releases: array_map($this->release(...), $parts),
@@ -175,12 +176,12 @@ class AnimeEntryBuilder
     private function key(array $parts): string
     {
         foreach (['mal' => 'malId', 'anidb' => 'anidbId'] as $prefix => $property) {
-            if (($id = $this->mostFrequent(array_map(static fn (RecordPart $part): ?int => $part->{$property}, $parts))) !== null) {
+            if (($id = $this->mostFrequent(array_column($parts, $property))) !== null) {
                 return "{$prefix}-{$id}";
             }
         }
 
-        $imdbId = $this->mostFrequent(array_map(static fn (RecordPart $part): ?string => $part->record->imdbId, $parts));
+        $imdbId = $this->mostFrequent(array_column(array_column($parts, 'record'), 'imdbId'));
 
         if ($imdbId !== null) {
             return "imdb-{$imdbId}-s{$parts[0]->season}";

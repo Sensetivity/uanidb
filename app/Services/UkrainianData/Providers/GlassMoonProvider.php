@@ -5,7 +5,6 @@ namespace App\Services\UkrainianData\Providers;
 use App\Contracts\Services\UkrainianData\GlassMoonApi;
 use App\Contracts\Services\UkrainianData\SourceProvider;
 use App\Enums\AnimeTypeEnum;
-use App\Enums\DataWarningLevelEnum;
 use App\Enums\SubtitleKindEnum;
 use App\Enums\UkDataSourceEnum;
 use App\Services\UkrainianData\Dto\AudioTrack;
@@ -81,15 +80,15 @@ class GlassMoonProvider implements SourceProvider
         $warnings = [];
 
         if (! $isFilm && $episodes === []) {
-            $warnings[] = new RecordWarning('no_episode_titles', DataWarningLevelEnum::Info, 'Немає назв серій');
+            $warnings[] = RecordWarning::noEpisodeTitles();
         }
 
         if ($description === null) {
-            $warnings[] = new RecordWarning('no_description', DataWarningLevelEnum::Info, 'Немає опису');
+            $warnings[] = RecordWarning::noDescription();
         }
 
         if ($original === []) {
-            $warnings[] = new RecordWarning('no_original_title', DataWarningLevelEnum::Info, 'Немає оригінальної назви');
+            $warnings[] = RecordWarning::noOriginalTitle();
         }
 
         return new SourceRecord(
