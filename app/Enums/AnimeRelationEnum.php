@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-enum AnimeRelationEnum: int
+use Filament\Support\Contracts\HasLabel;
+
+enum AnimeRelationEnum: int implements HasLabel
 {
     case ADAPTATION = 5;
     case ALTERNATIVE = 3;
@@ -33,5 +35,22 @@ enum AnimeRelationEnum: int
     public static function fromString(string $relation): ?AnimeRelationEnum
     {
         return self::MAP[$relation] ?? null;
+    }
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::SEQUEL => 'Продовження',
+            self::PREQUEL => 'Передісторія',
+            self::ALTERNATIVE => 'Альтернативна версія',
+            self::SPIN_OFF => 'Відгалуження',
+            self::ADAPTATION => 'Адаптація',
+            self::SIDE_STORY => 'Побічна історія',
+            self::SUMMARY => 'Стислий огляд',
+            self::PARENT_STORY => 'Оригінальна історія',
+            self::CHARACTER_STORY => 'Історія персонажа',
+            self::FULL_STORY => 'Повна версія',
+            self::OTHER => 'Інше',
+        };
     }
 }

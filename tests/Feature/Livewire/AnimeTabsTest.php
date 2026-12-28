@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Livewire;
 
+use App\Enums\AnimeRelationEnum;
 use App\Enums\CharacterRoleEnum;
 use App\Livewire\Anime\AnimeTabs;
 use App\Models\Anime;
@@ -85,6 +86,17 @@ class AnimeTabsTest extends TestCase
         Livewire::test(AnimeTabs::class, ['anime' => $anime])
             ->call('selectTab', 'episodes')
             ->assertSee('Епізодів ще не додано');
+    }
+
+    public function test_shows_the_name_of_an_anime_relation(): void
+    {
+        $anime = Anime::factory()->create();
+        $related = Anime::factory()->create();
+        $anime->relatedAnime()->attach($related->id, ['relation_type' => AnimeRelationEnum::SIDE_STORY->value]);
+
+        Livewire::test(AnimeTabs::class, ['anime' => $anime])
+            ->call('selectTab', 'related')
+            ->assertSee('Побічна історія');
     }
 
     public function test_shows_ukrainian_synopsis_when_available(): void

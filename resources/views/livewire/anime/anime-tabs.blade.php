@@ -161,7 +161,7 @@
             @foreach($this->relatedAnime as $related)
               <div>
                 <x-anime-card :anime="$related" />
-                <p class="text-xs text-gray-500 mt-1">{{ $related->pivot->relation_type }}</p>
+                <p class="text-xs text-gray-500 mt-1">{{ \App\Enums\AnimeRelationEnum::tryFrom((int) $related->pivot->relation_type)?->getLabel() }}</p>
               </div>
             @endforeach
           </div>
