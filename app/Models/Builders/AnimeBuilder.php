@@ -14,6 +14,12 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AnimeBuilder extends Builder
 {
+    /** Collected files with a plot plus the MAL synopsis. */
+    private const string DESCRIPTION_SOURCES = <<<'SQL'
+        coalesce((select ukrainian + wikipedia + ann from anime_source_counts where anime_source_counts.anime_id = animes.id), 0)
+        + case when nullif(trim(animes.synopsis), '') is null then 0 else 1 end
+        SQL;
+
     /**
      * Filter by genre slugs (lowercased mal_title) or IDs.
      *
@@ -136,6 +142,11 @@ class AnimeBuilder extends Builder
         return $this->where('title', 'like', "%{$search}%");
     }
 
+    public function whereDescriptionSourcesAtLeast(int $count): self
+    {
+        return $this->whereRaw('(' . self::DESCRIPTION_SOURCES . ') >= ?', [$count]);
+    }
+
     public function withCatalogIssue(CatalogIssueEnum $issue): self
     {
         if ($issue === CatalogIssueEnum::Placeholder) {
@@ -162,6 +173,18 @@ class AnimeBuilder extends Builder
                 ->doesntHave('episodes'),
             CatalogIssueEnum::Characters => $this->doesntHave('characters'),
         };
+    }
+
+    /**
+     * Add the description_sources_total attribute.
+     */
+    public function withDescriptionSourceTotal(): self
+    {
+        if ($this->getQuery()->columns === null) {
+            $this->select('animes.*');
+        }
+
+        return $this->selectRaw('(' . self::DESCRIPTION_SOURCES . ') as description_sources_total');
     }
 
     /**

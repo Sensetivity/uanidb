@@ -59,6 +59,10 @@ deptrac:
       collectors:
         - type: classLike
           value: '^App\\Domain\\UkrainianData\\(?!(Dto|Enums)\\|Support\\TypeComparison$)'
+    - name: AnimeDescriptions
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\AnimeDescriptions\\(?!(Dto|Enums)\\)'
     - name: DomainTypes
       collectors:
         - type: classLike
@@ -101,8 +105,9 @@ deptrac:
     Localization: [Data, DomainTypes, LocalizationContracts, ImportTracking, Persistence]
     LocalizationContracts: [Data, DomainTypes]
     DeepL: [Data, LocalizationContracts, ExternalSdk]
+    AnimeDescriptions: [Data, DomainTypes, Persistence, UkrainianData]
     UkrainianData: [Data, DomainTypes, Persistence, TypeComparison, HttpClients]
     GlassMoon: [Data, DomainTypes, UkrainianData, HttpClients, Saloon]
     Persistence: [DomainTypes, UiFramework]
     DomainTypes: [UiFramework]
-    Presentation: [Data, DomainTypes, Persistence, Catalog, CatalogQuality, Import, Localization, Sync, UkrainianData, UiFramework, ExternalSdk]
+    Presentation: [Data, DomainTypes, Persistence, Catalog, CatalogQuality, Import, Localization, Sync, UkrainianData, AnimeDescriptions, UiFramework, ExternalSdk]
