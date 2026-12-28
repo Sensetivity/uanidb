@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\CatalogQuality\Queries;
+namespace App\Domain\Catalog\Quality\Queries;
 
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Models\Anime;
