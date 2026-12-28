@@ -250,6 +250,15 @@ class MediaManagementTest extends TestCase
         $this->assertEquals('https://example.com/logo.png', $studio->logo_display_url);
     }
 
+    public function test_studio_logo_display_url_ignores_the_mal_placeholder(): void
+    {
+        $studio = Studio::factory()->create([
+            'source_logo_url' => 'https://myanimelist.net/images/company_no_picture.png',
+        ]);
+
+        $this->assertNull($studio->logo_display_url);
+    }
+
     /**
      * @param class-string<Model> $model
      * @param class-string $createPage

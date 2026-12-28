@@ -67,7 +67,7 @@ class AnimeTabsTest extends TestCase
         Livewire::test(AnimeTabs::class, ['anime' => $anime])
             ->call('selectTab', 'staff')
             ->assertSee('Director Name')
-            ->assertSee('Director');
+            ->assertSee('Режисер');
     }
 
     public function test_shows_empty_state_for_empty_characters(): void
@@ -86,6 +86,18 @@ class AnimeTabsTest extends TestCase
         Livewire::test(AnimeTabs::class, ['anime' => $anime])
             ->call('selectTab', 'episodes')
             ->assertSee('Епізодів ще не додано');
+    }
+
+    public function test_shows_main_characters_first_with_role_names(): void
+    {
+        $anime = Anime::factory()->create();
+        foreach (['Extra' => CharacterRoleEnum::Background, 'Friend' => CharacterRoleEnum::Supporting, 'Hero' => CharacterRoleEnum::Main] as $name => $role) {
+            $anime->characters()->attach(Character::factory()->create(['name' => $name]), ['role' => $role->value]);
+        }
+
+        Livewire::test(AnimeTabs::class, ['anime' => $anime])
+            ->call('selectTab', 'characters')
+            ->assertSeeHtmlInOrder(['Hero', 'Головний', 'Friend', 'Другорядний', 'Extra', 'Фоновий']);
     }
 
     public function test_shows_the_name_of_an_anime_relation(): void

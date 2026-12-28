@@ -28,7 +28,7 @@ class AnimeTabs extends Component
         return $this->anime->characters()
             ->withPivot('role')
             ->with('media')
-            ->orderByRaw("CASE anime_character.role WHEN 'Main' THEN 1 WHEN 'Supporting' THEN 2 ELSE 3 END")
+            ->orderByPivot('role')
             ->get();
     }
 

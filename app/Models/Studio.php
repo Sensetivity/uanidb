@@ -61,6 +61,14 @@ class Studio extends BaseModel implements HasMedia
     }
 
     /**
+     * MAL shows a stub picture for studios without a logo.
+     */
+    public static function isPlaceholderLogo(?string $url): bool
+    {
+        return $url !== null && (str_contains($url, '/company_no_picture') || str_contains($url, '/apple-touch-icon'));
+    }
+
+    /**
      * Get animes where this studio is a licensor.
      *
      * @return BelongsToMany<Anime, $this>
@@ -144,6 +152,7 @@ class Studio extends BaseModel implements HasMedia
      */
     protected function logoDisplayUrl(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->getFirstMediaUrl('logo') ?: $this->source_logo_url);
+        return Attribute::get(fn (): ?string => $this->getFirstMediaUrl('logo')
+            ?: (self::isPlaceholderLogo($this->source_logo_url) ? null : $this->source_logo_url));
     }
 }
