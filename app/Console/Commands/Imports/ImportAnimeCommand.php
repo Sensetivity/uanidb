@@ -8,7 +8,7 @@ use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
 
-class ImportAnime extends Command
+class ImportAnimeCommand extends Command
 {
     /**
      * The console command description.

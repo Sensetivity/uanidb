@@ -5,7 +5,7 @@ namespace App\Console\Commands\Imports;
 use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Console\Command;
 
-class ImportTopAnime extends Command
+class ImportTopAnimeCommand extends Command
 {
     /**
      * The console command description.

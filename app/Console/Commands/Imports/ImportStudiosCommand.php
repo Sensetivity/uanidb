@@ -2,25 +2,25 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Models\Theme;
+use App\Models\Studio;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-class ImportThemes extends Command
+class ImportStudiosCommand extends Command
 {
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Import themes data from JSON file';
+    protected $description = 'Import studios data from JSON file';
 
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'import:themes {file? : Path to JSON file}';
+    protected $signature = 'import:studios {file? : Path to JSON file}';
 
     /**
      * Execute the console command.
@@ -28,7 +28,7 @@ class ImportThemes extends Command
     public function handle(): int
     {
         // Get the file path from the command argument or use default
-        $filePath = $this->argument('file') ?? storage_path('app/dump/themes.json');
+        $filePath = $this->argument('file') ?? storage_path('app/dump/studios.json');
 
         // Check if file exists
         if (!file_exists($filePath)) {
@@ -39,7 +39,7 @@ class ImportThemes extends Command
 
         // Read and decode JSON file
         $jsonContent = (string) file_get_contents($filePath);
-        $themes = json_decode($jsonContent, true);
+        $studios = json_decode($jsonContent, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             $this->error('Invalid JSON file: ' . json_last_error_msg());
@@ -47,9 +47,9 @@ class ImportThemes extends Command
             return 1;
         }
 
-        $this->info('Starting import of ' . count($themes) . ' themes...');
+        $this->info('Starting import of ' . count($studios) . ' studios...');
 
-        $bar = $this->output->createProgressBar(count($themes));
+        $bar = $this->output->createProgressBar(count($studios));
         $bar->start();
 
         $imported = 0;
@@ -58,23 +58,22 @@ class ImportThemes extends Command
         DB::beginTransaction();
 
         try {
-            foreach ($themes as $theme) {
+            foreach ($studios as $studioData) {
                 try {
                     // Find existing studio or create new one
-                    $theme = Theme::updateOrCreate(
-                        ['mal_title' => $theme['title']],
-                        [
-                            'mal_title' => $theme['title'],
-                            'name' => $theme['title_uk'],
-                            'type' => $theme['type'],
-                            'description' => $theme['description'],
-                        ]
+                    $studio = Studio::query()->withTrashed()->updateOrCreate(
+                        ['mal_id' => $studioData['id']],
+                        ['name' => $studioData['name']],
                     );
+
+                    if ($studio->trashed()) {
+                        $studio->restore();
+                    }
 
                     $imported++;
                 } catch (\Exception $e) {
                     $this->newLine();
-                    $this->warn("Error importing studio {$theme['title']}: " . $e->getMessage());
+                    $this->warn("Error importing studio {$studioData['name']}: " . $e->getMessage());
                     $errors++;
                 }
 
@@ -85,10 +84,10 @@ class ImportThemes extends Command
 
             $bar->finish();
             $this->newLine(2);
-            $this->info("Import completed: {$imported} themes imported successfully.");
+            $this->info("Import completed: {$imported} studios imported successfully.");
 
             if ($errors > 0) {
-                $this->warn("{$errors} themes had errors during import.");
+                $this->warn("{$errors} studios had errors during import.");
             }
 
         } catch (\Exception $e) {

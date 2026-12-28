@@ -6,7 +6,7 @@ use App\Models\Anime;
 use App\Services\Translation\TranslationService;
 use Illuminate\Console\Command;
 
-class TranslateAnime extends Command
+class TranslateAnimeCommand extends Command
 {
     /**
      * The console command description.

@@ -5,7 +5,7 @@ namespace App\Console\Commands\Imports;
 use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Console\Command;
 
-class ImportSeasonal extends Command
+class ImportSeasonalCommand extends Command
 {
     /**
      * The console command description.

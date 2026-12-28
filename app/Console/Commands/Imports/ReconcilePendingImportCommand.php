@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-class ReconcilePendingImport extends Command
+class ReconcilePendingImportCommand extends Command
 {
     protected $description = 'Check one pending base import against Redis before closing an orphaned log';
     protected $signature = 'import:reconcile-pending {log : Import log ID} {--close : Mark the missing attempt as failed}';

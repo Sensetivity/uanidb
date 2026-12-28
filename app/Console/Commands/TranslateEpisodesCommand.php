@@ -7,7 +7,7 @@ use App\Models\Episode;
 use App\Services\Translation\TranslationService;
 use Illuminate\Console\Command;
 
-class TranslateEpisodes extends Command
+class TranslateEpisodesCommand extends Command
 {
     /**
      * The console command description.

@@ -6,7 +6,7 @@ use App\Console\Commands\Concerns\DisablesMemoryHogs;
 use App\Services\ProfileDetails\ProfileDetailsImporter;
 use Illuminate\Console\Command;
 
-class ImportDetails extends Command
+class ImportDetailsCommand extends Command
 {
     use DisablesMemoryHogs;
 

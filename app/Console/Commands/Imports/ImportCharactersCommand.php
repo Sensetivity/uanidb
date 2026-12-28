@@ -2,26 +2,26 @@
 
 namespace App\Console\Commands\Imports;
 
-use App\Jobs\ImportEpisodesJob;
+use App\Jobs\ImportCharactersStaffJob;
 use App\Models\Anime;
 use App\Services\AnimeImport\AnimeImportService;
 use Illuminate\Console\Command;
 
-class ImportEpisodes extends Command
+class ImportCharactersCommand extends Command
 {
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Import or reimport episodes for an existing anime';
+    protected $description = 'Import or reimport characters and staff for an existing anime';
 
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'import:episodes
+    protected $signature = 'import:characters
         {malId : MAL ID of the anime}
         {--queue : Dispatch as queued job}';
 
@@ -40,24 +40,18 @@ class ImportEpisodes extends Command
             return self::FAILURE;
         }
 
-        if (! $anime->type->supportsEpisodes()) {
-            $this->info("Skipping episode import for movie: {$anime->title}");
-
-            return self::SUCCESS;
-        }
-
         if ($this->option('queue')) {
-            ImportEpisodesJob::dispatch($anime->id);
-            $this->info("Dispatched episode import job for: {$anime->title}");
+            ImportCharactersStaffJob::dispatch($anime->id);
+            $this->info("Dispatched characters/staff import job for: {$anime->title}");
 
             return self::SUCCESS;
         }
 
-        $this->info("Importing episodes for: {$anime->title}...");
+        $this->info("Importing characters and staff for: {$anime->title}...");
 
         try {
-            $importService->importEpisodes($anime);
-            $this->info("Successfully imported episodes for: {$anime->title}");
+            $importService->importCharactersAndStaff($anime);
+            $this->info("Successfully imported characters and staff for: {$anime->title}");
 
             return self::SUCCESS;
         } catch (\Exception $e) {

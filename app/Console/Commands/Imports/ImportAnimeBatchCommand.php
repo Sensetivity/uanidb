@@ -8,7 +8,7 @@ use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
 
-class ImportAnimeBatch extends Command
+class ImportAnimeBatchCommand extends Command
 {
     use DisablesMemoryHogs;
 

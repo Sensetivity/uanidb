@@ -11,7 +11,7 @@ use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Producer\ProducerRequest;
 use Throwable;
 
-class FetchStudioLogos extends Command
+class FetchStudioLogosCommand extends Command
 {
     use DisablesMemoryHogs;
 

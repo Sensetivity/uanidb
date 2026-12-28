@@ -6,7 +6,7 @@ use App\Jobs\DownloadAnimeImagesJob;
 use App\Models\Anime;
 use Illuminate\Console\Command;
 
-class DownloadImages extends Command
+class DownloadImagesCommand extends Command
 {
     /**
      * The console command description.
