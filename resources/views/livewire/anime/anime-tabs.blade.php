@@ -26,6 +26,17 @@
           <div class="text-gray-300 leading-relaxed space-y-4">
             {!! nl2br(e($anime->synopsis_uk)) !!}
           </div>
+          @if($anime->synopsisDescription)
+            <p class="mt-4 text-sm text-gray-400">
+              Опис створено за допомогою ШІ та перевірено редактором.
+              @if($credits = $anime->synopsisDescription->publicCredits())
+                Використано дані:
+                @foreach($credits as $credit)
+                  <a href="{{ $credit['url'] }}" target="_blank" rel="noopener noreferrer" class="underline hover:text-cyan-400 transition-colors">{{ $credit['name'] }}</a>{{ $loop->last ? '.' : ',' }}
+                @endforeach
+              @endif
+            </p>
+          @endif
         @elseif($anime->synopsis)
           <div class="text-gray-300 leading-relaxed space-y-4">
             {!! nl2br(e($anime->synopsis)) !!}
