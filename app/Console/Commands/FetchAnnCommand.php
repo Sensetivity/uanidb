@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\CollectsAnimeFacts;
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Models\Anime;
 use App\Services\UkrainianData\AnimeNewsNetwork\AnnService;
 use Illuminate\Console\Command;
 
 class FetchAnnCommand extends Command
 {
+    use CollectsAnimeFacts;
     use DisablesMemoryHogs;
 
     protected $description = 'Collect plots and facts from the Anime News Network encyclopedia for the anime in the database into JSON files';
@@ -18,34 +19,17 @@ class FetchAnnCommand extends Command
 
     public function handle(AnnService $service): int
     {
-        $ids = array_values(array_filter($this->option('id'), is_string(...)));
+        $ids = $this->malIds();
 
-        if (array_any($ids, static fn (string $id): bool => ! ctype_digit($id))) {
-            $this->error('--id must be a MAL ID.');
-
-            return self::INVALID;
+        if ($ids === null) {
+            return $this->reject('--id must be a MAL ID.');
         }
 
         $this->disableMemoryHogs();
+        $this->raiseMemoryLimit();
 
-        $result = $service->fetch(
-            Anime::query()->whereNotNull('mal_id')->orderBy('mal_id')->pluck('title', 'mal_id')->all(),
-            array_map(intval(...), $ids),
-            (bool) $this->option('refresh'),
-        );
+        $result = $service->fetch($this->animeTitles(), $ids, (bool) $this->option('refresh'));
 
-        $this->info("ann: {$result['saved']} anime saved, {$result['downloaded']} entries downloaded, " . count($result['errors']) . ' failed. See storage/app/uk-data/ann');
-
-        foreach ($result['errors'] as $error) {
-            $this->warn("  {$error}");
-        }
-
-        if ($result['stopped'] !== null) {
-            $this->error("  {$result['stopped']}. The next run will continue.");
-
-            return self::FAILURE;
-        }
-
-        return self::SUCCESS;
+        return $this->showFacts('ann', 'entries', 'ann', $result);
     }
 }

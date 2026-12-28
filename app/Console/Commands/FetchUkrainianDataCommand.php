@@ -53,6 +53,7 @@ class FetchUkrainianDataCommand extends Command
         }
 
         $this->disableMemoryHogs();
+        $this->raiseMemoryLimit();
 
         $results = [];
         $sources = match (true) {

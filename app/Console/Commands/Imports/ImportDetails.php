@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands\Imports;
 
+use App\Console\Commands\Concerns\DisablesMemoryHogs;
 use App\Services\ProfileDetails\ProfileDetailsImporter;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Laravel\Telescope\Telescope;
 
 class ImportDetails extends Command
 {
+    use DisablesMemoryHogs;
+
     /**
      * The console command description.
      *
@@ -47,16 +48,5 @@ class ImportDetails extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    private function disableMemoryHogs(): void
-    {
-        DB::disableQueryLog();
-
-        if (class_exists(Telescope::class)) {
-            Telescope::stopRecording();
-        }
-
-        activity()->disableLogging();
     }
 }

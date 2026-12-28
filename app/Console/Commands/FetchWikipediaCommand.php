@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\CollectsAnimeFacts;
 use App\Console\Commands\Concerns\DisablesMemoryHogs;
-use App\Models\Anime;
 use App\Services\UkrainianData\Wikipedia\WikipediaService;
 use Illuminate\Console\Command;
 
 class FetchWikipediaCommand extends Command
 {
+    use CollectsAnimeFacts;
     use DisablesMemoryHogs;
 
     protected $description = 'Collect introductions and plots from Wikipedia for the anime in the database into JSON files';
@@ -19,10 +20,10 @@ class FetchWikipediaCommand extends Command
 
     public function handle(WikipediaService $service): int
     {
-        $ids = array_values(array_filter($this->option('id'), is_string(...)));
+        $ids = $this->malIds();
         $limit = $this->option('limit');
 
-        if (array_any($ids, static fn (string $id): bool => ! ctype_digit($id))) {
+        if ($ids === null) {
             return $this->reject('--id must be a MAL ID.');
         }
 
@@ -31,34 +32,16 @@ class FetchWikipediaCommand extends Command
         }
 
         $this->disableMemoryHogs();
+        $this->raiseMemoryLimit();
 
         $result = $service->fetch(
-            Anime::query()->whereNotNull('mal_id')->orderBy('mal_id')->pluck('title', 'mal_id')->all(),
-            array_map(intval(...), $ids),
+            $this->animeTitles(),
+            $ids,
             $limit === null ? null : (int) $limit,
             (bool) $this->option('refresh'),
             fn (int $malId, string $title, array $articles) => $this->line("  [mal-{$malId}] {$title}: " . implode(', ', array_map(static fn (array $article): string => "{$article['language']} {$article['relation']}", $articles))),
         );
 
-        $this->info("wikipedia: {$result['saved']} anime saved, {$result['downloaded']} articles downloaded, " . count($result['errors']) . ' failed. See storage/app/uk-data/wiki');
-
-        foreach ($result['errors'] as $error) {
-            $this->warn("  {$error}");
-        }
-
-        if ($result['stopped'] !== null) {
-            $this->error("  {$result['stopped']}. The next run will continue.");
-
-            return self::FAILURE;
-        }
-
-        return self::SUCCESS;
-    }
-
-    private function reject(string $message): int
-    {
-        $this->error($message);
-
-        return self::INVALID;
+        return $this->showFacts('wikipedia', 'articles', 'wiki', $result);
     }
 }

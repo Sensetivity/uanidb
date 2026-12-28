@@ -2,13 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\DisablesMemoryHogs;
 use App\Services\Seasons\AnimeSeasonLinker;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Laravel\Telescope\Telescope;
 
 class RefreshSeasonsCommand extends Command
 {
+    use DisablesMemoryHogs;
+
     protected $description = 'Update the current season and link airing anime to it';
     protected $signature = 'seasons:refresh
                             {--all : Fill premieres and continuing seasons for the whole catalog}
@@ -40,16 +42,5 @@ class RefreshSeasonsCommand extends Command
         $this->line("Seasons created: {$result['seasons']}");
 
         return self::SUCCESS;
-    }
-
-    private function disableMemoryHogs(): void
-    {
-        DB::disableQueryLog();
-
-        if (class_exists(Telescope::class)) {
-            Telescope::stopRecording();
-        }
-
-        activity()->disableLogging();
     }
 }

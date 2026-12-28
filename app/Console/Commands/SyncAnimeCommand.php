@@ -53,10 +53,10 @@ class SyncAnimeCommand extends Command
             return self::SUCCESS;
         }
 
-        $dispatched = 0;
-        ImportRunContext::forCommand((string) $this->getName(), static function () use ($batch, $scheduler, &$dispatched): void {
-            $dispatched = $batch->filter(fn (Anime $anime): bool => $scheduler->dispatchSyncForAnime($anime))->count();
-        });
+        $dispatched = ImportRunContext::forCommand(
+            (string) $this->getName(),
+            static fn (): int => $batch->filter(static fn (Anime $anime): bool => $scheduler->dispatchSyncForAnime($anime))->count(),
+        );
         $skipped = $batch->count() - $dispatched;
         $this->info("Dispatched sync jobs for {$dispatched} anime. Skipped {$skipped}.");
 

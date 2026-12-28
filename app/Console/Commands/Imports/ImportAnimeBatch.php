@@ -2,15 +2,16 @@
 
 namespace App\Console\Commands\Imports;
 
+use App\Console\Commands\Concerns\DisablesMemoryHogs;
 use App\Services\AnimeImport\Actions\DispatchAnimeImport;
 use App\Services\AnimeImport\AnimeImportService;
 use App\Services\AnimeImport\ImportRunContext;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Laravel\Telescope\Telescope;
 
 class ImportAnimeBatch extends Command
 {
+    use DisablesMemoryHogs;
+
     /**
      * The console command description.
      *
@@ -41,17 +42,16 @@ class ImportAnimeBatch extends Command
         $this->info("Importing anime from MAL ID {$from} to {$to}...");
 
         if ($this->option('queue')) {
-            $dispatched = 0;
-            $skipped = 0;
-            ImportRunContext::forCommand((string) $this->getName(), static function () use ($from, $to, $force, $dispatch, &$dispatched, &$skipped): void {
+            $dispatched = ImportRunContext::forCommand((string) $this->getName(), static function () use ($from, $to, $force, $dispatch): int {
+                $dispatched = 0;
+
                 for ($malId = $from; $malId <= $to; $malId++) {
-                    if ($dispatch->handle($malId, $force)) {
-                        $dispatched++;
-                    } else {
-                        $skipped++;
-                    }
+                    $dispatched += (int) $dispatch->handle($malId, $force);
                 }
+
+                return $dispatched;
             });
+            $skipped = max(0, $to - $from + 1) - $dispatched;
             $this->info("Dispatched {$dispatched} import jobs. Skipped {$skipped} active imports.");
 
             return self::SUCCESS;
@@ -89,16 +89,5 @@ class ImportAnimeBatch extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    private function disableMemoryHogs(): void
-    {
-        DB::disableQueryLog();
-
-        if (class_exists(Telescope::class)) {
-            Telescope::stopRecording();
-        }
-
-        activity()->disableLogging();
     }
 }

@@ -16,6 +16,7 @@ class BuildUkrainianDataCommand extends Command
     public function handle(UkrainianDataService $service): int
     {
         $this->disableMemoryHogs();
+        $this->raiseMemoryLimit();
 
         $report = $service->build(reparse: (bool) $this->option('reparse'));
 
