@@ -36,10 +36,8 @@ class TransliterationServiceProvider extends ServiceProvider
             };
         });
 
-        $this->app->singleton(TransliterationService::class, function ($app): TransliterationService {
-            return new TransliterationService(
-                provider: $app->make(TransliterationProvider::class),
-            );
-        });
+        $this->app->singleton(TransliterationService::class, fn ($app): TransliterationService => new TransliterationService(
+            provider: $app->make(TransliterationProvider::class),
+        ));
     }
 }
