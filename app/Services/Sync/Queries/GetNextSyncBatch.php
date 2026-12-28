@@ -37,7 +37,7 @@ class GetNextSyncBatch
             ]);
 
         // A card waiting for its next retry must not consume a batch slot.
-        return new Collection($candidates->lazy(max(25, $limit))
+        return new Collection($candidates->lazy(max(500, $limit))
             ->filter(fn (Anime $anime): bool => $this->planner->jobsFor($anime) !== [])
             ->take($limit)
             ->values()
