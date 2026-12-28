@@ -6,31 +6,63 @@ deptrac:
     - name: Data
       collectors:
         - type: classLike
-          value: '^App\\(Services\\UkrainianData\\)?Dto\\'
+          value: '^App\\Domain\\[^\\]+\\Dto\\'
     - name: TypeComparison
       collectors:
         - type: classLike
-          value: '^App\\Services\\UkrainianData\\Support\\TypeComparison$'
+          value: '^App\\Domain\\UkrainianData\\Support\\TypeComparison$'
+    - name: ImportContracts
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\AnimeImport\\(Contracts|Exceptions)\\'
     - name: Import
       collectors:
         - type: classLike
-          value: '^App\\Services\\(AnimeImport|Sync)\\'
+          value: '^App\\Domain\\AnimeImport\\(?!(Contracts|Dto|Enums|Exceptions|Jobs\\Concerns)\\)'
+    - name: ImportTracking
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\AnimeImport\\Jobs\\Concerns\\'
+    - name: ImportIntegrations
+      collectors:
+        - type: classLike
+          value: '^App\\Integrations\\(AniDb|Jikan)\\'
+    - name: Sync
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\Sync\\'
+    - name: Catalog
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\Catalog\\(?!(Dto|Enums|Quality)\\)'
+    - name: CatalogQuality
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\Catalog\\Quality\\'
+    - name: Localization
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\Localization\\(?!(Contracts|Dto|Enums)\\)'
+    - name: LocalizationContracts
+      collectors:
+        - type: classLike
+          value: '^App\\Domain\\Localization\\Contracts\\'
+    - name: DeepL
+      collectors:
+        - type: classLike
+          value: '^App\\Integrations\\DeepL\\'
     - name: GlassMoon
       collectors:
         - type: classLike
-          value: '^App\\Services\\UkrainianData\\GlassMoon\\'
+          value: '^App\\Integrations\\GlassMoon\\'
     - name: UkrainianData
       collectors:
         - type: classLike
-          value: '^App\\Services\\UkrainianData\\(?!(Dto|GlassMoon)\\|Support\\TypeComparison$)'
-    - name: Services
-      collectors:
-        - type: classLike
-          value: '^App\\(Contracts\\|Services\\(?!(AnimeImport|Sync|UkrainianData)\\))'
+          value: '^App\\Domain\\UkrainianData\\(?!(Dto|Enums)\\|Support\\TypeComparison$)'
     - name: DomainTypes
       collectors:
         - type: classLike
-          value: '^(App\\Enums\\|Carbon\\|DateTime(Immutable|Interface)?$)'
+          value: '^(App\\Domain\\[^\\]+\\Enums\\|Carbon\\|DateTime(Immutable|Interface)?$)'
     - name: Presentation
       collectors:
         - type: classLike
@@ -59,10 +91,18 @@ deptrac:
   ruleset:
     Data: [DomainTypes, TypeComparison]
     TypeComparison: [DomainTypes]
-    Import: [Data, DomainTypes, Persistence, Services]
-    Services: [Data, DomainTypes, Persistence, HttpClients, ExternalSdk, Import, UkrainianData]
-    UkrainianData: [Data, DomainTypes, Persistence, TypeComparison, Services, HttpClients]
-    GlassMoon: [Data, DomainTypes, Services, UkrainianData, HttpClients, Saloon]
+    ImportContracts: [Data, DomainTypes, Persistence]
+    Import: [Data, DomainTypes, ImportContracts, ImportTracking, Persistence, Catalog, Localization]
+    ImportTracking: [DomainTypes, Persistence]
+    ImportIntegrations: [Data, DomainTypes, ImportContracts, Persistence, HttpClients, ExternalSdk]
+    Sync: [DomainTypes, Import, Persistence]
+    Catalog: [Data, DomainTypes, Persistence]
+    CatalogQuality: [DomainTypes, Import, Localization, Persistence]
+    Localization: [Data, DomainTypes, LocalizationContracts, ImportTracking, Persistence]
+    LocalizationContracts: [Data, DomainTypes]
+    DeepL: [Data, LocalizationContracts, ExternalSdk]
+    UkrainianData: [Data, DomainTypes, Persistence, TypeComparison, HttpClients]
+    GlassMoon: [Data, DomainTypes, UkrainianData, HttpClients, Saloon]
     Persistence: [DomainTypes, UiFramework]
     DomainTypes: [UiFramework]
-    Presentation: [Data, DomainTypes, Persistence, Services, Import, UkrainianData, UiFramework, ExternalSdk]
+    Presentation: [Data, DomainTypes, Persistence, Catalog, CatalogQuality, Import, Localization, Sync, UkrainianData, UiFramework, ExternalSdk]
