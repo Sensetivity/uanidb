@@ -6,6 +6,7 @@ use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -110,6 +111,15 @@ class AnimeForm
                     ->relationship('themes', 'name')
                     ->preload()
                     ->searchable()
+                    ->columnSpanFull(),
+                Repeater::make('links')
+                    ->visibleOn('create')
+                    ->label('Пов’язані аніме')
+                    ->addActionLabel('Додати зв’язок')
+                    ->defaultItems(0)
+                    ->reorderable(false)
+                    ->schema(RelatedAnimeFields::make())
+                    ->columns(2)
                     ->columnSpanFull(),
             ]);
     }
