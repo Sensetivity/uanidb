@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Animes\Schemas;
 
 use App\Models\Anime;
+use App\Models\AnimeExternalLink;
 use App\Models\AnimeTitle;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -12,6 +13,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Str;
 
 class AnimeInfolist
 {
@@ -26,6 +28,23 @@ class AnimeInfolist
                     ])
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Links by address, the most useful sites first. AniDB is left out when it has its own field.
+     *
+     * @return array<string, string>
+     */
+    private static function externalLinks(Anime $anime): array
+    {
+        $first = ['Official Site', 'Wikipedia', 'ANN', 'AniDB'];
+
+        return $anime->externalLinks
+            ->filter(static fn (AnimeExternalLink $link): bool => Str::isUrl($link->url, ['http', 'https'])
+                && ($link->name !== 'AniDB' || $anime->anidb_id === null))
+            ->sortBy(static fn (AnimeExternalLink $link): int => ($position = array_search($link->name, $first, true)) === false ? count($first) : $position)
+            ->mapWithKeys(static fn (AnimeExternalLink $link): array => [$link->url => $link->label()])
+            ->all();
     }
 
     private static function mainContentSection(): Section
@@ -216,6 +235,16 @@ class AnimeInfolist
                         ? "https://anidb.net/anime/{$record->anidb_id}"
                         : null)
                     ->openUrlInNewTab()
+                    ->color('primary')
+                    ->visible(fn (Anime $record): bool => $record->anidb_id !== null),
+                TextEntry::make('external_links')
+                    ->label('Інші посилання')
+                    ->state(fn (Anime $record): array => array_keys(self::externalLinks($record)))
+                    ->formatStateUsing(fn (Anime $record, string $state): string => self::externalLinks($record)[$state])
+                    ->url(fn (?string $state): ?string => $state)
+                    ->openUrlInNewTab()
+                    ->listWithLineBreaks()
+                    ->icon(Heroicon::OutlinedLink)
                     ->color('primary')
                     ->placeholder('—'),
             ])

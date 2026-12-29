@@ -5,6 +5,7 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -23,5 +24,14 @@ class AnimeExternalLink extends Model
     public function anime(): BelongsTo
     {
         return $this->belongsTo(Anime::class);
+    }
+
+    public function label(): string
+    {
+        return match ($this->name) {
+            'Official Site' => 'Офіційний сайт',
+            'Wikipedia' => 'Вікіпедія (' . Str::before((string) parse_url($this->url, PHP_URL_HOST), '.') . ')',
+            default => $this->name,
+        };
     }
 }

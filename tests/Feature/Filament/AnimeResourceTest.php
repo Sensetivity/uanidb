@@ -203,12 +203,45 @@ class AnimeResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_view_page_shows_links_to_other_sites_with_the_most_useful_first(): void
+    {
+        $anime = Anime::factory()->create(['anidb_id' => 4563]);
+        $anime->externalLinks()->createMany([
+            ['name' => 'Bangumi', 'url' => 'https://bgm.tv/subject/1773'],
+            ['name' => 'AniDB', 'url' => 'https://anidb.net/perl-bin/animedb.pl?show=anime&aid=4563'],
+            ['name' => 'ANN', 'url' => 'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=6592'],
+            ['name' => 'Wikipedia', 'url' => 'https://en.wikipedia.org/wiki/Death_Note'],
+            ['name' => 'Official Site', 'url' => 'http://www.ntv.co.jp/deathnote/'],
+            ['name' => 'Broken', 'url' => 'javascript:alert(1)'],
+        ]);
+
+        Livewire::test(ViewAnime::class, ['record' => $anime->id])
+            ->assertSeeHtmlInOrder([
+                'https://anidb.net/anime/4563',
+                'http://www.ntv.co.jp/deathnote/', 'Офіційний сайт',
+                'https://en.wikipedia.org/wiki/Death_Note', 'Вікіпедія (en)',
+                'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=6592', 'ANN',
+                'https://bgm.tv/subject/1773', 'Bangumi',
+            ])
+            ->assertDontSee('animedb.pl')
+            ->assertDontSee('javascript:alert(1)');
+    }
+
     public function test_view_page_shows_ukrainian_source_label(): void
     {
         $anime = Anime::factory()->create(['source_type' => SourceTypeEnum::ORIGINAL]);
 
         Livewire::test(ViewAnime::class, ['record' => $anime->id])
             ->assertSee('Оригінал');
+    }
+
+    public function test_view_page_takes_the_anidb_link_from_the_import_when_the_id_is_unknown(): void
+    {
+        $anime = Anime::factory()->create(['anidb_id' => null]);
+        $anime->externalLinks()->create(['name' => 'AniDB', 'url' => 'https://anidb.net/anime/4563']);
+
+        Livewire::test(ViewAnime::class, ['record' => $anime->id])
+            ->assertSeeHtml('https://anidb.net/anime/4563');
     }
 
     protected function setUp(): void
