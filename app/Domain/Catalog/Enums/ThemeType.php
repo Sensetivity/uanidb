@@ -32,13 +32,13 @@ enum ThemeType: int implements HasColor, HasLabel
      */
     case Theme = 4;
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Setting => 'info',
+            self::Setting => 'sky',
             self::Element => 'purple',
-            self::Demographic => 'success',
-            self::Theme => 'warning',
+            self::Demographic => 'teal',
+            self::Theme => 'indigo',
             self::NonClassified => 'gray',
         };
     }

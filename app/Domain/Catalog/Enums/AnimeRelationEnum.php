@@ -2,9 +2,10 @@
 
 namespace App\Domain\Catalog\Enums;
 
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
-enum AnimeRelationEnum: int implements HasLabel
+enum AnimeRelationEnum: int implements HasColor, HasLabel
 {
     case ADAPTATION = 5;
     case ALTERNATIVE = 3;
@@ -35,6 +36,23 @@ enum AnimeRelationEnum: int implements HasLabel
     public static function fromString(string $relation): ?AnimeRelationEnum
     {
         return self::MAP[$relation] ?? null;
+    }
+
+    public function getColor(): string|array|null
+    {
+        return match ($this) {
+            self::SEQUEL => 'emerald',
+            self::PREQUEL => 'indigo',
+            self::ALTERNATIVE => 'purple',
+            self::SPIN_OFF => 'violet',
+            self::ADAPTATION => 'sky',
+            self::SIDE_STORY => 'teal',
+            self::SUMMARY => 'info',
+            self::PARENT_STORY => 'cyan',
+            self::CHARACTER_STORY => 'fuchsia',
+            self::FULL_STORY => 'lime',
+            self::OTHER => 'gray',
+        };
     }
 
     public function getLabel(): string

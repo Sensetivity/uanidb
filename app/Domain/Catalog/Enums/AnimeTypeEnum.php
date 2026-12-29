@@ -40,15 +40,15 @@ enum AnimeTypeEnum: int implements HasColor, HasIcon, HasLabel
         return self::MAP[$relation] ?? self::UNKNOWN;
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
             self::TV => 'indigo',
-            self::MOVIE => 'blue',
+            self::MOVIE => 'info',
             self::OVA => 'purple',
-            self::ONA => 'purple',
-            self::MUSIC => 'pink',
-            self::SPECIAL => 'amber',
+            self::ONA => 'teal',
+            self::MUSIC => 'fuchsia',
+            self::SPECIAL => 'primary',
             self::UNKNOWN => 'gray',
         };
     }

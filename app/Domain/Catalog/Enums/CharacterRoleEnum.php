@@ -22,11 +22,11 @@ enum CharacterRoleEnum: int implements HasColor, HasLabel
         return self::MAP[strtolower($role)] ?? self::Supporting;
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Main => 'success',
-            self::Supporting => 'info',
+            self::Main => 'indigo',
+            self::Supporting => 'sky',
             self::Background => 'gray',
         };
     }

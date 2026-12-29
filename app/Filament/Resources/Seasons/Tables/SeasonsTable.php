@@ -28,7 +28,7 @@ class SeasonsTable
                 TextColumn::make('name')
                     ->label('Сезон')
                     ->badge()
-                    ->color(fn (Season $record): string => $record->season_of_year->getColor())
+                    ->color(fn (Season $record): string|array|null => $record->season_of_year->getColor())
                     ->icon(fn (Season $record): string|BackedEnum|Htmlable|null => $record->season_of_year->getIcon())
                     ->description(fn (Season $record): ?string => $record->is_current ? 'Поточний сезон' : null)
                     ->searchable(['year'])

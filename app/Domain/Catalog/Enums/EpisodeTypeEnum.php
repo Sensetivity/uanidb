@@ -11,12 +11,12 @@ enum EpisodeTypeEnum: int implements HasColor, HasLabel
     case Recap = 2;
     case Regular = 1;
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
             self::Regular => 'gray',
-            self::Recap => 'warning',
-            self::Filler => 'danger',
+            self::Recap => 'info',
+            self::Filler => 'violet',
         };
     }
 

@@ -61,7 +61,7 @@ class VoiceActorsRelationManager extends RelationManager
                     ->label('Мова')
                     ->formatStateUsing(fn (string $state): string => VoiceLanguageEnum::labelFor($state))
                     ->badge()
-                    ->color(fn (string $state): string => VoiceLanguageEnum::colorFor($state)),
+                    ->color(fn (string $state): string|array => VoiceLanguageEnum::colorFor($state)),
                 TextColumn::make('anime_title')
                     ->label('Аніме')
                     ->state(function (Person $record): string {

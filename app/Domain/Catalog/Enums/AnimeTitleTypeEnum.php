@@ -25,15 +25,15 @@ enum AnimeTitleTypeEnum: int implements HasColor, HasLabel
         };
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Main => 'success',
+            self::Main => 'emerald',
             self::Official => 'info',
             self::Syn => 'gray',
-            self::Short => 'warning',
+            self::Short => 'cyan',
             self::Jikan => 'purple',
-            self::Manual => 'danger',
+            self::Manual => 'teal',
         };
     }
 

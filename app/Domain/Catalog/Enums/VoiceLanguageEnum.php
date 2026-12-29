@@ -23,19 +23,26 @@ enum VoiceLanguageEnum: string implements HasColor, HasLabel
     case Portuguese = 'Portuguese';
     case Spanish = 'Spanish';
 
-    public static function colorFor(string $language): string
+    /** @return string|array<string> */
+    public static function colorFor(string $language): string|array
     {
         return self::tryFrom($language)?->getColor() ?? 'gray';
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Japanese => 'danger',
+            self::Japanese => 'violet',
             self::English => 'info',
-            self::Korean => 'success',
-            self::German => 'warning',
-            default => 'gray',
+            self::Korean => 'teal',
+            self::Mandarin => 'orange',
+            self::French => 'indigo',
+            self::German => 'primary',
+            self::Hebrew => 'sky',
+            self::Hungarian => 'purple',
+            self::Italian => 'emerald',
+            self::Portuguese => 'lime',
+            self::Spanish => 'fuchsia',
         };
     }
 

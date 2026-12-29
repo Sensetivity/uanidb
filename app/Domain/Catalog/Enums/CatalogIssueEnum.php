@@ -33,7 +33,17 @@ enum CatalogIssueEnum: string
 
     public function badgeColor(): string
     {
-        return $this === self::FailedSync ? 'danger' : 'primary';
+        return match ($this) {
+            self::Placeholder => 'gray',
+            self::UkrainianTitle => 'cyan',
+            self::Translation => 'violet',
+            self::Poster => 'sky',
+            self::Synopsis => 'indigo',
+            self::Genres => 'purple',
+            self::Episodes => 'info',
+            self::Characters => 'teal',
+            self::FailedSync => 'danger',
+        };
     }
 
     public function description(): string

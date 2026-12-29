@@ -38,12 +38,12 @@ enum AnimeStatusEnum: int implements HasColor, HasIcon, HasLabel
         return self::MAP[strtolower($status)] ?? self::NOT_YET_AIRED;
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
             self::AIRING => 'success',
             self::FINISHED => 'gray',
-            self::NOT_YET_AIRED => 'warning',
+            self::NOT_YET_AIRED => 'sky',
         };
     }
 

@@ -28,13 +28,13 @@ enum SeasonOfYearEnum: int implements HasColor, HasIcon, HasLabel
         return self::MAP[strtolower($season)] ?? null;
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Winter => 'info',
-            self::Spring => 'success',
-            self::Summer => 'danger',
-            self::Fall => 'warning',
+            self::Winter => 'sky',
+            self::Spring => 'emerald',
+            self::Summer => 'yellow',
+            self::Fall => 'orange',
         };
     }
 
