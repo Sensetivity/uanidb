@@ -13,11 +13,15 @@ use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Attributes\Url;
 
 class ViewAnime extends ViewRecord
 {
     use CountsRelationTabs;
     use FullWidthPage;
+
+    #[Url(as: 'diagram')]
+    public bool $showRelationDiagram = false;
 
     protected static string $resource = AnimeResource::class;
     protected string $view = 'filament.pages.view-record-with-content';

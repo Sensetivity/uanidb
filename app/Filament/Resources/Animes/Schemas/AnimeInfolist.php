@@ -2,13 +2,19 @@
 
 namespace App\Filament\Resources\Animes\Schemas;
 
+use App\Domain\Catalog\AnimeRelationDiagram;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Filament\Resources\Animes\AnimeResource;
+use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Models\Anime;
 use App\Models\AnimeExternalLink;
 use App\Models\AnimeTitle;
+use Filament\Actions\Action;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
@@ -25,6 +31,24 @@ class AnimeInfolist
                     ->schema([
                         self::sidebarSection(),
                         self::mainContentSection(),
+                    ])
+                    ->columnSpanFull(),
+                Section::make('Пов’язані аніме')
+                    ->id('anime-links')
+                    ->extraAttributes(['style' => 'scroll-margin-top: 5rem'])
+                    ->icon(Heroicon::OutlinedLink)
+                    ->headerActions([
+                        Action::make('manageLinks')
+                            ->label('Керувати зв’язками')
+                            ->icon(Heroicon::OutlinedPencilSquare)
+                            ->authorize(fn (Anime $record): bool => ! $record->trashed() && AnimeResource::canEdit($record))
+                            ->url(fn (Anime $record): string => AnimeResource::getUrl('edit', ['record' => $record, 'relation' => 'related']) . '#content.relationManagerTabs'),
+                    ])
+                    ->schema([
+                        View::make('filament.animes.related')
+                            ->viewData(fn (Anime $record, ViewAnime $livewire, AnimeRelationDiagram $diagram): array => $livewire->showRelationDiagram
+                                ? $diagram->build($record)
+                                : self::relatedAnime($record)),
                     ])
                     ->columnSpanFull(),
             ]);
@@ -180,6 +204,36 @@ class AnimeInfolist
                     ->collapsed(),
             ])
             ->columnSpan(['default' => 1, 'md' => 8]);
+    }
+
+    /** @return array{timeline: list<Anime>, others: list<Anime>, total: int} */
+    private static function relatedAnime(Anime $record): array
+    {
+        $columns = ['animes.id', 'title', 'type', 'mal_id', 'aired_from', 'source_image_url'];
+        $links = $record->relatedAnime()
+            ->orderByRaw('aired_from is null')->orderBy('aired_from')->orderBy('animes.id')
+            ->get($columns);
+        $prequels = $links->where('pivot.relation_type', AnimeRelationEnum::PREQUEL->value);
+        $sequels = $links->where('pivot.relation_type', AnimeRelationEnum::SEQUEL->value);
+        $before = $prequels->count() === 1 ? $prequels->first() : null;
+        $after = $sequels->count() === 1 ? $sequels->first() : null;
+        $seasonIds = array_filter([$before?->id, $after?->id]);
+        $others = $links->except($seasonIds);
+        $timeline = $before || $after ? array_values(array_filter([$before, $record, $after])) : [];
+
+        $total = $links->count();
+        if ($after && $prequels->isEmpty()) {
+            $continuations = $after->sequels()->limit(2)->get($columns);
+            $third = $continuations->count() === 1 ? $continuations->first() : null;
+            if ($third && ! $third->is($record) && ! $links->contains($third)) {
+                $timeline[] = $third;
+                $links->push($third);
+            }
+        }
+
+        $links->load(['media' => static fn ($query) => $query->where('collection_name', 'main_poster')]);
+
+        return ['timeline' => $timeline, 'others' => array_values($others->all()), 'total' => $total];
     }
 
     private static function sidebarSection(): Section
