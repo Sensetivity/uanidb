@@ -53,4 +53,18 @@ enum AnimeRelationEnum: int implements HasLabel
             self::OTHER => 'Інше',
         };
     }
+
+    public function inverse(): ?self
+    {
+        return match ($this) {
+            self::PREQUEL => self::SEQUEL,
+            self::SEQUEL => self::PREQUEL,
+            self::SIDE_STORY => self::PARENT_STORY,
+            self::PARENT_STORY => self::SIDE_STORY,
+            self::SUMMARY => self::FULL_STORY,
+            self::FULL_STORY => self::SUMMARY,
+            self::ALTERNATIVE => self::ALTERNATIVE,
+            default => null,
+        };
+    }
 }

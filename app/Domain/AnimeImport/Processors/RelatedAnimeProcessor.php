@@ -6,6 +6,7 @@ use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Dto\RelatedAnimeEntryDto;
 use App\Domain\AnimeImport\Dto\RelatedAnimeGroupDto;
 use App\Domain\AnimeImport\Enums\MalEntryTypeEnum;
+use App\Domain\Catalog\AnimeRelations;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
@@ -18,7 +19,7 @@ class RelatedAnimeProcessor implements RelationProcessor
         $relationTypes = collect($dto->anime->relatedAnime)->flatMap(
             fn (RelatedAnimeGroupDto $group): Collection => collect($group->entries)
                 ->filter(static fn (RelatedAnimeEntryDto $entry): bool => $entry->type === MalEntryTypeEnum::Anime
-                    && $entry->malId > 0 && trim($entry->name) !== '')
+                    && $entry->malId > 0 && $entry->malId !== (int) $anime->mal_id && trim($entry->name) !== '')
                 ->map(fn (RelatedAnimeEntryDto $entry): array => [
                     'id' => $this->findOrCreatePlaceholder($entry)->id,
                     'relation_type' => $group->relation,
@@ -26,8 +27,10 @@ class RelatedAnimeProcessor implements RelationProcessor
         );
 
         if ($relationTypes->isNotEmpty()) {
-            $anime->relatedAnime()->sync($relationTypes
+            $protected = AnimeRelations::overrides($anime)->lockForUpdate()->pluck('related_anime_id');
+            $anime->relatedAnime()->wherePivotNotIn('related_anime_id', $protected)->sync($relationTypes
                 ->mapWithKeys(static fn (array $related): array => [$related['id'] => ['relation_type' => $related['relation_type']]])
+                ->except($protected)
                 ->all());
         }
     }

@@ -8,6 +8,7 @@ use App\Domain\AnimeImport\Dto\RelatedAnimeEntryDto;
 use App\Domain\AnimeImport\Dto\RelatedAnimeGroupDto;
 use App\Domain\AnimeImport\Enums\MalEntryTypeEnum;
 use App\Domain\AnimeImport\Processors\RelatedAnimeProcessor;
+use App\Domain\Catalog\AnimeRelations;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
@@ -18,6 +19,31 @@ use Tests\TestCase;
 class RelatedAnimeProcessorTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_import_preserves_manual_changes_and_removals_while_syncing_other_links(): void
+    {
+        [$anime, $edited, $removed, $manual, $stale] = Anime::factory()->count(5)->create();
+        $anime->relatedAnime()->attach([$edited->id, $removed->id, $stale->id], ['relation_type' => AnimeRelationEnum::OTHER]);
+        $links = new AnimeRelations();
+        $links->save($anime, $edited->id, AnimeRelationEnum::PREQUEL, true, $edited);
+        $links->save($anime, $manual->id, AnimeRelationEnum::OTHER, false);
+        $links->remove($anime, $removed, false);
+
+        (new RelatedAnimeProcessor())->sync($anime, $this->makeDto([
+            new RelatedAnimeGroupDto(AnimeRelationEnum::SEQUEL, [
+                new RelatedAnimeEntryDto($edited->mal_id, MalEntryTypeEnum::Anime, $edited->title),
+                new RelatedAnimeEntryDto($removed->mal_id, MalEntryTypeEnum::Anime, $removed->title),
+                new RelatedAnimeEntryDto($anime->mal_id, MalEntryTypeEnum::Anime, $anime->title),
+                new RelatedAnimeEntryDto(181005, MalEntryTypeEnum::Anime, 'New sequel'),
+            ]),
+        ]));
+
+        $this->assertCount(3, $anime->relatedAnime);
+        $this->assertTrue($anime->prequels()->sole()->is($edited));
+        $this->assertTrue($anime->relatedAnime->contains($manual));
+        $this->assertSame('New sequel', $anime->sequels()->sole()->title);
+        $this->assertTrue($edited->sequels()->sole()->is($anime));
+    }
 
     public function test_only_valid_anime_entries_replace_links(): void
     {
