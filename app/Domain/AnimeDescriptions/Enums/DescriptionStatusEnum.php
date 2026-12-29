@@ -32,15 +32,17 @@ enum DescriptionStatusEnum: int implements HasColor, HasIcon, HasLabel
         return array_values(array_filter(self::cases(), static fn (self $status): bool => $status->isFinal()));
     }
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Queued, self::InsufficientData => 'gray',
+            self::Queued => 'gray',
             self::InProgress => 'info',
-            self::InReview, self::Returned => 'warning',
-            self::Approved => 'primary',
+            self::InReview => 'violet',
+            self::InsufficientData => 'warning',
+            self::Returned => 'orange',
+            self::Approved => 'teal',
             self::Published => 'success',
-            self::Rejected => 'danger',
+            self::Rejected => 'slate',
         };
     }
 

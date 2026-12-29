@@ -29,9 +29,10 @@ class AnimeDescriptionBatchesTable
                 TextColumn::make('user.name')->label('Хто створив')->placeholder('Невідомо'),
                 TextColumn::make('states')
                     ->label('Аніме')
-                    ->state(fn (AnimeDescriptionBatch $record): array => self::states($record))
+                    ->state(fn (AnimeDescriptionBatch $record): array => $record->descriptions
+                        ->pluck('status')->uniqueStrict()->sortBy('name')->values()->all())
+                    ->formatStateUsing(fn (DescriptionStatusEnum $state, AnimeDescriptionBatch $record): string => $state->getLabel() . ': ' . $record->descriptions->where('status', $state)->count())
                     ->badge()
-                    ->color('gray')
                     ->wrap()
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereRelation('descriptions.anime', 'title', 'like', "%{$search}%")),
             ])
@@ -55,23 +56,5 @@ class AnimeDescriptionBatchesTable
     private static function isFinished(AnimeDescriptionBatch $batch): bool
     {
         return $batch->descriptions->every(static fn (AnimeDescription $item): bool => $item->status->isFinal());
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function states(AnimeDescriptionBatch $batch): array
-    {
-        $states = [];
-
-        foreach (DescriptionStatusEnum::cases() as $status) {
-            $count = $batch->descriptions->where('status', $status)->count();
-
-            if ($count > 0) {
-                $states[] = "{$status->getLabel()}: {$count}";
-            }
-        }
-
-        return $states;
     }
 }
