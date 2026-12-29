@@ -37,6 +37,18 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(asset('images/favicon.svg'))
             ->colors([
                 'primary' => Color::Amber,
+                'cyan' => Color::Cyan,
+                'emerald' => Color::Emerald,
+                'fuchsia' => Color::Fuchsia,
+                'indigo' => Color::Indigo,
+                'lime' => Color::Lime,
+                'orange' => Color::Orange,
+                'purple' => Color::Purple,
+                'sky' => Color::Sky,
+                'slate' => Color::Slate,
+                'teal' => Color::Teal,
+                'violet' => Color::Violet,
+                'yellow' => Color::Yellow,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
