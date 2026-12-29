@@ -11,9 +11,12 @@ if [ "$(id -u)" = "0" ]; then
     mkdir -p /var/www/node_modules
     chown -R www:www /var/www/node_modules
 
-    # Ensure storage and cache directories are writable
-    chown -R www:www /var/www/storage 2>/dev/null || true
-    chown -R www:www /var/www/bootstrap/cache 2>/dev/null || true
+    # Fix only the directories Laravel needs to boot, so the main process starts fast
+    find /var/www/storage/framework /var/www/storage/logs /var/www/bootstrap/cache \
+        ! -user www -exec chown www:www {} + 2>/dev/null || true
+
+    # The rest of storage holds tens of thousands of files on a slow bind mount: fix it in background
+    (find /var/www/storage ! -user www -exec chown www:www {} + 2>/dev/null || true) &
 fi
 
 # Execute the command (php-fpm needs to run as root, it drops privileges internally)
