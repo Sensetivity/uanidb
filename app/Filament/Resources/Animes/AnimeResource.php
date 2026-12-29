@@ -10,6 +10,7 @@ use App\Filament\Resources\Animes\RelationManagers\CharactersRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\EpisodesRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\GenresRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ProducersRelationManager;
+use App\Filament\Resources\Animes\RelationManagers\RelatedAnimeRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\StudiosRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ThemesRelationManager;
 use App\Filament\Resources\Animes\Schemas\AnimeForm;
@@ -73,6 +74,7 @@ class AnimeResource extends Resource
             ThemesRelationManager::class,
             EpisodesRelationManager::class,
             CharactersRelationManager::class,
+            'related' => RelatedAnimeRelationManager::class,
         ];
     }
 
