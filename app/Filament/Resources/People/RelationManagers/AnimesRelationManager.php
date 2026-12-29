@@ -47,7 +47,7 @@ class AnimesRelationManager extends RelationManager
                     ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
                     ->tooltip(fn (?string $state): ?string => $state === null ? null : PersonJobPosition::descriptionFor($state))
                     ->badge()
-                    ->color('info'),
+                    ->color(fn (string $state): string|array => PersonJobPosition::fromMal($state)?->getColor() ?? 'gray'),
                 TextColumn::make('type')
                     ->label('Тип')
                     ->badge(),

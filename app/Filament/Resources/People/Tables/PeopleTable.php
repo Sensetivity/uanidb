@@ -61,7 +61,10 @@ class PeopleTable
                     ->formatStateUsing(fn (string $state): string => PersonJobPosition::labelFor($state))
                     ->tooltip(fn (?string $state): ?string => self::roleDescription($state))
                     ->badge()
-                    ->color('info')
+                    ->color(fn (string $state): string|array => match ($state) {
+                        self::SEIYUU, self::VOICE_ACTOR => 'purple',
+                        default => PersonJobPosition::fromMal($state)?->getColor() ?? 'gray',
+                    })
                     ->limitList(3)
                     ->placeholder('—'),
                 TextColumn::make('anime_total')

@@ -2,10 +2,11 @@
 
 namespace App\Domain\Catalog\Enums;
 
+use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasDescription;
 use Filament\Support\Contracts\HasLabel;
 
-enum PersonJobPosition: int implements HasDescription, HasLabel
+enum PersonJobPosition: int implements HasColor, HasDescription, HasLabel
 {
     case ADR_DIRECTOR = 47;
     case ANIMATION_CHECK = 18;
@@ -98,6 +99,33 @@ enum PersonJobPosition: int implements HasDescription, HasLabel
         $name = strtoupper(str_replace([' ', '-'], '_', $role));
 
         return self::MAL_SPELLINGS[$role] ?? array_column(self::cases(), null, 'name')[$name] ?? null;
+    }
+
+    public function getColor(): string|array|null
+    {
+        return match ($this) {
+            self::DIRECTOR, self::ASSISTANT_DIRECTOR, self::CO_DIRECTOR, self::EPISODE_DIRECTOR,
+            self::SERIES_PRODUCTION_DIRECTOR, self::STORYBOARD => 'indigo',
+            self::CREATOR, self::ORIGINAL_CREATOR, self::SCREENPLAY, self::SCRIPT, self::SERIES_COMPOSITION => 'violet',
+            self::ANIMATION_CHECK, self::ANIMATION_DIRECTOR, self::ASSISTANT_ANIMATION_DIRECTOR,
+            self::CHIEF_ANIMATION_DIRECTOR, self::IN_BETWEEN_ANIMATION, self::KEY_ANIMATION, self::SECOND_KEY_ANIMATION,
+            self::PRINCIPLE_DRAWING, self::LAYOUT => 'info',
+            self::ART_DIRECTOR, self::BACKGROUND_ART, self::CHARACTER_DESIGN, self::ORIGINAL_CHARACTER_DESIGN,
+            self::MECHANICAL_DESIGN, self::COLOR_DESIGN, self::COLOR_SETTING, self::DIGITAL_PAINT,
+            self::SETTING, self::SETTING_MANAGER => 'teal',
+            self::MUSIC, self::INSERTED_SONG_PERFORMANCE, self::THEME_SONG_ARRANGEMENT, self::THEME_SONG_COMPOSITION,
+            self::THEME_SONG_LYRICS, self::THEME_SONG_PERFORMANCE => 'fuchsia',
+            self::ADR_DIRECTOR, self::ASSISTANT_ENGINEER, self::DIALOGUE_EDITING, self::RE_RECORDING_MIXING,
+            self::RECORDING, self::RECORDING_ASSISTANT, self::RECORDING_ENGINEER, self::SOUND_DIRECTOR,
+            self::SOUND_EFFECTS, self::SOUND_MANAGER, self::SOUND_SUPERVISOR, self::SPOTTING => 'cyan',
+            self::DIRECTOR_OF_PHOTOGRAPHY, self::EDITING, self::ONLINE_EDITING_SUPERVISION,
+            self::ONLINE_EDITOR, self::POST_PRODUCTION_ASSISTANT, self::SPECIAL_EFFECTS => 'sky',
+            self::CASTING_DIRECTOR, self::ASSOCIATE_CASTING_DIRECTOR => 'purple',
+            self::PRODUCER, self::ASSISTANT_PRODUCER, self::ASSOCIATE_PRODUCER, self::CHIEF_PRODUCER,
+            self::CO_PRODUCER, self::EXECUTIVE_PRODUCER, self::PLANNING_PRODUCER => 'emerald',
+            self::ASSISTANT_PRODUCTION_COORDINATOR, self::PLANNING, self::PRODUCTION_ASSISTANT,
+            self::PRODUCTION_COORDINATION, self::PRODUCTION_MANAGER, self::PUBLICITY => 'slate',
+        };
     }
 
     /**
