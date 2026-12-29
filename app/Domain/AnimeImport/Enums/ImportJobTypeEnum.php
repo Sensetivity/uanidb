@@ -16,17 +16,17 @@ enum ImportJobTypeEnum: int implements HasColor, HasLabel
     case ImportVideos = 4;
     case TranslateAnime = 6;
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::ImportAnime => 'primary',
+            self::ImportAnime => 'indigo',
             self::ImportEpisodes => 'info',
-            self::ImportCharactersStaff => 'warning',
-            self::ImportVideos => 'success',
-            self::DownloadImages => 'danger',
-            self::TranslateAnime => 'purple',
+            self::ImportCharactersStaff => 'teal',
+            self::ImportVideos => 'fuchsia',
+            self::DownloadImages => 'sky',
+            self::TranslateAnime => 'violet',
             self::ImportAniDbTitles => 'cyan',
-            self::ImportAniDbEpisodeTitles => 'orange',
+            self::ImportAniDbEpisodeTitles => 'emerald',
         };
     }
 

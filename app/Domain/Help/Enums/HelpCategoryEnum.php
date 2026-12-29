@@ -15,12 +15,12 @@ enum HelpCategoryEnum: int implements HasColor, HasIcon, HasLabel
     case Maintenance = 4;
     case Translation = 2;
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
             self::Import => 'info',
-            self::Translation => 'success',
-            self::Catalog => 'warning',
+            self::Translation => 'violet',
+            self::Catalog => 'teal',
             self::Maintenance => 'gray',
         };
     }

@@ -10,11 +10,11 @@ enum ImportSourceEnum: string implements HasColor, HasLabel
     case Admin = 'admin';
     case Console = 'console';
 
-    public function getColor(): string
+    public function getColor(): string|array|null
     {
         return match ($this) {
-            self::Admin => 'primary',
-            self::Console => 'info',
+            self::Admin => 'indigo',
+            self::Console => 'cyan',
         };
     }
 
