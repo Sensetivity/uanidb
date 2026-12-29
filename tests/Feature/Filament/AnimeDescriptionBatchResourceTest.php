@@ -136,15 +136,21 @@ class AnimeDescriptionBatchResourceTest extends TestCase
         $page->callAction($this->shown('approve', $second))->assertSet('step', 'publish');
     }
 
-    public function test_an_anime_from_an_unfinished_batch_shows_the_reason(): void
+    public function test_an_anime_from_an_unfinished_batch_is_hidden_until_asked_for_and_cannot_be_selected(): void
     {
         $anime = $this->anime(8, ukrainian: 1, synopsis: 'Plot.');
+        $free = $this->anime(9, ukrainian: 1, synopsis: 'Plot.');
         app(SourceCounter::class)->rebuild();
-        AnimeDescription::factory()->for($this->batch, 'batch')->for($anime)->create();
+        AnimeDescription::factory()->for($this->batch, 'batch')->for($anime)->create(['status' => DescriptionStatusEnum::InReview]);
+        AnimeDescription::factory()->for($this->batch, 'batch')->for($free)->create(['status' => DescriptionStatusEnum::Rejected]);
 
         $page = Livewire::test(CreateDescriptionBatch::class)
+            ->assertCanSeeTableRecords([$free])
+            ->assertCanNotSeeTableRecords([$anime])
+            ->filterTable('availability', 'busy')
             ->assertCanSeeTableRecords([$anime])
-            ->assertSee('Уже в незавершеній партії');
+            ->assertCanNotSeeTableRecords([$free])
+            ->assertSee("Партія № {$this->batch->id}: На перевірці");
 
         $this->assertFalse($page->instance()->getTable()->isRecordSelectable($page->instance()->getTableRecord((string) $anime->id)));
     }

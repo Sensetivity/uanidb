@@ -54,8 +54,7 @@ class CreateDescriptionBatch extends Page implements HasTable
         return $table
             ->query(fn (): AnimeBuilder => Anime::query()
                 ->withDescriptionSourceTotal()
-                ->withExists(['descriptions as is_in_batch' => fn ($query) => $query->unfinished()])
-                ->with('media'))
+                ->with(['media', 'descriptions' => fn ($query) => $query->unfinished()->select(['id', 'anime_id', 'batch_id', 'status'])]))
             ->defaultSort(fn (AnimeBuilder $query) => $query->orderByDesc('description_sources_total')->orderByPopularity()->orderBy('animes.id'))
             ->searchable(['title', 'titles.title', 'mal_id'])
             ->searchPlaceholder('Назва або MAL ID')
@@ -96,6 +95,15 @@ class CreateDescriptionBatch extends Page implements HasTable
                         'exists' => $query->whereRaw("nullif(trim(synopsis_uk), '') is not null"),
                         default => $query,
                     }),
+                SelectFilter::make('availability')
+                    ->label('Незавершені партії')
+                    ->options(['free' => 'Без аніме з партій', 'busy' => 'Лише аніме з партій'])
+                    ->default('free')
+                    ->query(fn (AnimeBuilder $query, array $data) => match ($data['value'] ?? null) {
+                        'free' => $query->whereDoesntHave('descriptions', fn ($query) => $query->unfinished()),
+                        'busy' => $query->whereHas('descriptions', fn ($query) => $query->unfinished()),
+                        default => $query,
+                    }),
                 SelectFilter::make('type')->label('Тип')->options(AnimeTypeEnum::class),
             ])
             ->checkIfRecordIsSelectableUsing(fn (Anime $record): bool => $this->blockedReason($record) === null)
@@ -129,8 +137,11 @@ class CreateDescriptionBatch extends Page implements HasTable
 
     private function blockedReason(Anime $record): ?string
     {
+        // The table query loads only descriptions from unfinished batches.
+        $current = $record->descriptions->first();
+
         return match (true) {
-            (bool) $record->getAttribute('is_in_batch') => 'Уже в незавершеній партії',
+            $current !== null => "Партія № {$current->batch_id}: {$current->status->getLabel()}",
             (int) $record->getAttribute('description_sources_total') === 0 => 'Немає джерел',
             default => null,
         };
