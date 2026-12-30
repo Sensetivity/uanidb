@@ -34,7 +34,8 @@ class ExternalLinkProcessor implements RelationProcessor
                 continue;
             }
 
-            $rows[] = [
+            // MAL can list one address twice under different names, and the first name stays.
+            $rows[$link->url] ??= [
                 'anime_id' => $anime->id,
                 'name' => $link->name,
                 'url' => $link->url,
@@ -46,6 +47,6 @@ class ExternalLinkProcessor implements RelationProcessor
         $this->ids->replaceFromMal($anime, $ids);
 
         $anime->externalLinks()->delete();
-        AnimeExternalLink::query()->insert($rows);
+        AnimeExternalLink::query()->insert(array_values($rows));
     }
 }

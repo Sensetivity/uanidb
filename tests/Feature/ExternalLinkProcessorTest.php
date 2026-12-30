@@ -79,6 +79,25 @@ class ExternalLinkProcessorTest extends TestCase
         $this->assertSame([$url, $url . '#Anime'], $anime->externalLinks()->orderBy('id')->pluck('url')->all());
     }
 
+    public function test_sync_saves_a_repeated_address_once(): void
+    {
+        $anime = Anime::factory()->create();
+
+        (new ExternalLinkProcessor())->sync($anime, $this->makeDto([
+            new ExternalLinkDto('Official Site', 'https://example.org/anime'),
+            new ExternalLinkDto('AniDB', 'https://anidb.net/anime/7936'),
+            new ExternalLinkDto('Bilibili', 'https://example.org/anime'),
+            new ExternalLinkDto('AniDB', 'https://anidb.net/anime/7936'),
+            new ExternalLinkDto('Wikipedia', 'https://en.wikipedia.org/wiki/Anime'),
+        ]));
+
+        $this->assertSame(
+            ['Official Site' => 'https://example.org/anime', 'Wikipedia' => 'https://en.wikipedia.org/wiki/Anime'],
+            $anime->externalLinks()->orderBy('id')->pluck('url', 'name')->all(),
+        );
+        $this->assertSame('7936', $anime->externalIds()->sole()->external_id);
+    }
+
     public function test_sync_saves_ids_of_known_sites_and_links_of_the_rest(): void
     {
         $anime = Anime::factory()->create();
