@@ -13,6 +13,7 @@ use App\Filament\Resources\Animes\RelationManagers\ProducersRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\RelatedAnimeRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\StudiosRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ThemesRelationManager;
+use App\Filament\Resources\Animes\RelationManagers\TitlesRelationManager;
 use App\Filament\Resources\Animes\Schemas\AnimeForm;
 use App\Filament\Resources\Animes\Schemas\AnimeInfolist;
 use App\Filament\Resources\Animes\Tables\AnimesTable;
@@ -68,6 +69,7 @@ class AnimeResource extends Resource
     public static function getRelations(): array
     {
         return [
+            'titles' => TitlesRelationManager::class,
             StudiosRelationManager::class,
             ProducersRelationManager::class,
             GenresRelationManager::class,

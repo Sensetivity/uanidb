@@ -14,6 +14,22 @@ enum AnimeTitleTypeEnum: int implements HasColor, HasLabel
     case Short    = 4;
     case Syn      = 3;
 
+    /**
+     * Types a person can choose. Titles of the MAL type belong to the import, which replaces them.
+     *
+     * @return array<int, string>
+     */
+    public static function editableOptions(): array
+    {
+        $options = [];
+
+        foreach ([self::Manual, self::Official, self::Main, self::Syn, self::Short] as $type) {
+            $options[$type->value] = $type->getLabel();
+        }
+
+        return $options;
+    }
+
     public static function fromAniDbType(string $type): self
     {
         return match (strtolower($type)) {
@@ -40,12 +56,12 @@ enum AnimeTitleTypeEnum: int implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Main     => 'Main',
-            self::Official => 'Official',
-            self::Syn      => 'Synonym',
-            self::Short    => 'Short',
-            self::Jikan    => 'Jikan',
-            self::Manual   => 'Manual',
+            self::Main     => 'Основна',
+            self::Official => 'Офіційна',
+            self::Syn      => 'Синонім',
+            self::Short    => 'Скорочення',
+            self::Jikan    => 'MAL',
+            self::Manual   => 'Вручну',
         };
     }
 }
