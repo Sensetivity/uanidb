@@ -167,6 +167,29 @@ class RecordStore
         return $this->read($this->path('wiki', "mal-{$malId}"));
     }
 
+    /**
+     * Links to Wikipedia added by hand. A part is the title of a film or an episode that has its own summary in the article.
+     * The first episode is needed when an article about a season is shared by several anime.
+     *
+     * @return array<int, list<array{language: string, relation: string, url: string, part?: string, first_episode?: int}>> Links by MAL ID
+     */
+    public function wikiLinks(): array
+    {
+        $links = [];
+
+        foreach ($this->files('wiki-links', 'mal-') as $path) {
+            foreach ($this->read($path)['articles'] ?? [] as $article) {
+                if (! isset($article['language'], $article['relation'], $article['url'])) {
+                    throw new RuntimeException("Invalid link in {$path}: language, relation and url are required");
+                }
+
+                $links[(int) substr(basename($path, '.json'), 4)][] = $article;
+            }
+        }
+
+        return $links;
+    }
+
     private function disk(): FilesystemAdapter
     {
         return Storage::disk('local');

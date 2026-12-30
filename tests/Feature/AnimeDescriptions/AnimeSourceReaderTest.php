@@ -60,6 +60,20 @@ class AnimeSourceReaderTest extends TestCase
         $this->assertEquals($source, SourceText::fromArray($source->toArray()));
     }
 
+    public function test_the_plot_of_one_film_from_a_shared_article_is_labelled(): void
+    {
+        $this->putSource('wiki', ['articles' => [$this->article(['part' => 'The Second'])]]);
+
+        $this->assertSame("Intro.\n\nPlot of this very anime, \"The Second\" (opening):\nOpening.", $this->read()[0]->text);
+    }
+
+    public function test_the_plot_of_the_first_episodes_is_labelled(): void
+    {
+        $this->putSource('wiki', ['articles' => [$this->article(['plot_from' => 'episodes'])]]);
+
+        $this->assertSame("Intro.\n\nFirst episodes of this very anime (openings):\nOpening.", $this->read()[0]->text);
+    }
+
     public function test_wikipedia_and_ann_count_once(): void
     {
         $this->putSource('wiki', ['articles' => [$this->article(['language' => 'uk']), $this->article(['language' => 'en'])]]);

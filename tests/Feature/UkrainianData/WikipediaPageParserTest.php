@@ -35,6 +35,41 @@ class WikipediaPageParserTest extends TestCase
         (new WikipediaPageParser())->parse('<html><body>Checking your browser</body></html>');
     }
 
+    public function test_an_episode_of_several_stories_keeps_its_place(): void
+    {
+        $article = $this->parse(
+            '<p>Intro.</p><table class="wikiepisodetable"><tbody>'
+            . '<tr><th rowspan="2">1</th><td class="summary">"Story A"</td></tr><tr><td class="summary">"Story B"</td></tr><tr><td>April 1</td></tr>'
+            . '<tr class="expand-child"><td class="description">Start.</td></tr>'
+            . '<tr><th>2</th><td>No title</td></tr><tr class="expand-child"><td class="description">Middle.</td></tr>'
+            . '<tr><th>3</th><td class="summary">"Last"</td></tr><tr class="expand-child"><td class="description">The end.</td></tr>'
+            . '</tbody></table>',
+        );
+
+        $this->assertSame(['Story A / Story B' => 'Start.', '#2' => 'Middle.', 'Last' => 'The end.'], array_column($article['parts'], 'text', 'title'));
+    }
+
+    public function test_the_films_of_a_table_become_parts(): void
+    {
+        $table = static fn (string $rows): string => "<table class=\"wikitable wikiepisodetable\"><tbody><tr><th>No.</th></tr>{$rows}</tbody></table>";
+        $article = $this->parse(
+            '<p>Intro.</p><h2>Plot</h2><p>Opening.</p><h2>Films</h2>'
+            . $table(
+                '<tr><th>1</th><td class="summary">"The First"<br/>Transliteration: "Ichi"</td></tr>'
+                . '<tr class="expand-child"><td class="description"><div>One.<sup class="reference">[1]</sup> Two! Three. The end.</div></td></tr>'
+                . '<tr><th>2</th><td class="summary">"The Second"</td></tr>'
+                . '<tr class="expand-child"><td class="description"><div>Short.</div></td></tr>',
+            )
+            . $table('<tr><th>1</th><td class="summary">"Episode without a summary"</td></tr>'),
+        );
+
+        $this->assertSame([
+            ['title' => 'The First', 'opening' => 'One. Two! Three.', 'text' => 'One. Two! Three. The end.'],
+            ['title' => 'The Second', 'opening' => 'Short.', 'text' => 'Short.'],
+        ], $article['parts']);
+        $this->assertSame('Opening.', $article['plot_opening']);
+    }
+
     public function test_the_page_becomes_an_article(): void
     {
         $article = $this->parse(

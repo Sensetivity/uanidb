@@ -12,10 +12,11 @@ use Dom\Element;
 class WikipediaPageParser
 {
     private const string IGNORED = 'table, figure, style, script, sup.reference, .mw-editsection, .mw-empty-elt, .hatnote, .navbox, .noprint, .infobox, .reflist, .metadata, .thumb';
+    private const int OPENING_SENTENCES = 3;
     private const string PLOT = '/^(?:(?:короткий |загальний )?(?:сюжет|опис сюжету|фабула|синопсис|завʼязка|зав\'язка)(?!\p{L})|(?:plot|premise|synopsis|story|storyline|summary)\b)/iu';
 
     /**
-     * @return array{title: string, revision: int|null, modified_at: string|null, intro: string|null, plot_opening: string|null, plot: list<array{heading: string, text: string}>}
+     * @return array{title: string, revision: int|null, modified_at: string|null, intro: string|null, plot_opening: string|null, plot: list<array{heading: string, text: string}>, parts: list<array{title: string, opening: string, text: string}>}
      */
     public function parse(string $html): array
     {
@@ -26,6 +27,8 @@ class WikipediaPageParser
         if ($title === null || ! $content) {
             throw new SourceRequestException('No article on the page');
         }
+
+        $parts = $this->parts($content);
 
         foreach ([...$content->querySelectorAll(self::IGNORED)] as $element) {
             $element->remove();
@@ -40,7 +43,43 @@ class WikipediaPageParser
             'intro' => $intro === [] ? null : implode("\n", $intro),
             'plot_opening' => $plot[0]['lines'][0] ?? null,
             'plot' => array_map(static fn (array $section): array => ['heading' => $section['heading'], 'text' => implode("\n", $section['lines'])], $plot),
+            'parts' => $parts,
         ];
+    }
+
+    private function opening(string $text): string
+    {
+        $sentences = preg_split('/(?<=[.!?])\s+(?=\p{Lu})/u', $text) ?: [$text];
+
+        return implode(' ', array_slice($sentences, 0, self::OPENING_SENTENCES));
+    }
+
+    /**
+     * Films or episodes that have their own summaries in a table.
+     *
+     * @return list<array{title: string, opening: string, text: string}>
+     */
+    private function parts(Element $content): array
+    {
+        $parts = [];
+
+        foreach ($content->querySelectorAll('table.wikiepisodetable tr.expand-child') as $row) {
+            foreach ([...$row->querySelectorAll('sup.reference, style')] as $element) {
+                $element->remove();
+            }
+
+            $text = HtmlText::text($row->querySelector('td.description'));
+
+            if ($text !== null) {
+                $parts[] = [
+                    'title' => implode(' / ', $this->titles($row)) ?: '#' . (count($parts) + 1),
+                    'opening' => $this->opening($text),
+                    'text' => $text,
+                ];
+            }
+        }
+
+        return $parts;
     }
 
     /**
@@ -88,5 +127,25 @@ class WikipediaPageParser
         }
 
         return [$intro, $plot];
+    }
+
+    /**
+     * An episode of several stories has a row for each title before the row with the summary.
+     *
+     * @return list<string>
+     */
+    private function titles(Element $summary): array
+    {
+        $titles = [];
+
+        for ($row = $summary->previousElementSibling; $row !== null && ! $row->classList->contains('expand-child'); $row = $row->previousElementSibling) {
+            $title = HtmlText::text($row->querySelector('td.summary'));
+
+            if ($title !== null) {
+                array_unshift($titles, preg_match('/^"([^"]+)"/', $title, $match) ? $match[1] : $title);
+            }
+        }
+
+        return $titles;
     }
 }
