@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AnimeDescriptionBatches\Tables;
 
 use App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum;
 use App\Filament\Resources\AnimeDescriptionBatches\AnimeDescriptionBatchResource;
+use App\Models\Anime;
 use App\Models\AnimeDescription;
 use App\Models\AnimeDescriptionBatch;
 use Filament\Actions\Action;
@@ -34,7 +35,8 @@ class AnimeDescriptionBatchesTable
                     ->formatStateUsing(fn (DescriptionStatusEnum $state, AnimeDescriptionBatch $record): string => $state->getLabel() . ': ' . $record->descriptions->where('status', $state)->count())
                     ->badge()
                     ->wrap()
-                    ->searchable(query: fn (Builder $query, string $search) => $query->whereRelation('descriptions.anime', 'title', 'like', "%{$search}%")),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('descriptions', fn (Builder $descriptions): Builder => $descriptions
+                        ->whereIn('anime_id', Anime::withTrashed()->searchAnyTitle($search)->select('animes.id')))),
             ])
             ->searchPlaceholder('Назва аніме')
             ->filters([

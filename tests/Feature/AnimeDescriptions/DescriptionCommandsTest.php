@@ -8,6 +8,7 @@ use App\Domain\AnimeDescriptions\Enums\DescriptionStageEnum;
 use App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\PrimaryTitle;
 use App\Models\Anime;
 use App\Models\AnimeDescription;
 use App\Models\AnimeDescriptionBatch;
@@ -273,6 +274,17 @@ class DescriptionCommandsTest extends TestCase
         $this->assertNull($task['previous_text']);
         $this->assertNull($task['remark']);
         $this->assertSame(array_diff_key($task, ['sources' => true]), $this->readJson('1/brief.json'));
+    }
+
+    public function test_task_uses_the_marked_title(): void
+    {
+        $titles = $this->description->anime->titles();
+        $titles->create(['title' => 'Котячий детектив', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official]);
+        app(PrimaryTitle::class)->mark($titles->create(['title' => 'Кіт-детектив', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Syn]));
+
+        $this->start();
+
+        $this->assertSame('Кіт-детектив', $this->readJson('1/task.json')['title']);
     }
 
     public function test_too_few_facts_finish_the_anime_without_a_draft(): void

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $title
  * @property string $language ISO language code (e.g., 'en', 'ja', 'uk')
  * @property AnimeTitleTypeEnum $source
+ * @property bool $is_primary Chosen by a person as the Ukrainian title to show
  *@property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Anime $anime
@@ -31,12 +32,25 @@ class AnimeTitle extends Model
         return $this->belongsTo(Anime::class);
     }
 
+    /**
+     * Only a Ukrainian title can be the primary one.
+     */
+    protected static function booted(): void
+    {
+        static::saving(static function (self $title): void {
+            if ($title->is_primary && $title->language !== 'uk') {
+                $title->is_primary = false;
+            }
+        });
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
-            'anime_id' => 'integer',
-            'source'   => AnimeTitleTypeEnum::class,
+            'anime_id'   => 'integer',
+            'is_primary' => 'boolean',
+            'source'     => AnimeTitleTypeEnum::class,
         ];
     }
 }

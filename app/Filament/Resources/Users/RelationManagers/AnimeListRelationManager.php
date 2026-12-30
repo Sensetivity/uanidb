@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
+use App\Models\Anime;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -9,6 +10,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class AnimeListRelationManager extends RelationManager
 {
@@ -27,7 +29,7 @@ class AnimeListRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('anime.title')
                     ->label('Аніме')
-                    ->searchable()
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereIn('anime_id', Anime::query()->searchAnyTitle($search)->select('animes.id')))
                     ->limit(50),
                 TextColumn::make('status')
                     ->label('Статус')

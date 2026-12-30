@@ -182,6 +182,18 @@ class Anime extends BaseModel implements HasMedia
     }
 
     /**
+     * Titles for lists: the Ukrainian one and the main one below it, or only the main one.
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    public function displayTitles(): array
+    {
+        $ukrainian = $this->ukrainianTitle();
+
+        return $ukrainian === null || $ukrainian === $this->title ? [$this->title, null] : [$ukrainian, $this->title];
+    }
+
+    /**
      * Get all episodes for this anime.
      *
      * @return HasMany<Episode, $this>
@@ -474,6 +486,25 @@ class Anime extends BaseModel implements HasMedia
     public function titles(): HasMany
     {
         return $this->hasMany(AnimeTitle::class);
+    }
+
+    /**
+     * The Ukrainian title to show: the one a person chose, otherwise by type and then the oldest.
+     */
+    public function ukrainianTitle(): ?string
+    {
+        return $this->ukrainianTitles
+            ->reject(static fn (AnimeTitle $title): bool => blank($title->title))
+            ->sortBy(static fn (AnimeTitle $title): array => [! $title->is_primary, $title->source->priority(), $title->id])
+            ->first()?->title;
+    }
+
+    /**
+     * @return HasMany<AnimeTitle, $this>
+     */
+    public function ukrainianTitles(): HasMany
+    {
+        return $this->titles()->where('language', 'uk');
     }
 
     /**

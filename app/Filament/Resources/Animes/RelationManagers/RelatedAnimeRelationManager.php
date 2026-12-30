@@ -7,6 +7,7 @@ use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\Animes\Schemas\RelatedAnimeFields;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -45,7 +46,7 @@ class RelatedAnimeRelationManager extends RelationManager
                         $record->type->getLabel(), $record->aired_from?->year, "MAL {$record->mal_id}",
                     ])))
                     ->wrap()
-                    ->searchable(['title', 'mal_id'])
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchTitleOrMalId($search))
                     ->sortable(),
                 TextColumn::make('relation_type')
                     ->label('Тип зв’язку')

@@ -6,6 +6,7 @@ use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -30,7 +31,7 @@ class RecentlyImportedAnime extends TableWidget
                 TextColumn::make('title')
                     ->label('Назва')
                     ->limit(50)
-                    ->searchable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchAnyTitle($search))
                     ->url(fn (Anime $record): string => AnimeResource::getUrl('view', ['record' => $record])),
                 TextColumn::make('type')
                     ->label('Тип')

@@ -17,8 +17,10 @@ use App\Models\Character;
 use App\Models\Season;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AnimeResourceTest extends TestCase
@@ -26,6 +28,14 @@ class AnimeResourceTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function deletedStates(): array
+    {
+        return ['existing anime' => [false], 'deleted anime' => [true]];
+    }
 
     public function test_can_create_anime(): void
     {
@@ -57,6 +67,7 @@ class AnimeResourceTest extends TestCase
                 'title' => 'Updated Anime Title',
             ])
             ->call('save')
+            ->assertHasNoFormErrors()
             ->assertNotified();
 
         $this->assertDatabaseHas(Anime::class, [
@@ -98,6 +109,20 @@ class AnimeResourceTest extends TestCase
             ->assertOk();
     }
 
+    public function test_image_url_is_limited_by_the_column(): void
+    {
+        $anime = Anime::factory()->create();
+        $longest = str_pad('https://example.com/', 255, 'a');
+        $page = Livewire::test(EditAnime::class, ['record' => $anime->id]);
+
+        $page->fillForm(['source_image_url' => $longest . 'a'])->call('save')
+            ->assertHasFormErrors(['source_image_url' => 'max']);
+        $page->fillForm(['source_image_url' => $longest])->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($longest, $anime->refresh()->source_image_url);
+    }
+
     public function test_import_from_anidb_adds_the_ukrainian_title_and_keeps_manual_titles(): void
     {
         $anime = Anime::factory()->create(['anidb_id' => 42]);
@@ -125,6 +150,16 @@ class AnimeResourceTest extends TestCase
             'source' => AnimeTitleTypeEnum::Official->value,
         ]);
         $this->assertSame(2, $anime->titles()->count());
+    }
+
+    public function test_list_does_not_query_titles_for_every_row(): void
+    {
+        $this->createTranslated(2);
+        $few = $this->countListQueries();
+
+        $this->createTranslated(8);
+
+        $this->assertSame($few, $this->countListQueries());
     }
 
     public function test_list_filters_by_season_and_year_of_the_same_season(): void
@@ -177,6 +212,35 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(ListAnimes::class)
             ->assertTableColumnStateSet('episode_count', 1, $movie);
+    }
+
+    public function test_list_shows_the_ukrainian_title_above_the_main_one(): void
+    {
+        $translated = Anime::factory()->create(['title' => 'Shingeki no Kyojin']);
+        $translated->titles()->create(['title' => 'Атака Титанів', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official]);
+        $untranslated = Anime::factory()->create(['title' => 'Monster']);
+
+        Livewire::test(ListAnimes::class)
+            ->assertTableColumnStateSet('title', 'Атака Титанів', $translated)
+            ->assertTableColumnHasDescription('title', 'Shingeki no Kyojin', $translated)
+            ->assertTableColumnStateSet('title', 'Monster', $untranslated)
+            ->assertTableColumnHasDescription('title', null, $untranslated);
+    }
+
+    #[DataProvider('deletedStates')]
+    public function test_rejects_a_repeated_mal_id(bool $deleted): void
+    {
+        $existing = Anime::factory()->create(['mal_id' => 19]);
+        if ($deleted) {
+            $existing->delete();
+        }
+
+        Livewire::test(CreateAnime::class)
+            ->fillForm(['mal_id' => 19, 'title' => 'Monster', 'type' => AnimeTypeEnum::TV->value, 'status' => AnimeStatusEnum::AIRING->value])
+            ->call('create')
+            ->assertHasFormErrors(['mal_id' => 'Аніме з таким MAL ID вже є. Якщо його немає у списку, перевірте видалені.']);
+
+        $this->assertSame(1, Anime::withTrashed()->count());
     }
 
     public function test_relation_tabs_show_counts_on_view_and_edit_pages(): void
@@ -250,5 +314,22 @@ class AnimeResourceTest extends TestCase
 
         $this->admin = User::factory()->admin()->create();
         $this->actingAs($this->admin);
+    }
+
+    private function countListQueries(): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        Livewire::test(ListAnimes::class)->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    }
+
+    private function createTranslated(int $count): void
+    {
+        Anime::factory()->count($count)->create()->each(fn (Anime $anime) => $anime->titles()->create([
+            'title' => 'Назва ' . $anime->id, 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official,
+        ]));
     }
 }

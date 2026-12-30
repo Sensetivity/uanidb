@@ -4,13 +4,16 @@ namespace App\Filament\Resources\Seasons\RelationManagers;
 
 use App\Domain\Catalog\Seasons\AnimeSeasonLinker;
 use App\Filament\Resources\Animes\AnimeResource;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use App\Models\Season;
 use Filament\Actions\Action;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -62,7 +65,7 @@ class AnimesRelationManager extends RelationManager
                     ->width(56),
                 TextColumn::make('title')
                     ->label('Назва')
-                    ->searchable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchAnyTitle($search))
                     ->sortable()
                     ->weight(FontWeight::Bold)
                     ->limit(50)
@@ -84,7 +87,7 @@ class AnimesRelationManager extends RelationManager
             ->filters([])
             ->headerActions([
                 AttachAction::make()
-                    ->preloadRecordSelect()
+                    ->recordSelect(fn (Select $select): Select => AnimeOptions::configure($select, AnimeOptions::notIn($this->getRelationship())))
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
                         Toggle::make('premiere')

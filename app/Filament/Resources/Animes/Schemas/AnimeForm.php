@@ -25,7 +25,9 @@ class AnimeForm
                         TextInput::make('mal_id')
                             ->label('MAL ID')
                             ->numeric()
-                            ->required(),
+                            ->required()
+                            ->unique()
+                            ->validationMessages(['unique' => 'Аніме з таким MAL ID вже є. Якщо його немає у списку, перевірте видалені.']),
                         TextInput::make('anidb_id')
                             ->label('AniDB ID')
                             ->numeric()
@@ -81,7 +83,7 @@ class AnimeForm
                 TextInput::make('source_image_url')
                     ->label('URL джерела зображення')
                     ->url()
-                    ->maxLength(500)
+                    ->maxLength(255)
                     ->columnSpanFull(),
                 Section::make('Постер')
                     ->schema([

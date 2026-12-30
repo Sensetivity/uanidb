@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Episodes\Schemas;
 
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -15,11 +16,8 @@ class EpisodeForm
     {
         return $schema
             ->components([
-                Select::make('anime_id')
+                AnimeOptions::configure(Select::make('anime_id')->relationship('anime', 'title')->searchable())
                     ->label('Аніме')
-                    ->relationship('anime', 'title')
-                    ->searchable()
-                    ->preload()
                     ->required(),
                 TextInput::make('number')
                     ->label('Номер')

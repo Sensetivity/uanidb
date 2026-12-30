@@ -64,4 +64,19 @@ enum AnimeTitleTypeEnum: int implements HasColor, HasLabel
             self::Manual   => 'Вручну',
         };
     }
+
+    /**
+     * Order in which a title is chosen for display, the smallest first.
+     */
+    public function priority(): int
+    {
+        return match ($this) {
+            self::Manual   => 0,
+            self::Official => 1,
+            self::Main     => 2,
+            self::Syn      => 3,
+            self::Short    => 4,
+            self::Jikan    => 5,
+        };
+    }
 }
