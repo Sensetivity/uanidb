@@ -4,9 +4,11 @@ namespace App\Domain\AnimeDescriptions\Actions;
 
 use App\Domain\AnimeDescriptions\DescriptionState;
 use App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum;
+use App\Domain\AnimeDescriptions\Enums\FactPartEnum;
 use App\Domain\AnimeDescriptions\Files\TaskFiles;
 use App\Domain\AnimeDescriptions\Franchise\FranchiseFinder;
 use App\Domain\AnimeDescriptions\Franchise\NameGlossary;
+use App\Domain\AnimeDescriptions\Franchise\PreviousTexts;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\UkrainianData\RecordStore;
 use App\Models\Anime;
@@ -19,6 +21,7 @@ class StartDescriptionAction
         private readonly RecordStore $store,
         private readonly FranchiseFinder $franchise,
         private readonly NameGlossary $glossary,
+        private readonly PreviousTexts $previousTexts,
     ) {}
 
     /**
@@ -36,7 +39,12 @@ class StartDescriptionAction
 
         if ($description->facts !== null) {
             $this->files->write($directory, 'facts.json', [
-                'facts' => $description->facts,
+                // Facts saved before they were divided have no part.
+                'facts' => array_map(static fn (array $fact): array => [
+                    'text' => $fact['text'],
+                    'part' => $fact['part'] ?? FactPartEnum::New->value,
+                    'sources' => $fact['sources'],
+                ], $description->facts),
                 'spoilers' => [],
                 'names' => $description->names ?? [],
                 'conflicts' => $description->conflicts ?? [],
@@ -70,6 +78,7 @@ class StartDescriptionAction
             'season' => ($collected['season_assumed'] ?? true) ? null : ($collected['season'] ?? null),
             'continuation' => $this->franchise->continuation($anime)->value,
             'previous_titles' => $this->franchise->previousTitles($anime),
+            'previous_texts' => $this->previousTexts->for($description),
             'sources' => $sources,
             'glossary' => $this->glossary->for($description),
             'previous_text' => $description->text,

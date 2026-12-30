@@ -2,6 +2,7 @@
 
 namespace App\Domain\AnimeDescriptions\Actions;
 
+use App\Domain\AnimeDescriptions\Checks\SmallFixes;
 use App\Domain\AnimeDescriptions\Checks\TextChecker;
 use App\Domain\AnimeDescriptions\DescriptionState;
 use App\Domain\AnimeDescriptions\Dto\DescriptionProblem;
@@ -21,6 +22,7 @@ class SubmitDescriptionAction
     public function __construct(
         private readonly AgentAnswers $answers,
         private readonly TextChecker $checker,
+        private readonly SmallFixes $fixes,
     ) {}
 
     /**
@@ -55,11 +57,16 @@ class SubmitDescriptionAction
             return $blocking;
         }
 
+        $fixed = $blocking === []
+            ? $this->fixes->apply($text, $problems, fn (string $candidate): bool => $this->automaticProblems($description, $candidate, $facts['names']) === [])
+            : ['text' => $text, 'problems' => $problems];
+        $hash = $this->checker->hash($fixed['text']);
+
         DescriptionState::move($description, DescriptionStatusEnum::InReview, [
             ...$saved,
-            'text' => $text,
+            'text' => $fixed['text'],
             'generated_text' => $text,
-            'problems' => array_map(static fn (DescriptionProblem $problem): array => $problem->toArray(), $problems),
+            'problems' => array_map(static fn (DescriptionProblem $problem): array => $problem->about($hash)->toArray(), $fixed['problems']),
             'failure_reason' => null,
         ]);
 

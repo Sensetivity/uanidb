@@ -5,6 +5,7 @@ namespace App\Domain\AnimeDescriptions\Actions;
 use App\Domain\AnimeDescriptions\Dto\SourceText;
 use App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum;
 use App\Domain\AnimeDescriptions\Exceptions\DescriptionException;
+use App\Domain\AnimeDescriptions\Franchise\FranchiseFinder;
 use App\Domain\AnimeDescriptions\Sources\AnimeSourceReader;
 use App\Models\Anime;
 use App\Models\AnimeDescription;
@@ -17,7 +18,10 @@ class CreateBatchAction
 {
     public const MAX_SIZE = 10;
 
-    public function __construct(private readonly AnimeSourceReader $reader) {}
+    public function __construct(
+        private readonly AnimeSourceReader $reader,
+        private readonly FranchiseFinder $franchise,
+    ) {}
 
     /**
      * @param list<int> $animeIds
@@ -62,7 +66,7 @@ class CreateBatchAction
         $sources = [];
 
         foreach ($anime as $item) {
-            $sources[$item->id] = $this->reader->read($item);
+            $sources[$item->id] = $this->withoutRepeated($item, $this->reader->read($item));
         }
 
         $empty = $anime->filter(static fn (Anime $item): bool => $sources[$item->id] === []);
@@ -84,5 +88,25 @@ class CreateBatchAction
         if ($busy->isNotEmpty()) {
             throw new DescriptionException('Уже є в незавершеній партії: ' . $anime->whereIn('id', $busy)->implode('title', ', ') . '.');
         }
+    }
+
+    /**
+     * A text that an earlier part also has says nothing new about a sequel. It stays only when there is no other.
+     *
+     * @param list<SourceText> $sources
+     *
+     * @return list<SourceText>
+     */
+    private function withoutRepeated(Anime $anime, array $sources): array
+    {
+        $known = [];
+
+        foreach ($this->franchise->previousParts($anime) as $part) {
+            $known = [...$known, ...array_map(static fn (SourceText $source): string => trim($source->text), $this->reader->read($part))];
+        }
+
+        $own = array_values(array_filter($sources, static fn (SourceText $source): bool => ! in_array(trim($source->text), $known, true)));
+
+        return $own === [] ? $sources : $own;
     }
 }

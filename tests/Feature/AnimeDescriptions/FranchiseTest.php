@@ -6,6 +6,7 @@ use App\Domain\AnimeDescriptions\Enums\ContinuationEnum;
 use App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum;
 use App\Domain\AnimeDescriptions\Franchise\FranchiseFinder;
 use App\Domain\AnimeDescriptions\Franchise\NameGlossary;
+use App\Domain\AnimeDescriptions\Franchise\PreviousTexts;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Models\Anime;
 use App\Models\AnimeDescription;
@@ -68,6 +69,30 @@ class FranchiseTest extends TestCase
         $description = AnimeDescription::factory()->for($batch, 'batch')->for($anime)->create();
 
         $this->assertSame(['Джінші', 'Лакан'], array_column(app(NameGlossary::class)->for($description), 'use'));
+    }
+
+    public function test_last_three_earlier_texts_are_passed_with_the_newest_wording(): void
+    {
+        $batch = AnimeDescriptionBatch::factory()->create();
+        $parts = [];
+        foreach (range(0, 6) as $number) {
+            $parts[] = Anime::factory()->create(['title' => "Part {$number}", 'aired_from' => (2010 + $number) . '-01-01', 'synopsis_uk' => $number === 5 ? null : "Сайт {$number}"]);
+            if ($number > 0) {
+                $this->relate($parts[$number], $parts[$number - 1], AnimeRelationEnum::PREQUEL);
+            }
+        }
+        AnimeDescription::factory()->for($batch, 'batch')->for($parts[4])->create(['status' => DescriptionStatusEnum::InReview, 'text' => 'Нова 4']);
+        AnimeDescription::factory()->for($parts[3])->create(['status' => DescriptionStatusEnum::InReview, 'text' => 'Чужа партія']);
+        AnimeDescription::factory()->for($parts[2])->create(['status' => DescriptionStatusEnum::Approved, 'text' => 'Схвалена 2']);
+        AnimeDescription::factory()->for($parts[1])->create(['status' => DescriptionStatusEnum::Published, 'text' => 'Текст до правки на сайті']);
+        $texts = app(PreviousTexts::class);
+
+        $this->assertSame([
+            ['title' => 'Part 2', 'text' => 'Схвалена 2'],
+            ['title' => 'Part 3', 'text' => 'Сайт 3'],
+            ['title' => 'Part 4', 'text' => 'Нова 4'],
+        ], $texts->for(AnimeDescription::factory()->for($batch, 'batch')->for($parts[6])->create()));
+        $this->assertSame(['Сайт 0', 'Сайт 1'], array_column($texts->for(AnimeDescription::factory()->for($parts[2])->create()), 'text'));
     }
 
     public function test_older_parts_go_first_and_unknown_dates_last(): void
