@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Studios\RelationManagers;
 
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
@@ -37,7 +38,7 @@ class AnimesRelationManager extends RelationManager
                     ->width(56),
                 TextColumn::make('title')
                     ->label('Назва')
-                    ->searchable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchAnyTitle($search))
                     ->weight(FontWeight::Bold)
                     ->limit(50),
                 TextColumn::make('type')

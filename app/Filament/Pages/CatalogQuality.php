@@ -66,7 +66,6 @@ class CatalogQuality extends Page implements HasTable
             ->heading(fn (): string => $this->currentIssue()->label())
             ->description(fn (): string => $this->currentIssue()->description())
             ->defaultSort('id', 'desc')
-            ->searchable(['title', 'titles.title', 'mal_id'])
             ->searchPlaceholder('Назва або MAL ID')
             ->emptyStateHeading('Карток не знайдено')
             ->emptyStateDescription('Перевірте іншу категорію або змініть умови пошуку.')
@@ -79,7 +78,8 @@ class CatalogQuality extends Page implements HasTable
                 TextColumn::make('title')
                     ->label('Назва')
                     ->description(fn (Anime $record): string => "MAL ID {$record->mal_id}")
-                    ->wrap()->sortable(),
+                    ->wrap()->sortable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchTitleOrMalId($search)),
                 TextColumn::make('type')->label('Тип')->badge()->sortable()
                     ->hidden(fn (): bool => $this->currentIssue() === CatalogIssueEnum::Placeholder),
                 TextColumn::make('status')->label('Статус')->badge()

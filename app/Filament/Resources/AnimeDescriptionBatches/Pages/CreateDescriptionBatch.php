@@ -56,7 +56,6 @@ class CreateDescriptionBatch extends Page implements HasTable
                 ->withDescriptionSourceTotal()
                 ->with(['media', 'descriptions' => fn ($query) => $query->unfinished()->select(['id', 'anime_id', 'batch_id', 'status'])]))
             ->defaultSort(fn (AnimeBuilder $query) => $query->orderByDesc('description_sources_total')->orderByPopularity()->orderBy('animes.id'))
-            ->searchable(['title', 'titles.title', 'mal_id'])
             ->searchPlaceholder('Назва або MAL ID')
             ->emptyStateHeading('Аніме не знайдено')
             ->emptyStateDescription('Змініть фільтри або перерахуйте джерела.')
@@ -69,7 +68,8 @@ class CreateDescriptionBatch extends Page implements HasTable
                 TextColumn::make('title')
                     ->label('Назва')
                     ->description(fn (Anime $record): string => "MAL ID {$record->mal_id}")
-                    ->wrap()->sortable(),
+                    ->wrap()->sortable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchTitleOrMalId($search)),
                 TextColumn::make('aired_from')->label('Рік')->date('Y')->placeholder('Невідомо')->sortable(),
                 TextColumn::make('type')->label('Тип')->badge(),
                 TextColumn::make('description_sources_total')->label('Джерел')->sortable(),

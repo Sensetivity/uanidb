@@ -9,9 +9,7 @@ use App\Domain\AnimeDescriptions\Files\TaskFiles;
 use App\Domain\AnimeDescriptions\Franchise\FranchiseFinder;
 use App\Domain\AnimeDescriptions\Franchise\NameGlossary;
 use App\Domain\AnimeDescriptions\Franchise\PreviousTexts;
-use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\UkrainianData\RecordStore;
-use App\Models\Anime;
 use App\Models\AnimeDescription;
 
 class StartDescriptionAction
@@ -70,7 +68,7 @@ class StartDescriptionAction
         }
 
         return [
-            'title' => $this->ukrainianTitle($anime) ?? $anime->title,
+            'title' => $anime->ukrainianTitle() ?? $anime->title,
             'title_original' => $anime->title,
             'titles_uk_variants' => array_column($collected['titles_uk'] ?? [], 'text'),
             'year' => $anime->aired_from->year ?? $collected['year'] ?? null,
@@ -84,16 +82,5 @@ class StartDescriptionAction
             'previous_text' => $description->text,
             'remark' => $description->remark,
         ];
-    }
-
-    private function ukrainianTitle(Anime $anime): ?string
-    {
-        $order = [AnimeTitleTypeEnum::Manual, AnimeTitleTypeEnum::Official, AnimeTitleTypeEnum::Main];
-
-        return $anime->titles()
-            ->where('language', 'uk')
-            ->get()
-            ->sortBy(static fn ($title): int => ($position = array_search($title->source, $order, true)) === false ? count($order) : $position)
-            ->first()?->title;
     }
 }

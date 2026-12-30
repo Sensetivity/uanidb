@@ -41,13 +41,14 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 
 class AnimesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['premiereSeasons', 'media']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['premiereSeasons', 'media', 'ukrainianTitles']))
             ->columns([
                 ImageColumn::make('poster')
                     ->label('Постер')
@@ -57,7 +58,9 @@ class AnimesTable
                     ->defaultImageUrl(null),
                 TextColumn::make('title')
                     ->label('Назва')
-                    ->searchable(['title', 'mal_id'])
+                    ->state(fn (Anime $record): string => $record->displayTitles()[0])
+                    ->description(fn (Anime $record): ?string => ($title = $record->displayTitles()[1]) === null ? null : Str::limit($title, 40))
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchTitleOrMalId($search))
                     ->sortable()
                     ->limit(40),
                 TextColumn::make('type')

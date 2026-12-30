@@ -135,6 +135,20 @@ class AnimeBuilder extends Builder
     }
 
     /**
+     * Put anime with exactly this title, in any language, before the ones that only contain it.
+     */
+    public function orderByExactTitle(string $title): self
+    {
+        $pattern = $this->likeLiteral($title);
+
+        return $this->orderByRaw(<<<'SQL'
+            case when animes.title like ? escape '!' or exists (
+                select 1 from anime_titles where anime_titles.anime_id = animes.id and anime_titles.title like ? escape '!'
+            ) then 0 else 1 end
+            SQL, [$pattern, $pattern]);
+    }
+
+    /**
      * Order by popularity. MAL stores it as a rank where 1 is the most popular, so "desc" sorts ranks ascending.
      */
     public function orderByPopularity(string $direction = 'desc'): self
@@ -158,6 +172,25 @@ class AnimeBuilder extends Builder
     public function search(string $search): self
     {
         return $this->where('title', 'like', "%{$search}%");
+    }
+
+    /**
+     * Search the main title and all titles in any language.
+     */
+    public function searchAnyTitle(string $search): self
+    {
+        $pattern = '%' . $this->likeLiteral($search) . '%';
+
+        return $this->where(fn (self $query): self => $query
+            ->whereRaw("animes.title like ? escape '!'", [$pattern])
+            ->orWhereHas('titles', fn (Builder $titles) => $titles->whereRaw("anime_titles.title like ? escape '!'", [$pattern])));
+    }
+
+    public function searchTitleOrMalId(string $search): self
+    {
+        return $this->where(fn (self $query): self => $query
+            ->searchAnyTitle($search)
+            ->orWhereRaw("animes.mal_id like ? escape '!'", ['%' . $this->likeLiteral($search) . '%']));
     }
 
     public function whereDescriptionSourcesAtLeast(int $count): self
@@ -220,5 +253,15 @@ class AnimeBuilder extends Builder
     public function withoutPlaceholders(): self
     {
         return $this->whereNotIn('animes.id', Anime::query()->relatedPlaceholders()->select('animes.id'));
+    }
+
+    /**
+     * Titles are written with different apostrophes, so any of them matches any single character.
+     */
+    private function likeLiteral(string $search): string
+    {
+        $literal = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+
+        return str_replace(["'", '’', 'ʼ', '`', '‘'], '_', $literal);
     }
 }

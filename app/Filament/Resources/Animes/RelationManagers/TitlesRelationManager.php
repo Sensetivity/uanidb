@@ -4,9 +4,11 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 
 use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\PrimaryTitle;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use App\Models\AnimeTitle;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -14,6 +16,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -48,7 +51,7 @@ class TitlesRelationManager extends RelationManager
                     ->label('Тип')
                     ->options(AnimeTitleTypeEnum::editableOptions())
                     ->default(AnimeTitleTypeEnum::Syn)
-                    ->helperText('Для нових описів береться українська назва типу «Вручну», далі «Офіційна», далі «Основна».')
+                    ->helperText('Якщо головну назву не вибрано, береться українська за типом: вручну, офіційна, основна, синонім, скорочення.')
                     ->required(),
             ]);
     }
@@ -64,6 +67,7 @@ class TitlesRelationManager extends RelationManager
                 TextColumn::make('title')
                     ->label('Назва')
                     ->wrap()
+                    ->description(fn (AnimeTitle $record): ?string => $record->is_primary ? 'Головна' : null)
                     ->searchable(),
                 TextColumn::make('language')
                     ->label('Мова')
@@ -85,6 +89,18 @@ class TitlesRelationManager extends RelationManager
                     ->authorize(fn (): bool => $this->canManage()),
             ])
             ->recordActions([
+                Action::make('makePrimary')
+                    ->label('Зробити головною')
+                    ->icon(Heroicon::OutlinedStar)
+                    ->authorize(fn (): bool => $this->canManage())
+                    ->visible(fn (AnimeTitle $record): bool => $record->language === 'uk' && ! $record->is_primary)
+                    ->action(fn (AnimeTitle $record, PrimaryTitle $primaryTitle) => $primaryTitle->mark($record)),
+                Action::make('clearPrimary')
+                    ->label('Зняти позначку')
+                    ->icon(Heroicon::Star)
+                    ->authorize(fn (): bool => $this->canManage())
+                    ->visible(fn (AnimeTitle $record): bool => $record->is_primary)
+                    ->action(fn (AnimeTitle $record, PrimaryTitle $primaryTitle) => $primaryTitle->clear($record)),
                 EditAction::make()
                     ->modalHeading('Змінити назву')
                     ->authorize(fn (): bool => $this->canManage())

@@ -9,6 +9,7 @@ use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
+use App\Models\Anime;
 use App\Models\ImportLog;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -43,7 +44,7 @@ class ImportLogsTable
                     ->badge(),
                 TextColumn::make('anime.title')
                     ->label('Аніме')
-                    ->searchable()
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereIn('anime_id', Anime::query()->searchAnyTitle($search)->select('animes.id')))
                     ->limit(30)
                     ->url(fn ($record): ?string => $record->anime_id
                         ? AnimeResource::getUrl('view', ['record' => $record->anime_id])

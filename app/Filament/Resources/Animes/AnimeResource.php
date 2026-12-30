@@ -19,12 +19,14 @@ use App\Filament\Resources\Animes\Schemas\AnimeForm;
 use App\Filament\Resources\Animes\Schemas\AnimeInfolist;
 use App\Filament\Resources\Animes\Tables\AnimesTable;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use UnitEnum;
 
@@ -46,7 +48,30 @@ class AnimeResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['title', 'mal_id'];
+        return ['title'];
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with('ukrainianTitles');
+    }
+
+    /**
+     * @param Anime $record
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        $title = $record->displayTitles()[1];
+
+        return $title === null ? [] : ['Основна назва' => $title];
+    }
+
+    /**
+     * @param Anime $record
+     */
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return $record->displayTitles()[0];
     }
 
     public static function getPages(): array
@@ -90,5 +115,19 @@ class AnimeResource extends Resource
     public static function table(Table $table): Table
     {
         return AnimesTable::configure($table);
+    }
+
+    /**
+     * Called for every word of the search.
+     *
+     * @param AnimeBuilder $query
+     *
+     * @return AnimeBuilder
+     */
+    protected static function applyGlobalSearchAttributeConstraint(Builder $query, string $search, array $searchAttributes, bool &$isFirst): Builder
+    {
+        $isFirst = false;
+
+        return $query->searchTitleOrMalId($search);
     }
 }

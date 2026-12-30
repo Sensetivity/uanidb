@@ -72,6 +72,35 @@ class TitlesRelationManagerTest extends TestCase
         $this->assertSame(['Ерґо Проксі', AnimeTitleTypeEnum::Official], [$title->title, $title->source]);
     }
 
+    public function test_marks_and_unmarks_the_primary_title(): void
+    {
+        $anime = Anime::factory()->create();
+        $title = $this->title($anime, 'Ворота Штейна');
+        $make = TestAction::make('makePrimary')->table($title);
+        $clear = TestAction::make('clearPrimary')->table($title);
+
+        $manager = $this->manager($anime)
+            ->assertDontSee('Головна')
+            ->assertActionHidden($clear)
+            ->callAction($make)
+            ->assertSee('Головна')
+            ->assertActionHidden($make);
+
+        $this->assertTrue($title->refresh()->is_primary);
+
+        $manager->callAction($clear)->assertDontSee('Головна')->assertActionVisible($make);
+
+        $this->assertFalse($title->refresh()->is_primary);
+    }
+
+    public function test_only_a_ukrainian_title_can_be_marked(): void
+    {
+        $anime = Anime::factory()->create();
+        $title = $this->title($anime, 'Monster', 'en');
+
+        $this->manager($anime)->assertActionHidden(TestAction::make('makePrimary')->table($title));
+    }
+
     public function test_rejects_a_repeated_title_only_within_one_anime(): void
     {
         [$anime, $other] = Anime::factory()->count(2)->create();
@@ -113,6 +142,7 @@ class TitlesRelationManagerTest extends TestCase
             $manager->assertCanSeeTableRecords([$record])
                 ->assertActionHidden(TestAction::make(CreateAction::class)->table())
                 ->assertActionHidden(TestAction::make(EditAction::class)->table($record))
+                ->assertActionHidden(TestAction::make('makePrimary')->table($record))
                 ->assertActionHidden(TestAction::make(DeleteAction::class)->table($record));
         }
     }

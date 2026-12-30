@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Characters\RelationManagers;
 
 use App\Domain\Catalog\Enums\VoiceLanguageEnum;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Anime;
 use App\Models\Person;
 use Filament\Actions\AttachAction;
@@ -27,10 +28,8 @@ class VoiceActorsRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                Select::make('anime_id')
+                AnimeOptions::configure(Select::make('anime_id'))
                     ->label('Аніме')
-                    ->options(Anime::query()->pluck('title', 'id'))
-                    ->searchable()
                     ->required(),
                 Select::make('language')
                     ->label('Мова')
@@ -100,10 +99,8 @@ class VoiceActorsRelationManager extends RelationManager
                     ->preloadRecordSelect()
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
-                        Select::make('anime_id')
+                        AnimeOptions::configure(Select::make('anime_id'))
                             ->label('Аніме')
-                            ->options(Anime::query()->pluck('title', 'id'))
-                            ->searchable()
                             ->required(),
                         Select::make('language')
                             ->label('Мова')

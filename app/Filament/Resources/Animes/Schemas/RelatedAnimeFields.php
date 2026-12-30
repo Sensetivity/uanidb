@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Animes\Schemas;
 
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Utilities\Get;
@@ -15,38 +16,19 @@ class RelatedAnimeFields
     /** @return list<Select|Checkbox> */
     public static function make(?Anime $owner = null, ?Anime $previous = null): array
     {
-        $target = Select::make('target')
+        $scope = $owner ? static fn (AnimeBuilder $query): AnimeBuilder => $query
+            ->whereKeyNot($owner->id)
+            ->whereNotIn('animes.id', $owner->relatedAnime()->getQuery()
+                ->when($previous, fn (Builder $query, Anime $current) => $query->whereKeyNot($current->id))
+                ->select('animes.id')->toBase()) : null;
+
+        $target = AnimeOptions::configure(Select::make('target'), $scope)
             ->label('Пов’язане аніме')
             ->placeholder('Назва або MAL ID')
             ->required()
-            ->searchable()
-            ->allowHtml()
             ->rules(['integer', Rule::exists(Anime::class, 'id')->withoutTrashed()])
-            ->getSearchResultsUsing(static function (string $search) use ($owner, $previous): array {
-                $query = Anime::query()->with('media');
-                if ($owner) {
-                    $query->whereKeyNot($owner->id)
-                        ->whereNotIn('animes.id', $owner->relatedAnime()->getQuery()
-                            ->when($previous, fn (Builder $query, Anime $current) => $query->whereKeyNot($current->id))
-                            ->select('animes.id')->toBase());
-                }
-
-                return $query->where(static function (Builder $query) use ($search): void {
-                    $query->whereLike('title', "%{$search}%")
-                        ->orWhereHas('titles', fn (Builder $titles) => $titles->whereLike('title', "%{$search}%"));
-                    if (ctype_digit($search)) {
-                        $query->orWhere('mal_id', $search);
-                    }
-                })
-                    ->when(ctype_digit($search), fn (Builder $query) => $query->orderByRaw('mal_id = ? desc', [$search]))
-                    ->orderBy('title')->orderBy('id')->limit(25)->get()
-                    ->mapWithKeys(static fn (Anime $anime): array => [$anime->id => self::label($anime)])->all();
-            })
-            ->getOptionLabelUsing(static function (mixed $value): ?string {
-                $anime = is_numeric($value) ? Anime::query()->with('media')->find((int) $value) : null;
-
-                return $anime ? self::label($anime) : null;
-            });
+            // An anime that is already linked gets a clearer message from AnimeRelations.
+            ->getOptionLabelUsing(static fn (mixed $value): ?string => AnimeOptions::label($value));
 
         if (! $owner) {
             $target->disableOptionsWhenSelectedInSiblingRepeaterItems();
@@ -84,10 +66,5 @@ class RelatedAnimeFields
         $type = $get('relation_type');
 
         return ($type instanceof AnimeRelationEnum ? $type : AnimeRelationEnum::tryFrom((int) $type))?->inverse();
-    }
-
-    private static function label(Anime $anime): string
-    {
-        return view('filament.animes.option', ['anime' => $anime])->render();
     }
 }

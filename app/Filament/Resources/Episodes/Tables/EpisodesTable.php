@@ -8,6 +8,7 @@ use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Models\Anime;
 use App\Models\Episode;
@@ -41,7 +42,7 @@ class EpisodesTable
                     ->label('Аніме')
                     ->limit(30)
                     ->sortable()
-                    ->searchable(),
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereIn('anime_id', Anime::query()->searchAnyTitle($search)->select('animes.id'))),
                 TextColumn::make('number')
                     ->label('№')
                     ->sortable(),
@@ -90,11 +91,8 @@ class EpisodesTable
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('anime_id')->orderBy('number'))
             ->filters([
-                SelectFilter::make('anime_id')
-                    ->label('Аніме')
-                    ->relationship('anime', 'title')
-                    ->searchable()
-                    ->preload(),
+                AnimeOptions::configureFilter(SelectFilter::make('anime_id')->relationship('anime', 'title'))
+                    ->label('Аніме'),
                 SelectFilter::make('type')
                     ->label('Тип')
                     ->options(EpisodeTypeEnum::class),

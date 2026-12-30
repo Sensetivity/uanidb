@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\Genres\RelationManagers;
 
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
+use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
@@ -37,7 +40,7 @@ class AnimesRelationManager extends RelationManager
                     ->width(56),
                 TextColumn::make('title')
                     ->label('Назва')
-                    ->searchable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchAnyTitle($search))
                     ->weight(FontWeight::Bold)
                     ->limit(50),
                 TextColumn::make('type')
@@ -49,7 +52,8 @@ class AnimesRelationManager extends RelationManager
             ])
             ->filters([])
             ->headerActions([
-                AttachAction::make()->preloadRecordSelect(),
+                AttachAction::make()
+                    ->recordSelect(fn (Select $select): Select => AnimeOptions::configure($select, AnimeOptions::notIn($this->getRelationship()))),
             ])
             ->recordActions([
                 DetachAction::make(),

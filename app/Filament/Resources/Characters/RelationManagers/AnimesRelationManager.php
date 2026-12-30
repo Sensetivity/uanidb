@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Characters\RelationManagers;
 
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -44,7 +46,7 @@ class AnimesRelationManager extends RelationManager
                     ->width(56),
                 TextColumn::make('title')
                     ->label('Назва')
-                    ->searchable()
+                    ->searchable(query: fn (AnimeBuilder $query, string $search): AnimeBuilder => $query->searchAnyTitle($search))
                     ->weight(FontWeight::Bold)
                     ->description(fn (Anime $record): string => implode(' | ', array_filter([
                         $record->type->getLabel(),
@@ -64,7 +66,7 @@ class AnimesRelationManager extends RelationManager
             ])
             ->headerActions([
                 AttachAction::make()
-                    ->preloadRecordSelect()
+                    ->recordSelect(fn (Select $select): Select => AnimeOptions::configure($select, AnimeOptions::notIn($this->getRelationship())))
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
                         Select::make('role')

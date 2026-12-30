@@ -6,6 +6,7 @@ use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use App\Filament\Concerns\HasProfileDetailsFilters;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Character;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -94,10 +95,8 @@ class CharactersTable
                         ? $query->whereHas('animes', fn ($q) => $q->where('anime_character.role', $data['value']))
                         : $query
                     ),
-                SelectFilter::make('animes')
-                    ->label('Аніме')
-                    ->relationship('animes', 'title')
-                    ->searchable(),
+                AnimeOptions::configureFilter(SelectFilter::make('animes')->relationship('animes', 'title'))
+                    ->label('Аніме'),
                 ...self::profileDetailsFilters(),
                 TrashedFilter::make(),
             ])
