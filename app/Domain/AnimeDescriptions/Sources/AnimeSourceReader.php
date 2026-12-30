@@ -103,7 +103,8 @@ class AnimeSourceReader
     }
 
     /**
-     * The full plot has spoilers, so only its opening is taken.
+     * The full plot has spoilers, so only its opening is taken. An introduction tells about the whole series,
+     * so the plot of a single film or of the first episodes needs a label.
      *
      * @return list<SourceText>
      */
@@ -113,12 +114,17 @@ class AnimeSourceReader
 
         foreach ($this->store->wikiByMalId($malId)['articles'] ?? [] as $article) {
             if (filled($article['plot_opening'] ?? null)) {
+                $label = match (true) {
+                    isset($article['part']) => "Plot of this very anime, \"{$article['part']}\" (opening):\n",
+                    ($article['plot_from'] ?? null) === 'episodes' => "First episodes of this very anime (openings):\n",
+                    default => '',
+                };
                 $sources[] = new SourceText(
                     DescriptionSourceEnum::Wikipedia,
                     $article['language'],
                     'Вікіпедія',
                     $article['url'],
-                    trim(($article['intro'] ?? '') . "\n\n" . $article['plot_opening']),
+                    trim(($article['intro'] ?? '') . "\n\n{$label}{$article['plot_opening']}"),
                     $article['relation'] ?? null,
                     $article['also_used_for'] ?? [],
                 );

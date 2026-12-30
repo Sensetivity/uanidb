@@ -23,11 +23,11 @@ use Illuminate\Support\Str;
  * @property DescriptionStatusEnum $status
  * @property DescriptionStageEnum|null $stage what the agent is doing now
  * @property list<array<string, mixed>> $sources texts as they were when the batch was created
- * @property list<array{text: string, sources: list<int>}>|null $facts source numbers start from 1
+ * @property list<array{text: string, part?: string, sources: list<int>}>|null $facts source numbers start from 1; see FactPartEnum for the part
  * @property list<array{use: string, who: string, variants: list<string>}>|null $names
  * @property list<string>|null $conflicts
  * @property string|null $text current text with the person's edits
- * @property string|null $generated_text last text of the agent
+ * @property string|null $generated_text last text of the agent, before small fixes
  * @property list<array<string, mixed>>|null $problems
  * @property string|null $remark why the person returned the text
  * @property int $rounds how many times the person returned the text

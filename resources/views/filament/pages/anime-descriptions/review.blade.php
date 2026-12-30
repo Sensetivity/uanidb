@@ -1,4 +1,5 @@
 @use('App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum', 'Status')
+@use('App\Domain\AnimeDescriptions\Enums\FactPartEnum')
 @php
     $item = $this->current();
 @endphp
@@ -39,6 +40,16 @@
                 <p style="white-space: pre-line; line-height: 1.7">{{ $item->text }}</p>
 
                 @foreach ($this->problems($item) as $problem)
+                    @if ($problem->applied)
+                        <x-filament::callout color="success" icon="heroicon-o-check-circle" heading="Виправлено автоматично">
+                            <x-slot name="description">
+                                <div>«{{ $problem->quote }}» → «{{ $problem->replacement }}»</div>
+                                <div>{{ $problem->comment }}</div>
+                            </x-slot>
+                        </x-filament::callout>
+                        @continue
+                    @endif
+
                     <x-filament::callout
                         :color="$problem->serious ? 'danger' : 'warning'"
                         icon="heroicon-o-exclamation-triangle"
@@ -74,6 +85,9 @@
                     @foreach ($item->facts ?? [] as $fact)
                         <li>
                             {{ $fact['text'] }}
+                            @if (($fact['part'] ?? null) === FactPartEnum::Before->value)
+                                <small style="opacity: .75">— передісторія</small>
+                            @endif
                             <small style="opacity: .75">({{ collect($fact['sources'])->map(fn (int $number): string => $item->sources[$number - 1]['label'] ?? '?')->unique()->implode(', ') }})</small>
                         </li>
                     @endforeach

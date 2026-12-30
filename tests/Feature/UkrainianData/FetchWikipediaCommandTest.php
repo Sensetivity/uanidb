@@ -20,6 +20,19 @@ class FetchWikipediaCommandTest extends TestCase
     private const UK = 'https://uk.wikipedia.org/wiki/%D0%9D%D0%B0%D0%B7%D0%B2%D0%B0';
     private const WIKIDATA = 'https://query.wikidata.org/sparql';
 
+    public function test_a_manual_link_replaces_the_link_of_wikidata(): void
+    {
+        $this->anime(10, 'Name');
+        $this->anime(20, 'Name 2');
+        $this->link(10, ['relation' => 'source']);
+        $this->fakeSite([[10, 'anime', self::EN], [20, 'anime', self::EN]], [self::EN => $this->article('Name')]);
+
+        $this->artisan('uk-data:wiki')->assertSuccessful();
+
+        $this->assertSame([['source', [20], 'Opening.']], array_map(static fn (array $article): array => [$article['relation'], $article['also_used_for'], $article['plot_opening']], $this->file(10)['articles']));
+        $this->assertSame([10], $this->file(20)['articles'][0]['also_used_for']);
+    }
+
     public function test_a_missing_article_does_not_stop_the_others(): void
     {
         $this->anime(10, 'Name');
@@ -44,6 +57,21 @@ class FetchWikipediaCommandTest extends TestCase
         Storage::disk('local')->assertMissing('uk-data/wiki/mal-10.json');
     }
 
+    public function test_a_shared_article_gives_episodes_only_from_a_known_place(): void
+    {
+        $this->anime(10, 'Part 1');
+        $this->anime(20, 'Part 2');
+        $this->anime(30, 'Part 3');
+        $this->link(20, ['first_episode' => 2]);
+        $this->link(30, ['first_episode' => 9]);
+        $this->fakeSite([[10, 'anime', self::EN], [20, 'anime', self::EN], [30, 'anime', self::EN]], [self::EN => $this->article('Season', ['One' => 'A.', 'Two' => 'B.'], '')]);
+
+        $this->artisan('uk-data:wiki')->expectsOutputToContain('No episode 9')->assertSuccessful();
+
+        $this->assertSame([null, 'B.', null], array_map(fn (int $malId): ?string => $this->file($malId)['articles'][0]['plot_opening'], [10, 20, 30]));
+        $this->assertSame([10, 30], $this->file(20)['articles'][0]['also_used_for']);
+    }
+
     public function test_an_unexpected_wikidata_answer_is_an_error(): void
     {
         $this->anime(10, 'Name');
@@ -52,6 +80,17 @@ class FetchWikipediaCommandTest extends TestCase
         Http::fake([self::WIKIDATA => Http::response('<html>Maintenance</html>')]);
 
         $this->artisan('uk-data:wiki')->assertFailed();
+    }
+
+    public function test_an_unknown_part_is_reported_and_not_saved(): void
+    {
+        $this->anime(10, 'Name');
+        $this->link(10, ['part' => 'The Third']);
+        $this->fakeSite([], [self::EN => $this->article('Name', ['The First' => 'A.'])]);
+
+        $this->artisan('uk-data:wiki')->expectsOutputToContain('The Third')->assertSuccessful();
+
+        Storage::disk('local')->assertMissing('uk-data/wiki/mal-10.json');
     }
 
     public function test_articles_are_saved_for_each_anime(): void
@@ -71,6 +110,29 @@ class FetchWikipediaCommandTest extends TestCase
         Storage::disk('local')->assertMissing('uk-data/wiki/mal-30.json');
         Http::assertSentCount(4);
         Http::assertSent(static fn (Request $request): bool => $request->url() === self::WIKIDATA && str_contains($request['query'], '"10" "20" "30"'));
+    }
+
+    public function test_films_of_one_article_get_their_own_plots(): void
+    {
+        $this->anime(10, 'Film 1');
+        $this->anime(20, 'Film 2');
+        $this->link(10, ['part' => 'The First']);
+        $this->link(20, ['part' => 'The Second']);
+        $this->fakeSite([], [self::EN => $this->article('Name', ['The First' => 'A. B. C. End.', 'The Second' => 'D. E. F. End.'])]);
+
+        $this->artisan('uk-data:wiki')->assertSuccessful();
+
+        [$first, $second] = [$this->file(10)['articles'][0], $this->file(20)['articles'][0]];
+        $this->assertSame(['A. B. C.', 'D. E. F.'], [$first['plot_opening'], $second['plot_opening']]);
+        $this->assertSame([['heading' => 'The First', 'text' => 'A. B. C. End.']], $first['plot']);
+        $this->assertSame([[], []], [$first['also_used_for'], $second['also_used_for']]);
+        $this->assertArrayNotHasKey('parts', $first);
+        Http::assertSentCount(3);
+
+        $this->artisan('uk-data:wiki')->assertSuccessful();
+
+        $this->assertSame('D. E. F.', $this->file(20)['articles'][0]['plot_opening']);
+        Http::assertSentCount(5);
     }
 
     public function test_only_chosen_anime_are_collected(): void
@@ -100,6 +162,27 @@ class FetchWikipediaCommandTest extends TestCase
         $this->assertSame('New', $this->file(10)['articles'][0]['title']);
     }
 
+    public function test_the_first_episodes_replace_a_missing_plot(): void
+    {
+        $episodes = ['One' => 'A. B. C. End.', 'Two' => 'D.', 'Three' => 'E.', 'Four' => 'F.'];
+        $this->anime(10, 'Season');
+        $this->anime(20, 'Film of the series');
+        $this->fakeSite([[10, 'anime', self::EN], [20, 'franchise', self::EN]], [self::EN => $this->article('Season', $episodes, '')]);
+
+        $this->artisan('uk-data:wiki')->assertSuccessful();
+
+        $article = $this->file(10)['articles'][0];
+        $this->assertSame("A. B. C.\nD.\nE.", $article['plot_opening']);
+        $this->assertSame('episodes', $article['plot_from']);
+        $this->assertSame(['One', 'Two', 'Three', 'Four'], array_column($article['plot'], 'heading'));
+        $this->assertNull($this->file(20)['articles'][0]['plot_opening']);
+
+        $this->artisan('uk-data:wiki')->assertSuccessful();
+
+        $this->assertSame($article['plot_opening'], $this->file(10)['articles'][0]['plot_opening']);
+        $this->assertNull($this->file(20)['articles'][0]['plot_opening']);
+    }
+
     #[TestWith(['--id=abc'])]
     #[TestWith(['--limit=0'])]
     public function test_wrong_options_are_rejected(string $option): void
@@ -121,9 +204,18 @@ class FetchWikipediaCommandTest extends TestCase
         Anime::factory()->create(['mal_id' => $malId, 'title' => $title]);
     }
 
-    private function article(string $title): string
+    /**
+     * @param array<string, string> $films Plots by title
+     */
+    private function article(string $title, array $films = [], string $plot = '<h2>Plot</h2><p>Opening.</p>'): string
     {
-        return "<script>{\"wgRevisionId\":7,\"dateModified\":\"2026-08-05T23:26:13Z\"}</script><h1 id=\"firstHeading\">{$title}</h1><div id=\"mw-content-text\"><div class=\"mw-parser-output\"><p>Intro.</p><h2>Plot</h2><p>Opening.</p></div></div>";
+        $rows = implode('', array_map(
+            static fn (string $film, string $summary): string => "<tr><td class=\"summary\">\"{$film}\"</td></tr><tr class=\"expand-child\"><td class=\"description\">{$summary}</td></tr>",
+            array_keys($films),
+            $films,
+        ));
+
+        return "<script>{\"wgRevisionId\":7,\"dateModified\":\"2026-08-05T23:26:13Z\"}</script><h1 id=\"firstHeading\">{$title}</h1><div id=\"mw-content-text\"><div class=\"mw-parser-output\"><p>Intro.</p>{$plot}<table class=\"wikiepisodetable\">{$rows}</table></div></div>";
     }
 
     /**
@@ -151,5 +243,13 @@ class FetchWikipediaCommandTest extends TestCase
     private function file(int $malId): array
     {
         return json_decode((string) Storage::disk('local')->get("uk-data/wiki/mal-{$malId}.json"), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param array<string, int|string> $article
+     */
+    private function link(int $malId, array $article): void
+    {
+        Storage::disk('local')->put("uk-data/wiki-links/mal-{$malId}.json", (string) json_encode(['articles' => [$article + ['language' => 'en', 'relation' => 'anime', 'url' => self::EN]]]));
     }
 }

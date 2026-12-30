@@ -92,11 +92,46 @@ class DescriptionCommandsTest extends TestCase
         $this->assertTrue($this->submit(['--draft' => 1])['accepted']);
     }
 
+    public function test_a_light_fix_is_made_without_the_writer(): void
+    {
+        $text = "Старий слідчий береться за справу. {$this->text()}";
+        $light = ['type' => 'language', 'serious' => false, 'comment' => 'Незграбно', 'fix' => 'Замінити'];
+        $this->prepareFiles($text);
+        $this->putFile('review-1.json', $this->review($text, [
+            ['quote' => 'Старий слідчий', 'replacement' => 'Досвідчений слідчий'] + $light,
+            ['quote' => 'за справу. Приватний', 'replacement' => 'за справу. А ' . self::COPIED . '. Приватний'] + $light,
+        ]));
+
+        $result = $this->submit(['--draft' => 1]);
+
+        $fixed = "Досвідчений слідчий береться за справу. {$this->text()}";
+        $this->assertTrue($result['accepted']);
+        $this->assertSame([true, false], array_column($result['problems'], 'applied'));
+        $this->assertSame($fixed, $this->description->refresh()->text);
+        $this->assertSame($text, $this->description->generated_text);
+        $this->assertSame([$this->hash($fixed), $this->hash($fixed)], array_column($this->description->problems ?? [], 'text_hash'));
+    }
+
+    public function test_a_retold_earlier_part_stops_the_text(): void
+    {
+        $this->prepareFiles();
+        $this->putFile('review-1.json', $this->review($this->text(), [
+            ['type' => 'retelling', 'serious' => true, 'quote' => 'слідчий', 'comment' => 'Це вже було', 'fix' => 'Почати з нового'],
+            ['type' => 'language', 'serious' => false, 'quote' => 'Приватний', 'comment' => 'Слово', 'fix' => '', 'replacement' => 'Інший'],
+        ]));
+
+        $this->assertSame(['retelling'], array_column($this->submit(['--draft' => 1])['problems'], 'type'));
+
+        $this->submit(['--draft' => 1, '--with-problems' => true]);
+        $this->assertSame($this->text(), $this->description->refresh()->text);
+    }
+
     public function test_a_returned_text_starts_with_the_saved_facts(): void
     {
         $this->description->update([
             'status' => DescriptionStatusEnum::Returned,
-            'facts' => $this->facts()['facts'],
+            // Saved before the facts were divided into old and new ones.
+            'facts' => [['text' => 'детектив шукає кота', 'sources' => [1, 2]]],
             'names' => [['use' => 'Мурчик', 'who' => 'кіт, він', 'variants' => []]],
             'conflicts' => [],
             'text' => 'Попередній текст',
@@ -107,6 +142,7 @@ class DescriptionCommandsTest extends TestCase
 
         $facts = $this->readJson('1/facts.json');
         $this->assertSame('Мурчик', $facts['names'][0]['use']);
+        $this->assertSame($this->facts()['facts'], $facts['facts']);
         $this->assertTrue($facts['enough']);
         $this->assertSame('Попередній текст', $this->readJson('1/task.json')['previous_text']);
         $this->assertSame('Замало про кота', $this->readJson('1/task.json')['remark']);
@@ -174,10 +210,16 @@ class DescriptionCommandsTest extends TestCase
         $this->assertFalse($this->submit(['--draft' => 1])['accepted']);
     }
 
-    public function test_facts_that_point_to_unknown_sources_are_refused(): void
+    /**
+     * @param array<string, mixed> $wrong
+     */
+    #[TestWith([['sources' => [3]]])]
+    #[TestWith([['part' => 'old']])]
+    #[TestWith([['part' => null]])]
+    public function test_facts_with_unknown_sources_or_part_are_refused(array $wrong): void
     {
         $this->prepareFiles();
-        $this->putFile('facts.json', ['facts' => [['text' => 'факт', 'sources' => [3]]]] + $this->facts());
+        $this->putFile('facts.json', ['facts' => [$wrong + $this->facts()['facts'][0]]] + $this->facts());
 
         $this->assertRefused('facts.json', ['--draft' => 1]);
     }
@@ -200,7 +242,7 @@ class DescriptionCommandsTest extends TestCase
     public function test_source_numbers_written_as_strings_are_saved_as_numbers(): void
     {
         $this->prepareFiles();
-        $this->putFile('facts.json', ['facts' => [['text' => 'факт', 'sources' => ['1', '2']]]] + $this->facts());
+        $this->putFile('facts.json', ['facts' => [['text' => 'факт', 'part' => 'new', 'sources' => ['1', '2']]]] + $this->facts());
 
         $this->assertTrue($this->submit(['--draft' => 1])['accepted']);
         $this->assertSame([1, 2], $this->description->refresh()->facts[0]['sources'] ?? null);
@@ -211,7 +253,7 @@ class DescriptionCommandsTest extends TestCase
         Storage::disk('local')->put('uk-data/anime/mal-7.json', (string) json_encode([
             'season' => 2, 'season_assumed' => false, 'titles_uk' => [['text' => 'Кіт і детектив', 'sources' => ['toloka-1']]],
         ]));
-        $previous = Anime::factory()->create(['title' => 'Cat Detective Zero']);
+        $previous = Anime::factory()->create(['title' => 'Cat Detective Zero', 'synopsis_uk' => 'Детектив знаходить першого кота.']);
         $this->description->anime->relatedAnime()->attach($previous, ['relation_type' => AnimeRelationEnum::PREQUEL]);
         $this->description->anime->titles()->create(['title' => 'Котячий детектив', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official]);
 
@@ -225,6 +267,7 @@ class DescriptionCommandsTest extends TestCase
         $this->assertSame(2, $task['season']);
         $this->assertSame('sequel', $task['continuation']);
         $this->assertSame(['Cat Detective Zero'], $task['previous_titles']);
+        $this->assertSame([['title' => 'Cat Detective Zero', 'text' => 'Детектив знаходить першого кота.']], $task['previous_texts']);
         $this->assertSame([1, 2], array_column($task['sources'], 'number'));
         $this->assertSame([], $task['glossary']);
         $this->assertNull($task['previous_text']);
@@ -301,7 +344,7 @@ class DescriptionCommandsTest extends TestCase
     private function facts(): array
     {
         return [
-            'facts' => [['text' => 'детектив шукає кота', 'sources' => [1, 2]]],
+            'facts' => [['text' => 'детектив шукає кота', 'part' => 'new', 'sources' => [1, 2]]],
             'spoilers' => [],
             'names' => [['use' => 'Мурко', 'who' => 'кіт, він', 'variants' => ['Murko']]],
             'conflicts' => ['Рік події різний'],

@@ -9,6 +9,8 @@ readonly class DescriptionProblem
 {
     /**
      * @param string $textHash the version of the text in which the problem was found
+     * @param string|null $replacement what to write exactly in place of the quote
+     * @param bool $applied the quote is already replaced
      */
     public function __construct(
         public ProblemTypeEnum $type,
@@ -18,7 +20,22 @@ readonly class DescriptionProblem
         public string $fix,
         public ProblemOriginEnum $origin,
         public string $textHash,
+        public ?string $replacement = null,
+        public bool $applied = false,
     ) {}
+
+    /**
+     * The same problem in another version of the text.
+     */
+    public function about(string $textHash): self
+    {
+        return clone($this, ['textHash' => $textHash]);
+    }
+
+    public function applied(): self
+    {
+        return clone($this, ['applied' => true]);
+    }
 
     /**
      * @param array<string, mixed> $data
@@ -33,6 +50,8 @@ readonly class DescriptionProblem
             (string) $data['fix'],
             ProblemOriginEnum::from($data['origin']),
             (string) $data['text_hash'],
+            $data['replacement'] ?? null,
+            (bool) ($data['applied'] ?? false),
         );
     }
 
@@ -45,7 +64,7 @@ readonly class DescriptionProblem
     }
 
     /**
-     * @return array{type: string, serious: bool, quote: string, comment: string, fix: string, origin: string, text_hash: string}
+     * @return array{type: string, serious: bool, quote: string, comment: string, fix: string, origin: string, text_hash: string, replacement: string|null, applied: bool}
      */
     public function toArray(): array
     {
@@ -57,6 +76,8 @@ readonly class DescriptionProblem
             'fix' => $this->fix,
             'origin' => $this->origin->value,
             'text_hash' => $this->textHash,
+            'replacement' => $this->replacement,
+            'applied' => $this->applied,
         ];
     }
 }

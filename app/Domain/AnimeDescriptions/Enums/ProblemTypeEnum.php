@@ -10,6 +10,7 @@ enum ProblemTypeEnum: string implements HasLabel
     case Copied = 'copied';
     case Language = 'language';
     case Length = 'length';
+    case Retelling = 'retelling';
     case Spoiler = 'spoiler';
     case Unsupported = 'unsupported';
 
@@ -20,6 +21,7 @@ enum ProblemTypeEnum: string implements HasLabel
             self::Copied => 'Збіг із джерелом',
             self::Language => 'Мова',
             self::Length => 'Довжина',
+            self::Retelling => 'Переказ попередньої частини',
             self::Spoiler => 'Спойлер',
             self::Unsupported => 'Немає в джерелах',
         };

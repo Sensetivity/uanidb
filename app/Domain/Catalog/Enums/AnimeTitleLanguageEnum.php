@@ -2,7 +2,9 @@
 
 namespace App\Domain\Catalog\Enums;
 
-enum AnimeTitleLanguageEnum: string
+use Filament\Support\Contracts\HasLabel;
+
+enum AnimeTitleLanguageEnum: string implements HasLabel
 {
     case Chinese = 'Chinese';
     case English = 'English';
@@ -31,6 +33,36 @@ enum AnimeTitleLanguageEnum: string
     public static function fromString(string $type): ?self
     {
         return self::MAP[strtolower($type)] ?? null;
+    }
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Chinese => 'Китайська',
+            self::English => 'Англійська',
+            self::French => 'Французька',
+            self::German => 'Німецька',
+            self::Italian => 'Італійська',
+            self::Japanese => 'Японська',
+            self::Korean => 'Корейська',
+            self::PortugueseBrazil => 'Португальська (Бразилія)',
+            self::Spanish => 'Іспанська',
+            self::Ukrainian => 'Українська',
+        };
+    }
+
+    /**
+     * @return array<string, string> Ukrainian names by the stored language code, Ukrainian first
+     */
+    public static function options(): array
+    {
+        $options = [self::Ukrainian->toIsoCode() => self::Ukrainian->getLabel()];
+
+        foreach (self::cases() as $language) {
+            $options[$language->toIsoCode()] = $language->getLabel();
+        }
+
+        return $options;
     }
 
     public function toIsoCode(): string

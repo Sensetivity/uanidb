@@ -4,6 +4,7 @@ namespace App\Domain\AnimeDescriptions\Files;
 
 use App\Domain\AnimeDescriptions\Checks\TextChecker;
 use App\Domain\AnimeDescriptions\Dto\DescriptionProblem;
+use App\Domain\AnimeDescriptions\Enums\FactPartEnum;
 use App\Domain\AnimeDescriptions\Enums\ProblemOriginEnum;
 use App\Domain\AnimeDescriptions\Enums\ProblemTypeEnum;
 use App\Domain\AnimeDescriptions\Exceptions\DescriptionException;
@@ -27,7 +28,7 @@ class AgentAnswers
     }
 
     /**
-     * @return array{facts: list<array{text: string, sources: list<int>}>, names: list<array{use: string, who: string, variants: list<string>}>, conflicts: list<string>, enough: bool, missing: string}
+     * @return array{facts: list<array{text: string, part: string, sources: list<int>}>, names: list<array{use: string, who: string, variants: list<string>}>, conflicts: list<string>, enough: bool, missing: string}
      */
     public function facts(AnimeDescription $description): array
     {
@@ -36,6 +37,7 @@ class AgentAnswers
             'missing' => ['nullable', 'string'],
             'facts' => ['present', 'list', 'required_if:enough,true'],
             'facts.*.text' => ['required', 'string'],
+            'facts.*.part' => ['required', Rule::enum(FactPartEnum::class)],
             'facts.*.sources' => ['required', 'list'],
             'facts.*.sources.*' => ['integer', 'between:1,' . count($description->sources)],
             'names' => ['present', 'list'],
@@ -48,7 +50,7 @@ class AgentAnswers
         ]);
 
         return [
-            'facts' => array_values(array_map(static fn (array $fact): array => ['text' => $fact['text'], 'sources' => array_values(array_map(intval(...), $fact['sources']))], $data['facts'])),
+            'facts' => array_values(array_map(static fn (array $fact): array => ['text' => $fact['text'], 'part' => $fact['part'], 'sources' => array_values(array_map(intval(...), $fact['sources']))], $data['facts'])),
             'names' => array_values(array_map(static fn (array $name): array => ['use' => $name['use'], 'who' => (string) $name['who'], 'variants' => $name['variants']], $data['names'])),
             'conflicts' => $data['conflicts'],
             'enough' => $data['enough'],
@@ -71,6 +73,7 @@ class AgentAnswers
             'problems.*.quote' => ['present', 'nullable', 'string'],
             'problems.*.comment' => ['required', 'string'],
             'problems.*.fix' => ['nullable', 'string'],
+            'problems.*.replacement' => ['nullable', 'string'],
         ]);
 
         if (! hash_equals($hash, $data['text_hash'])) {
@@ -85,6 +88,7 @@ class AgentAnswers
             (string) ($problem['fix'] ?? ''),
             ProblemOriginEnum::Agent,
             $hash,
+            $problem['replacement'] ?? null,
         ), $data['problems']));
     }
 

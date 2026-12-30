@@ -2,10 +2,12 @@
 
 namespace App\Domain\UkrainianData\Wikipedia;
 
+use App\Domain\UkrainianData\RecordStore;
 use App\Domain\UkrainianData\Support\WikidataClient;
 
 /**
  * Finds articles through the MyAnimeList identifiers in Wikidata, so titles are never guessed.
+ * Links that Wikidata does not have are added by hand and win over its links to the same article.
  */
 class WikipediaLinkFinder
 {
@@ -13,14 +15,17 @@ class WikipediaLinkFinder
     private const string OWN_ARTICLE = '?subject wdt:P4086 ?mal .';
     private const string RELATED_ARTICLE = '?item wdt:P4086 ?mal ; (wdt:P144|wdt:P179|wdt:P361) ?subject . BIND(EXISTS { ?item wdt:P144 ?subject } AS ?isSource)';
 
-    public function __construct(private readonly WikidataClient $wikidata) {}
+    public function __construct(
+        private readonly WikidataClient $wikidata,
+        private readonly RecordStore $store,
+    ) {}
 
     /**
      * Two requests, because Wikidata does not answer the combined query in time.
      *
      * @param list<int> $malIds
      *
-     * @return array<int, list<array{language: string, relation: string, url: string}>>
+     * @return array<int, list<array{language: string, relation: string, url: string, part?: string, first_episode?: int}>>
      */
     public function find(array $malIds): array
     {
@@ -44,6 +49,11 @@ class WikipediaLinkFinder
             }
         }
 
+        foreach (array_intersect_key($this->store->wikiLinks(), array_flip($malIds)) as $malId => $manual) {
+            $urls = array_column($manual, 'url');
+            $links[$malId] = [...$manual, ...array_filter($links[$malId] ?? [], static fn (array $link): bool => ! in_array($link['url'], $urls, true))];
+        }
+
         ksort($links);
 
         return array_map($this->closest(...), $links);
@@ -52,9 +62,9 @@ class WikipediaLinkFinder
     /**
      * The closest relation wins when an article is linked in several ways.
      *
-     * @param list<array{language: string, relation: string, url: string}> $links
+     * @param array<int, array{language: string, relation: string, url: string, part?: string, first_episode?: int}> $links
      *
-     * @return list<array{language: string, relation: string, url: string}>
+     * @return list<array{language: string, relation: string, url: string, part?: string, first_episode?: int}>
      */
     private function closest(array $links): array
     {

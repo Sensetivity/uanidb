@@ -331,6 +331,22 @@ class AnimeDescriptionBatchResourceTest extends TestCase
             ->assertDontSeeHtml('javascript:alert');
     }
 
+    public function test_review_tells_made_fixes_and_facts_about_earlier_parts_apart(): void
+    {
+        $fix = ['quote' => 'старе слово', 'replacement' => 'нове слово', 'applied' => true, 'fix' => 'Замінити'] + $this->problem('Незграбно', false, 'інший хеш');
+        $this->description(DescriptionStatusEnum::InReview, [
+            'facts' => [['text' => 'кіт утік', 'part' => 'before', 'sources' => [1]]],
+            'problems' => [$fix],
+        ]);
+
+        $this->process('review')
+            ->assertSee('Виправлено автоматично')
+            ->assertSee('«старе слово» → «нове слово»')
+            ->assertSee('передісторія')
+            ->assertDontSee('стосується попередньої версії')
+            ->assertDontSee('Порада:');
+    }
+
     public function test_selected_anime_become_a_batch(): void
     {
         $anime = $this->anime(8, ukrainian: 1, synopsis: 'Plot.');

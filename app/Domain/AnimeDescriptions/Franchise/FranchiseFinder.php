@@ -48,15 +48,23 @@ class FranchiseFinder
     }
 
     /**
-     * Titles of all earlier parts, the oldest first.
+     * All earlier parts, the oldest first.
      *
+     * @return Collection<int, Anime>
+     */
+    public function previousParts(Anime $anime): Collection
+    {
+        $ids = $this->walk($anime->id, fn (array $ids): array => $this->previous($ids));
+
+        return Anime::query()->whereKey($ids)->orderByRaw('aired_from is null')->orderBy('aired_from')->get();
+    }
+
+    /**
      * @return list<string>
      */
     public function previousTitles(Anime $anime): array
     {
-        $ids = $this->walk($anime->id, fn (array $ids): array => $this->previous($ids));
-
-        return array_values(Anime::query()->whereKey($ids)->orderByRaw('aired_from is null')->orderBy('aired_from')->pluck('title')->all());
+        return array_values($this->previousParts($anime)->pluck('title')->all());
     }
 
     /**

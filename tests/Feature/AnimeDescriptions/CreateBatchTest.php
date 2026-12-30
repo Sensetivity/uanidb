@@ -6,6 +6,7 @@ use App\Domain\AnimeDescriptions\Actions\CreateBatchAction;
 use App\Domain\AnimeDescriptions\DescriptionState;
 use App\Domain\AnimeDescriptions\Enums\DescriptionStatusEnum;
 use App\Domain\AnimeDescriptions\Exceptions\DescriptionException;
+use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Models\Anime;
 use App\Models\AnimeDescription;
 use App\Models\AnimeDescriptionBatch;
@@ -18,6 +19,25 @@ use Tests\TestCase;
 class CreateBatchTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_a_sequel_does_not_take_the_text_of_an_earlier_part(): void
+    {
+        [$first, $second] = [$this->anime(1, 'First plot.', ['Спільний опис.']), $this->anime(2, 'Second plot.', ['Спільний опис.'])];
+        $second->relatedAnime()->attach($first, ['relation_type' => AnimeRelationEnum::PREQUEL]);
+
+        $descriptions = $this->create([$first->id, $second->id])->descriptions()->get()->keyBy('anime_id');
+
+        $this->assertSame(['Спільний опис.', 'First plot.'], array_column($descriptions[$first->id]->sources, 'text'));
+        $this->assertSame(['Second plot.'], array_column($descriptions[$second->id]->sources, 'text'));
+    }
+
+    public function test_a_sequel_keeps_the_text_of_an_earlier_part_when_there_is_no_other(): void
+    {
+        [$first, $second] = [$this->anime(1, null, ['Спільний опис.']), $this->anime(2, null, ['Спільний опис.'])];
+        $second->relatedAnime()->attach($first, ['relation_type' => AnimeRelationEnum::PREQUEL]);
+
+        $this->assertSame(['Спільний опис.'], array_column($this->create([$second->id])->descriptions()->sole()->sources, 'text'));
+    }
 
     /**
      * @param array<int, int|string> $ids
@@ -127,6 +147,17 @@ class CreateBatchTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+    }
+
+    /**
+     * @param list<string> $ukrainian
+     */
+    private function anime(int $malId, ?string $synopsis, array $ukrainian): Anime
+    {
+        $texts = array_map(static fn (string $text): array => ['text' => $text, 'sources' => ['toloka-1']], $ukrainian);
+        Storage::disk('local')->put("uk-data/anime/mal-{$malId}.json", (string) json_encode(['descriptions_uk' => $texts]));
+
+        return Anime::factory()->create(['mal_id' => $malId, 'synopsis' => $synopsis]);
     }
 
     private function create(array $ids): AnimeDescriptionBatch
