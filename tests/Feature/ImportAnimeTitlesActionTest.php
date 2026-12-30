@@ -71,6 +71,29 @@ class ImportAnimeTitlesActionTest extends TestCase
         ]);
     }
 
+    public function test_import_anime_replaces_backticks_with_apostrophes(): void
+    {
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5')->create();
+        $anime->titles()->create([
+            'title'    => 'Полум’я',
+            'language' => 'uk',
+            'source'   => AnimeTitleTypeEnum::Official,
+        ]);
+
+        $provider = Mockery::mock(TitleImportProvider::class);
+        $provider->shouldReceive('getAnimeUkTitles')
+            ->once()
+            ->andReturn([
+                new AnimeTitleImportDto('Полум`я', AnimeTitleTypeEnum::Official),
+                new AnimeTitleImportDto('Кам`яні війни', AnimeTitleTypeEnum::Syn),
+            ]);
+
+        $count = (new ImportAnimeTitlesAction($provider))->handle($anime);
+
+        $this->assertSame(1, $count);
+        $this->assertEqualsCanonicalizing(['Полум’я', 'Кам’яні війни'], $anime->titles()->where('language', 'uk')->pluck('title')->all());
+    }
+
     public function test_import_anime_returns_zero_when_provider_has_no_titles(): void
     {
         $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '1')->create();

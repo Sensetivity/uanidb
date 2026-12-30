@@ -2,6 +2,7 @@
 
 namespace App\Domain\AnimeImport\Actions;
 
+use App\Domain\AnimeImport\UkrainianTitle;
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\ExternalIdSourceEnum;
@@ -33,7 +34,7 @@ class ImportCatalogUkrainianTitlesAction
             }
 
             $titles = array_filter(
-                array_unique($entry['titles']),
+                array_unique(array_map(UkrainianTitle::normalize(...), $entry['titles'])),
                 static fn (string $title): bool => ! $anime->titles()->where('title', $title)->exists(),
             );
             $added += count($titles);

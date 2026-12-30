@@ -41,6 +41,17 @@ class ImportCatalogCommandTest extends TestCase
         $this->assertSame([AnimeExternalSiteEnum::AniDb, '239', ExternalIdSourceEnum::File], [$id->site, $id->external_id, $id->source]);
     }
 
+    public function test_backticks_in_ukrainian_titles_become_apostrophes(): void
+    {
+        $anime = Anime::factory()->create(['mal_id' => 32281]);
+        $anime->titles()->create(['title' => 'Твоє ім’я', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official]);
+        $this->files([$this->entry(32281)], [['mal_id' => 32281, 'anidb_id' => null, 'titles' => ['Твоє ім`я', 'Пам`ять', 'Пам’ять']]]);
+
+        $this->artisan('import:catalog')->expectsOutputToContain('Ukrainian titles added: 1')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing(['Твоє ім’я', 'Пам’ять'], $anime->titles()->where('language', 'uk')->pluck('title')->all());
+    }
+
     public function test_dry_run_changes_nothing_in_the_database(): void
     {
         $known = Anime::factory()->recentlySynced()->create(['mal_id' => 20, 'episode_count' => null]);
