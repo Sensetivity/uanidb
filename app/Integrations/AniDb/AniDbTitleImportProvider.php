@@ -31,7 +31,9 @@ class AniDbTitleImportProvider implements TitleImportProvider
      */
     public function getAnimeUkTitles(Anime $anime): array
     {
-        if (!$anime->anidb_id) {
+        $anidbId = $anime->importableAniDbId();
+
+        if ($anidbId === null) {
             return [];
         }
 
@@ -41,18 +43,18 @@ class AniDbTitleImportProvider implements TitleImportProvider
             return [];
         }
 
-        return $this->parseAnimeTitles($xml, $anime->anidb_id);
+        return $this->parseAnimeTitles($xml, $anidbId);
     }
 
     public function getEpisodeUkTitle(Episode $episode): ?EpisodeTitleImportDto
     {
-        $anime = $episode->anime;
+        $anidbId = $episode->anime->importableAniDbId();
 
-        if (!$anime->anidb_id) {
+        if ($anidbId === null) {
             return null;
         }
 
-        $xml = $this->getAnimeXml($anime->anidb_id);
+        $xml = $this->getAnimeXml($anidbId);
 
         if ($xml === null) {
             return null;

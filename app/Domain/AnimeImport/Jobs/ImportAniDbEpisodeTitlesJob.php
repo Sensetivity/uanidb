@@ -37,13 +37,13 @@ class ImportAniDbEpisodeTitlesJob implements ShouldQueue
                 return;
             }
 
-            if (! $anime->anidb_id) {
-                Log::warning("ImportAniDbEpisodeTitlesJob: Anime \"{$anime->title}\" has no anidb_id, skipping.");
+            if ($anime->importableAniDbId() === null) {
+                Log::warning("ImportAniDbEpisodeTitlesJob: Anime \"{$anime->title}\" has no AniDB ID of its own, skipping.");
 
                 return;
             }
 
-            Log::info("ImportAniDbEpisodeTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->anidb_id}).");
+            Log::info("ImportAniDbEpisodeTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->importableAniDbId()}).");
             $count = $importTitles->forAnime($anime, $this->force, $this->episodeIds);
 
             Log::info("ImportAniDbEpisodeTitlesJob: Completed — imported {$count} episode title(s) for \"{$anime->title}\".");

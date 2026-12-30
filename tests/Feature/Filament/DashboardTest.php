@@ -33,7 +33,7 @@ class DashboardTest extends TestCase
 
     public function test_attention_links_only_to_categories_with_problems(): void
     {
-        Anime::factory()->create(['synopsis' => null, 'failed_sync_count' => 0]);
+        Anime::factory()->recentlySynced()->create(['synopsis' => null, 'failed_sync_count' => 0]);
 
         Livewire::test(NeedsAttention::class)
             ->assertSee(CatalogQuality::getUrl(['issue' => CatalogIssueEnum::Synopsis->value]))

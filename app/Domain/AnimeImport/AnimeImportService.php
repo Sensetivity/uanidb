@@ -34,9 +34,9 @@ class AnimeImportService
         return $this->fillMissingData->handle($anime, $issue);
     }
 
-    public function importAnimeByMalId(int $malId, bool $forceUpdate = false, ?Season $season = null): ?Anime
+    public function importAnimeByMalId(int $malId, bool $forceUpdate = false, ?Season $season = null, bool $rejectAdult = false): ?Anime
     {
-        return $this->importAnimeByMalId->handle($malId, $forceUpdate, $season);
+        return $this->importAnimeByMalId->handle($malId, $forceUpdate, $season, $rejectAdult);
     }
 
     /**

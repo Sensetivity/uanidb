@@ -155,7 +155,8 @@ class EpisodesTable
     /** @param Collection<int, Episode> $episodes */
     private static function queueAniDbTitles(Collection $episodes): void
     {
-        $animes = Anime::query()->whereNotNull('anidb_id')->findMany($episodes->pluck('anime_id')->unique());
+        $animes = Anime::query()->withAniDbId()->with('externalIds')->findMany($episodes->pluck('anime_id')->unique())
+            ->filter(fn (Anime $anime): bool => $anime->importableAniDbId() !== null);
         $episodes = $episodes->filter(fn (Episode $episode): bool => ! $episode->trashed()
             && blank($episode->title_uk)
             && $animes->contains($episode->anime_id));

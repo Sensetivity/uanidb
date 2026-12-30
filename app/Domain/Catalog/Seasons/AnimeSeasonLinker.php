@@ -144,12 +144,14 @@ class AnimeSeasonLinker
     /**
      * Set the premiere from MAL or, without it, from the start date.
      * A known premiere changes only while the anime has not aired yet.
+     *
+     * @param bool $replaceKnown Whether the known premiere is only a guess, for example from the catalog file
      */
-    public function syncPremiere(Anime $anime, ?SeasonPeriod $malPremiere = null): void
+    public function syncPremiere(Anime $anime, ?SeasonPeriod $malPremiere = null, bool $replaceKnown = false): void
     {
         $seasons = $this->linkedSeasons($anime);
         $current = $this->premiereOf($seasons);
-        if ($current && ! $this->wasUpcoming($anime)) {
+        if ($current && ! $replaceKnown && ! $this->wasUpcoming($anime)) {
             return;
         }
 

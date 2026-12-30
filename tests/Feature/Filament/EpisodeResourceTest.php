@@ -4,6 +4,7 @@ namespace Tests\Feature\Filament;
 
 use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Episodes\Pages\CreateEpisode;
 use App\Filament\Resources\Episodes\Pages\EditEpisode;
@@ -26,11 +27,11 @@ class EpisodeResourceTest extends TestCase
 
     public function test_bulk_anidb_import_updates_only_selected_episodes_with_a_mapping(): void
     {
-        $mapped = Anime::factory()->create(['anidb_id' => 23]);
+        $mapped = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '23')->create();
         [$selected, $translated, $unselected] = Episode::factory()->count(3)->for($mapped)
             ->sequence(['number' => 1, 'title_uk' => null], ['number' => 2, 'title_uk' => 'Ручна назва'], ['number' => 3, 'title_uk' => null])
             ->create()->all();
-        $unmapped = Episode::factory()->for(Anime::factory()->create(['anidb_id' => null]))->create(['title_uk' => null]);
+        $unmapped = Episode::factory()->for(Anime::factory()->create())->create(['title_uk' => null]);
         $this->mock(TitleImportProvider::class)->shouldReceive('getEpisodeUkTitle')->once()
             ->andReturn(new EpisodeTitleImportDto('Перший'));
 
@@ -141,7 +142,7 @@ class EpisodeResourceTest extends TestCase
 
     public function test_single_anidb_import_replaces_an_existing_episode_title(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 23]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '23')->create();
         $episode = Episode::factory()->for($anime)->create(['title_uk' => 'Попередня назва']);
         $this->mock(TitleImportProvider::class)->shouldReceive('getEpisodeUkTitle')->once()
             ->andReturn(new EpisodeTitleImportDto('Нова назва'));

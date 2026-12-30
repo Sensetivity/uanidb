@@ -9,7 +9,6 @@ use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Events\AnimeImported;
 use App\Domain\AnimeImport\Exceptions\AnimeImportServiceException;
 use App\Domain\AnimeImport\Processors\RelationProcessor;
-use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Models\Anime;
 use Closure;
 use Throwable;
@@ -32,7 +31,7 @@ class ImportBaseAnimeAction
     {
         try {
             $existing = Anime::query()->withTrashed()->where('mal_id', $malId)->first();
-            if ($existing && !$forceUpdate && !$existing->trashed() && !$this->isRelatedPlaceholder($existing)) {
+            if ($existing && !$forceUpdate && !$existing->trashed() && $existing->last_synced_at !== null) {
                 return $existing;
             }
 
@@ -68,11 +67,5 @@ class ImportBaseAnimeAction
         }
 
         return $dto;
-    }
-
-    private function isRelatedPlaceholder(Anime $anime): bool
-    {
-        return $anime->type === AnimeTypeEnum::UNKNOWN
-            && Anime::query()->whereKey($anime->id)->relatedPlaceholders()->exists();
     }
 }

@@ -15,7 +15,12 @@ class GetNextSyncBatch
 {
     public function __construct(private readonly SyncPlanner $planner) {}
 
-    /** @return Collection<int, Anime> */
+    /**
+     * Anime that MAL has never filled are left to import:complete: there are thousands of them,
+     * and that command has its own order and rejects hentai.
+     *
+     * @return Collection<int, Anime>
+     */
     public function handle(int $limit = 10): Collection
     {
         if ($limit <= 0) {
@@ -26,7 +31,7 @@ class GetNextSyncBatch
         $candidates = Anime::query()
             ->needingSync()
             ->orderBy('id')
-            ->where(fn (Builder $query) => $query->whereNull('last_synced_at')->orWhere('last_synced_at', '<=', $before))
+            ->where('last_synced_at', '<=', $before)
             ->whereNotExists(ActiveImports::query()->select('id')->toBase())
             ->withCount(['episodes', 'characters'])
             ->withExists(['media as has_main_poster' => fn (Builder $media) => $media->where('collection_name', 'main_poster')])

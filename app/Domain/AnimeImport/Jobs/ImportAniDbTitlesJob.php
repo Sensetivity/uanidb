@@ -33,14 +33,14 @@ class ImportAniDbTitlesJob implements ShouldQueue
                 return;
             }
 
-            if (! $anime->anidb_id) {
-                Log::warning("ImportAniDbTitlesJob: Anime \"{$anime->title}\" has no anidb_id, skipping.");
-                $importLog->markAsFailed('У картці немає AniDB ID.');
+            if ($problem = $anime->aniDbProblem()) {
+                Log::warning("ImportAniDbTitlesJob: Anime \"{$anime->title}\" has no AniDB ID of its own, skipping.");
+                $importLog->markAsFailed("{$problem}.");
 
                 return;
             }
 
-            Log::info("ImportAniDbTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->anidb_id}).");
+            Log::info("ImportAniDbTitlesJob: Starting for \"{$anime->title}\" (AniDB ID: {$anime->importableAniDbId()}).");
 
             $count = $importTitles->handle($anime, $this->force);
             if ($count === 0 && ! $anime->titles()->where('language', 'uk')->where('title', '!=', '')->exists()) {

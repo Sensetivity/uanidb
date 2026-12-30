@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
 use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Domain\AnimeImport\Dto\AnimeTitleImportDto;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +18,7 @@ class ImportAnimeTitlesActionTest extends TestCase
 
     public function test_import_anime_adds_new_title_with_force(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 5]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5')->create();
         $anime->titles()->create([
             'title'    => 'Атака Титанів',
             'language' => 'uk',
@@ -41,7 +42,7 @@ class ImportAnimeTitlesActionTest extends TestCase
 
     public function test_import_anime_creates_uk_titles(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 5]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5')->create();
 
         $provider = Mockery::mock(TitleImportProvider::class);
         $provider->shouldReceive('getAnimeUkTitles')
@@ -72,7 +73,7 @@ class ImportAnimeTitlesActionTest extends TestCase
 
     public function test_import_anime_returns_zero_when_provider_has_no_titles(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 1]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '1')->create();
 
         $provider = Mockery::mock(TitleImportProvider::class);
         $provider->shouldReceive('getAnimeUkTitles')
@@ -88,7 +89,7 @@ class ImportAnimeTitlesActionTest extends TestCase
 
     public function test_import_anime_skips_existing_titles_without_force(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 5]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5')->create();
         $anime->titles()->create([
             'title'    => 'Атака Титанів',
             'language' => 'uk',

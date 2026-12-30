@@ -3,10 +3,12 @@
 namespace App\Filament\Resources\Animes\Schemas;
 
 use App\Domain\Catalog\AnimeRelationDiagram;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Models\Anime;
+use App\Models\AnimeExternalId;
 use App\Models\AnimeExternalLink;
 use App\Models\AnimeTitle;
 use Filament\Actions\Action;
@@ -55,20 +57,34 @@ class AnimeInfolist
     }
 
     /**
-     * Links by address, the most useful sites first. AniDB is left out when it has its own field.
+     * Links by address, the most useful sites first.
      *
      * @return array<string, string>
      */
     private static function externalLinks(Anime $anime): array
     {
-        $first = ['Official Site', 'Wikipedia', 'ANN', 'AniDB'];
+        $links = $anime->externalLinks
+            ->filter(static fn (AnimeExternalLink $link): bool => Str::isUrl($link->url, ['http', 'https']))
+            ->map(static fn (AnimeExternalLink $link): array => [
+                'position' => match ($link->name) {
+                    'Official Site' => 0,
+                    'Wikipedia' => 1,
+                    default => 5,
+                },
+                'url' => $link->url,
+                'label' => $link->label(),
+            ]);
+        $ids = $anime->externalIds->map(static fn (AnimeExternalId $id): array => [
+            'position' => match ($id->site) {
+                AnimeExternalSiteEnum::Ann => 2,
+                AnimeExternalSiteEnum::AniDb => 3,
+                default => 4,
+            },
+            'url' => $id->url(),
+            'label' => $id->site->getLabel(),
+        ]);
 
-        return $anime->externalLinks
-            ->filter(static fn (AnimeExternalLink $link): bool => Str::isUrl($link->url, ['http', 'https'])
-                && ($link->name !== 'AniDB' || $anime->anidb_id === null))
-            ->sortBy(static fn (AnimeExternalLink $link): int => ($position = array_search($link->name, $first, true)) === false ? count($first) : $position)
-            ->mapWithKeys(static fn (AnimeExternalLink $link): array => [$link->url => $link->label()])
-            ->all();
+        return $links->toBase()->concat($ids)->sortBy('position')->pluck('label', 'url')->all();
     }
 
     private static function mainContentSection(): Section
@@ -282,15 +298,6 @@ class AnimeInfolist
                     ->openUrlInNewTab()
                     ->color('primary')
                     ->placeholder('—'),
-                TextEntry::make('anidb_id')
-                    ->label('AniDB')
-                    ->icon(Heroicon::OutlinedLink)
-                    ->url(fn (Anime $record): ?string => $record->anidb_id
-                        ? "https://anidb.net/anime/{$record->anidb_id}"
-                        : null)
-                    ->openUrlInNewTab()
-                    ->color('primary')
-                    ->visible(fn (Anime $record): bool => $record->anidb_id !== null),
                 TextEntry::make('external_links')
                     ->label('Інші посилання')
                     ->state(fn (Anime $record): array => array_keys(self::externalLinks($record)))

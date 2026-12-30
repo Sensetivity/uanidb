@@ -34,6 +34,17 @@ class SeasonProcessorTest extends TestCase
         $this->assertSame(2024, $dto->year);
     }
 
+    public function test_mal_corrects_the_season_of_an_anime_it_has_not_filled_yet(): void
+    {
+        $anime = Anime::factory()->neverSynced()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED]);
+        $anime->seasons()->attach(Season::factory()->create(['year' => 2019, 'season_of_year' => SeasonOfYearEnum::Fall]), ['is_premiere' => true]);
+
+        $this->processor->sync($anime, $this->makeFullDto($anime, season: 'winter', year: 2020));
+
+        $this->assertSame(['Зима 2020'], $anime->seasons()->get()->pluck('name')->all());
+        $this->assertSame(1, $anime->premiereSeasons()->count());
+    }
+
     public function test_missing_season_keeps_existing_link(): void
     {
         $anime  = Anime::factory()->create();
@@ -80,7 +91,7 @@ class SeasonProcessorTest extends TestCase
 
     public function test_sync_keeps_a_manual_premiere_of_an_aired_anime(): void
     {
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::AIRING]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::AIRING]);
         $manual = Season::factory()->create(['year' => 2024, 'season_of_year' => SeasonOfYearEnum::Spring]);
         $anime->seasons()->attach($manual, ['is_premiere' => true]);
         $anime->update(['status' => AnimeStatusEnum::FINISHED]);

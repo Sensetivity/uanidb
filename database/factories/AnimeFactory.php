@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
+use App\Domain\Catalog\Enums\ExternalIdSourceEnum;
 use App\Models\Anime;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -81,5 +83,15 @@ class AnimeFactory extends Factory
             'last_synced_at' => now()->subDays($daysAgo),
             'failed_sync_count' => 0,
         ]);
+    }
+
+    /**
+     * Give the anime an ID on another site.
+     */
+    public function withExternalId(AnimeExternalSiteEnum $site, string $id, ExternalIdSourceEnum $source = ExternalIdSourceEnum::Mal): static
+    {
+        return $this->afterCreating(function (Anime $anime) use ($site, $id, $source): void {
+            $anime->externalIds()->create(['site' => $site, 'external_id' => $id, 'source' => $source]);
+        });
     }
 }

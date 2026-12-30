@@ -24,7 +24,7 @@ class FillMissingAnimeDataJobTest extends TestCase
 
     public function test_import_only_fills_requested_fields_preserving_manual_data(): void
     {
-        $anime = Anime::factory()->create(['title' => 'Manual', 'synopsis_uk' => 'Мій переклад']);
+        $anime = Anime::factory()->recentlySynced()->create(['title' => 'Manual', 'synopsis_uk' => 'Мій переклад']);
         $title = $anime->titles()->create(['language' => 'uk', 'title' => 'Назва', 'source' => AnimeTitleTypeEnum::Manual]);
         $this->mock(AnimeDataProvider::class)
             ->shouldReceive('getAnime')->with($anime->mal_id)->times(3)->andReturn(
@@ -53,7 +53,7 @@ class FillMissingAnimeDataJobTest extends TestCase
 
     public function test_imports_missing_episodes_and_characters_without_replacing_existing_episodes(): void
     {
-        $anime = Anime::factory()->airing()->create(['type' => AnimeTypeEnum::TV]);
+        $anime = Anime::factory()->recentlySynced()->airing()->create(['type' => AnimeTypeEnum::TV]);
         $provider = $this->mock(AnimeDataProvider::class);
         $provider->shouldReceive('getAnimeEpisodes')->once()->with($anime->mal_id)
             ->andReturn([new EpisodeDto(malId: 1, number: 1, title: 'First')]);
@@ -72,7 +72,7 @@ class FillMissingAnimeDataJobTest extends TestCase
 
     public function test_malformed_genres_do_not_complete_a_repair(): void
     {
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV]);
         $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->once()->andReturn(
             new AnimeDto($anime->mal_id, 'Test', AnimeTypeEnum::TV, genres: [new MalEntryDto(0, ' ')]),
         );
@@ -85,7 +85,7 @@ class FillMissingAnimeDataJobTest extends TestCase
 
     public function test_manual_synopsis_added_during_fetch_wins(): void
     {
-        $anime = Anime::factory()->create(['synopsis' => null]);
+        $anime = Anime::factory()->recentlySynced()->create(['synopsis' => null]);
         $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->once()
             ->andReturnUsing(function () use ($anime): AnimeDto {
                 $anime->update(['synopsis' => 'Ручний опис']);
@@ -101,7 +101,7 @@ class FillMissingAnimeDataJobTest extends TestCase
 
     public function test_missing_source_data_reports_a_failure(): void
     {
-        $anime = Anime::factory()->create();
+        $anime = Anime::factory()->recentlySynced()->create();
         $this->mock(AnimeDataProvider::class)->shouldReceive('getAnime')->once()->andReturnNull();
 
         $this->runJob($anime, CatalogIssueEnum::Poster);

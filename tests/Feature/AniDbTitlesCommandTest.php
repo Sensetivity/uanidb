@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
@@ -14,10 +15,10 @@ class AniDbTitlesCommandTest extends TestCase
 
     public function test_fails_when_anime_has_no_anidb_id(): void
     {
-        Anime::factory()->create(['mal_id' => 200, 'anidb_id' => null]);
+        Anime::factory()->create(['mal_id' => 200]);
 
         $this->artisan('anidb:import-titles', ['malId' => 200])
-            ->expectsOutputToContain('no anidb_id')
+            ->expectsOutputToContain('no AniDB ID')
             ->assertExitCode(1);
     }
 
@@ -25,6 +26,16 @@ class AniDbTitlesCommandTest extends TestCase
     {
         $this->artisan('anidb:import-titles', ['malId' => 99999])
             ->expectsOutputToContain('not found')
+            ->assertExitCode(1);
+    }
+
+    public function test_fails_when_another_anime_has_the_same_anidb_id(): void
+    {
+        Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '23')->create(['mal_id' => 200]);
+        Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '23')->create(['mal_id' => 201]);
+
+        $this->artisan('anidb:import-titles', ['malId' => 200])
+            ->expectsOutputToContain('no AniDB ID')
             ->assertExitCode(1);
     }
 
@@ -37,9 +48,9 @@ class AniDbTitlesCommandTest extends TestCase
 
     public function test_imports_all_anime_with_anidb_id(): void
     {
-        Anime::factory()->create(['anidb_id' => 111]);
-        Anime::factory()->create(['anidb_id' => 222]);
-        Anime::factory()->create(['anidb_id' => null]); // should be skipped
+        Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '111')->create();
+        Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '222')->create();
+        Anime::factory()->create(); // should be skipped
 
         $mock = Mockery::mock(ImportAnimeTitlesAction::class);
         $mock->shouldReceive('handle')
@@ -54,7 +65,7 @@ class AniDbTitlesCommandTest extends TestCase
 
     public function test_imports_titles_for_specific_anime(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 100, 'anidb_id' => 555]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '555')->create(['mal_id' => 100]);
 
         $mock = Mockery::mock(ImportAnimeTitlesAction::class);
         $mock->shouldReceive('handle')
@@ -70,7 +81,7 @@ class AniDbTitlesCommandTest extends TestCase
 
     public function test_passes_force_flag(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 300, 'anidb_id' => 999]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '999')->create(['mal_id' => 300]);
 
         $mock = Mockery::mock(ImportAnimeTitlesAction::class);
         $mock->shouldReceive('handle')

@@ -17,7 +17,8 @@ class SeasonProcessor implements RelationProcessor
         $season = SeasonOfYearEnum::fromString((string) $dto->anime->season);
         $year   = $dto->anime->year;
 
-        $this->linker->syncPremiere($anime, $season && $year ? new SeasonPeriod($year, $season) : null);
+        // Until the first import from MAL ends, the premiere can only come from a less exact source.
+        $this->linker->syncPremiere($anime, $season && $year ? new SeasonPeriod($year, $season) : null, replaceKnown: $anime->last_synced_at === null);
         $this->linker->extendContinuing($anime);
     }
 }

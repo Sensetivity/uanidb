@@ -20,16 +20,12 @@ class AnimeForm
     {
         return $schema
             ->components([
-                Grid::make(3)
+                Grid::make(2)
                     ->schema([
                         TextInput::make('mal_id')
                             ->label('MAL ID')
                             ->numeric()
                             ->required(),
-                        TextInput::make('anidb_id')
-                            ->label('AniDB ID')
-                            ->numeric()
-                            ->readOnly(),
                         TextInput::make('title')
                             ->label('Назва')
                             ->required()

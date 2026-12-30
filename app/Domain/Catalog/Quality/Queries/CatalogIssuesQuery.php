@@ -18,7 +18,7 @@ final class CatalogIssuesQuery
         return match (true) {
             $anime->getAttribute('active_import') !== null => 'У черзі або в роботі',
             $anime->mal_id < 1 => 'Немає MAL ID',
-            $issue === CatalogIssueEnum::UkrainianTitle && ! $anime->anidb_id => 'Немає AniDB ID',
+            $issue === CatalogIssueEnum::UkrainianTitle => $anime->aniDbProblem(),
             default => null,
         };
     }
@@ -38,6 +38,7 @@ final class CatalogIssuesQuery
     public function forIssue(CatalogIssueEnum $issue): AnimeBuilder
     {
         return Anime::query()->withCatalogIssue($issue)
+            ->when($issue === CatalogIssueEnum::UkrainianTitle, fn (AnimeBuilder $query) => $query->with('externalIds'))
             ->addSelect(['active_import' => ActiveImports::query()->select('id')->limit(1)]);
     }
 }

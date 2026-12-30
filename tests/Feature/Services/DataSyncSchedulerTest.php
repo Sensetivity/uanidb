@@ -29,8 +29,8 @@ class DataSyncSchedulerTest extends TestCase
 
     public function test_batch_excludes_currently_running_imports(): void
     {
-        $anime1 = Anime::factory()->neverSynced()->create(['sync_priority' => 100]);
-        $anime2 = Anime::factory()->neverSynced()->create(['sync_priority' => 90]);
+        $anime1 = Anime::factory()->staleSynced()->create(['sync_priority' => 100]);
+        $anime2 = Anime::factory()->staleSynced()->create(['sync_priority' => 90]);
 
         // Create running import for anime1
         ImportLog::factory()->running()->create([
@@ -58,11 +58,19 @@ class DataSyncSchedulerTest extends TestCase
         $this->assertEquals($stale->id, $batch->first()->id);
     }
 
+    public function test_batch_leaves_unfilled_anime_to_the_catalog_command(): void
+    {
+        Anime::factory()->neverSynced()->create(['sync_priority' => 100]);
+        $known = Anime::factory()->staleSynced()->create(['sync_priority' => 10]);
+
+        $this->assertSame([$known->id], $this->scheduler->getNextBatch()->modelKeys());
+    }
+
     public function test_batch_ordered_by_priority_desc(): void
     {
-        $low = Anime::factory()->neverSynced()->create(['sync_priority' => 10]);
-        $high = Anime::factory()->neverSynced()->create(['sync_priority' => 100]);
-        $medium = Anime::factory()->neverSynced()->create(['sync_priority' => 50]);
+        $low = Anime::factory()->staleSynced()->create(['sync_priority' => 10]);
+        $high = Anime::factory()->staleSynced()->create(['sync_priority' => 100]);
+        $medium = Anime::factory()->staleSynced()->create(['sync_priority' => 50]);
 
         $batch = $this->scheduler->getNextBatch(10);
 
@@ -93,7 +101,7 @@ class DataSyncSchedulerTest extends TestCase
 
     public function test_batch_respects_limit(): void
     {
-        Anime::factory()->neverSynced()->count(5)->create(['sync_priority' => 50]);
+        Anime::factory()->staleSynced()->count(5)->create(['sync_priority' => 50]);
 
         $batch = $this->scheduler->getNextBatch(3);
 
@@ -112,7 +120,7 @@ class DataSyncSchedulerTest extends TestCase
             'name' => 'poster', 'file_name' => 'poster.jpg', 'disk' => 'public', 'size' => 1,
             'manipulations' => '[]', 'custom_properties' => '[]', 'generated_conversions' => '[]', 'responsive_images' => '[]',
         ]);
-        $next = Anime::factory()->neverSynced()->create(['sync_priority' => 90]);
+        $next = Anime::factory()->staleSynced()->create(['sync_priority' => 90]);
 
         $this->assertTrue($this->scheduler->getNextBatch(1)->sole()->is($next));
 
@@ -214,7 +222,7 @@ class DataSyncSchedulerTest extends TestCase
             'type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::FINISHED,
             'last_synced_at' => now()->subDay(), 'sync_priority' => 100,
         ]);
-        $next = Anime::factory()->neverSynced()->create(['sync_priority' => 90]);
+        $next = Anime::factory()->staleSynced()->create(['sync_priority' => 90]);
         foreach ([ImportJobTypeEnum::ImportEpisodes, ImportJobTypeEnum::ImportCharactersStaff, ImportJobTypeEnum::DownloadImages] as $job) {
             ImportLog::factory()->completed()->create([
                 'anime_id' => $anime->id, 'mal_id' => $anime->mal_id, 'job_type' => $job,
@@ -250,7 +258,7 @@ class DataSyncSchedulerTest extends TestCase
     public function test_pending_by_mal_id_excludes_candidate_without_anime_id(): void
     {
         $this->freezeSecond();
-        $anime = Anime::factory()->neverSynced()->create(['sync_priority' => 100]);
+        $anime = Anime::factory()->staleSynced()->create(['sync_priority' => 100]);
         $log = ImportLog::factory()->pending()->create(['anime_id' => null, 'mal_id' => $anime->mal_id]);
         $this->assertFalse($this->scheduler->getNextBatch()->contains($anime));
         $log->update(['created_at' => now()->subHours(2)]);
@@ -312,7 +320,7 @@ class DataSyncSchedulerTest extends TestCase
     public function test_scheduled_sync_forces_a_refresh(): void
     {
         Bus::fake();
-        $anime = Anime::factory()->neverSynced()->create();
+        $anime = Anime::factory()->staleSynced()->create();
 
         $this->scheduler->dispatchSyncForAnime($anime);
 

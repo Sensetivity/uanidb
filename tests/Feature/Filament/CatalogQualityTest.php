@@ -7,12 +7,14 @@ use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\AnimeImport\Jobs\FillMissingAnimeDataJob;
 use App\Domain\AnimeImport\Jobs\ImportAniDbTitlesJob;
 use App\Domain\AnimeImport\Jobs\ImportAnimeJob;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
 use App\Domain\Catalog\Quality\Actions\ResolveCatalogIssueAction;
+use App\Domain\Catalog\Quality\Queries\CatalogIssuesQuery;
 use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Domain\Localization\TranslationService;
 use App\Filament\Pages\CatalogQuality;
@@ -32,18 +34,47 @@ class CatalogQualityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_anime_not_filled_from_mal_is_only_among_the_cards_to_import(): void
+    {
+        $basic = Anime::factory()->neverSynced()->airing()->create([
+            'type' => AnimeTypeEnum::TV,
+            'source_image_url' => 'https://cdn.myanimelist.net/images/anime/1/1.jpg',
+            'episode_count' => 12,
+            'synopsis' => 'Original',
+        ]);
+        $failed = Anime::factory()->neverSynced()->create(['failed_sync_count' => 1]);
+
+        foreach (CatalogIssueEnum::cases() as $issue) {
+            $expected = match ($issue) {
+                CatalogIssueEnum::Placeholder => [$basic->id, $failed->id],
+                CatalogIssueEnum::FailedSync => [$failed->id],
+                default => [],
+            };
+
+            $this->assertSame($expected, Anime::query()->withCatalogIssue($issue)->orderBy('animes.id')->pluck('animes.id')->all(), $issue->value);
+        }
+    }
+
+    public function test_anime_without_a_mal_id_stays_among_the_cards_to_complete(): void
+    {
+        $manual = Anime::factory()->neverSynced()->create(['mal_id' => 0]);
+
+        $this->assertTrue(Anime::query()->withCatalogIssue(CatalogIssueEnum::Synopsis)->sole()->is($manual));
+        $this->assertFalse(Anime::query()->withCatalogIssue(CatalogIssueEnum::Placeholder)->exists());
+    }
+
     public function test_episode_filter_excludes_movies_and_upcoming_anime_but_keeps_single_episode_series(): void
     {
         Bus::fake(FillMissingAnimeDataJob::class);
-        $movie = Anime::factory()->create([
+        $movie = Anime::factory()->recentlySynced()->create([
             'mal_id' => 65096,
             'type' => AnimeTypeEnum::MOVIE,
             'status' => AnimeStatusEnum::FINISHED,
             'episode_count' => 1,
         ]);
-        $missing = Anime::factory()->airing()->create(['type' => AnimeTypeEnum::TV, 'episode_count' => 1, 'mal_id' => 1]);
-        $upcoming = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::NOT_YET_AIRED, 'mal_id' => 2]);
-        $loaded = Anime::factory()->airing()->create(['type' => AnimeTypeEnum::TV, 'mal_id' => 3]);
+        $missing = Anime::factory()->recentlySynced()->airing()->create(['type' => AnimeTypeEnum::TV, 'episode_count' => 1, 'mal_id' => 1]);
+        $upcoming = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV, 'status' => AnimeStatusEnum::NOT_YET_AIRED, 'mal_id' => 2]);
+        $loaded = Anime::factory()->recentlySynced()->airing()->create(['type' => AnimeTypeEnum::TV, 'mal_id' => 3]);
         Episode::factory()->for($loaded)->create();
 
         $page = Livewire::test(CatalogQuality::class)
@@ -61,7 +92,7 @@ class CatalogQualityTest extends TestCase
     public function test_exhausted_queue_attempts_release_the_card_for_another_import(): void
     {
         Bus::fake(FillMissingAnimeDataJob::class)->serializeAndRestore();
-        $anime = Anime::factory()->create();
+        $anime = Anime::factory()->recentlySynced()->create();
         $page = Livewire::test(CatalogQuality::class)->set('issue', 'genres')
             ->callAction(TestAction::make('fill')->table($anime));
 
@@ -76,7 +107,7 @@ class CatalogQualityTest extends TestCase
         $anime = Anime::factory()->failedSync()->create();
         $anime->titles()->create(['title' => 'Сад слів', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Manual]);
         $other = Anime::factory()->failedSync()->create();
-        $healthy = Anime::factory()->create();
+        $healthy = Anime::factory()->recentlySynced()->create();
 
         Livewire::test(CatalogQuality::class)
             ->set('issue', CatalogIssueEnum::FailedSync->value)
@@ -91,9 +122,9 @@ class CatalogQualityTest extends TestCase
 
     public function test_interrupted_import_does_not_block_the_card_forever(): void
     {
-        $interrupted = Anime::factory()->create();
-        $running = Anime::factory()->create();
-        $pending = Anime::factory()->create();
+        $interrupted = Anime::factory()->recentlySynced()->create();
+        $running = Anime::factory()->recentlySynced()->create();
+        $pending = Anime::factory()->recentlySynced()->create();
         ImportLog::factory()->pending()->create(['anime_id' => $pending->id, 'mal_id' => null]);
         ImportLog::factory()->running()->create(['mal_id' => $interrupted->mal_id, 'started_at' => now()->subHours(2)]);
         ImportLog::factory()->running()->create(['mal_id' => $running->mal_id]);
@@ -108,8 +139,8 @@ class CatalogQualityTest extends TestCase
     public function test_only_incomplete_related_cards_are_selected_for_full_import(): void
     {
         Bus::fake(ImportAnimeJob::class);
-        $parent = Anime::factory()->create(['type' => AnimeTypeEnum::UNKNOWN]);
-        $cards = Anime::factory()->count(2)->create(['type' => AnimeTypeEnum::UNKNOWN]);
+        $parent = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::UNKNOWN]);
+        $cards = Anime::factory()->neverSynced()->count(2)->create(['type' => AnimeTypeEnum::UNKNOWN]);
         $parent->relatedAnime()->attach($cards, ['relation_type' => AnimeRelationEnum::SEQUEL->value]);
 
         $page = Livewire::test(CatalogQuality::class)
@@ -140,7 +171,7 @@ class CatalogQualityTest extends TestCase
     public function test_resolution_rechecks_eligibility_and_skips_failures(): void
     {
         Bus::fake();
-        $anime = Anime::factory()->failedSync()->create(['synopsis' => null, 'anidb_id' => null]);
+        $anime = Anime::factory()->failedSync()->create(['synopsis' => null]);
         $resolver = app(ResolveCatalogIssueAction::class);
         $ids = [$anime->id];
         $anime->update(['synopsis' => 'Manual']);
@@ -155,10 +186,10 @@ class CatalogQualityTest extends TestCase
     public function test_translation_only_includes_missing_translations_with_a_source(): void
     {
         Bus::fake(TranslateAnimeJob::class);
-        $ready = Anime::factory()->create(['synopsis' => 'Original']);
-        $translated = Anime::factory()->create(['synopsis' => 'Original', 'synopsis_uk' => 'Переклад']);
-        $empty = Anime::factory()->create(['synopsis' => ' ']);
-        $deleted = Anime::factory()->trashed()->create(['synopsis' => 'Original']);
+        $ready = Anime::factory()->recentlySynced()->create(['synopsis' => 'Original']);
+        $translated = Anime::factory()->recentlySynced()->create(['synopsis' => 'Original', 'synopsis_uk' => 'Переклад']);
+        $empty = Anime::factory()->recentlySynced()->create(['synopsis' => ' ']);
+        $deleted = Anime::factory()->recentlySynced()->trashed()->create(['synopsis' => 'Original']);
 
         Livewire::withQueryParams(['issue' => 'translations'])->test(CatalogQuality::class)
             ->assertCanSeeTableRecords([$ready])
@@ -169,12 +200,25 @@ class CatalogQualityTest extends TestCase
         Bus::assertDispatchedTimes(TranslateAnimeJob::class, 1);
     }
 
+    public function test_ukrainian_title_import_explains_why_it_is_unavailable(): void
+    {
+        $unmapped = Anime::factory()->recentlySynced()->create();
+        [$shared] = Anime::factory()->recentlySynced()->withExternalId(AnimeExternalSiteEnum::AniDb, '23')->count(2)->create();
+        $own = Anime::factory()->recentlySynced()->withExternalId(AnimeExternalSiteEnum::AniDb, '24')->create();
+        $issues = app(CatalogIssuesQuery::class);
+
+        $this->assertSame('Немає AniDB ID', $issues->blockedReason(CatalogIssueEnum::UkrainianTitle, $unmapped));
+        $this->assertSame('AniDB ID спільний для кількох аніме', $issues->blockedReason(CatalogIssueEnum::UkrainianTitle, $shared));
+        $this->assertNull($issues->blockedReason(CatalogIssueEnum::UkrainianTitle, $own));
+        $this->assertNull($issues->blockedReason(CatalogIssueEnum::Synopsis, $shared));
+    }
+
     public function test_ukrainian_title_import_skips_missing_mappings_and_prevents_duplicate_submissions(): void
     {
         Bus::fake(ImportAniDbTitlesJob::class);
-        $ready = Anime::factory()->create(['anidb_id' => 123]);
-        $unmapped = Anime::factory()->create();
-        $translated = Anime::factory()->create();
+        $ready = Anime::factory()->recentlySynced()->withExternalId(AnimeExternalSiteEnum::AniDb, '123')->create();
+        $unmapped = Anime::factory()->recentlySynced()->create();
+        $translated = Anime::factory()->recentlySynced()->create();
         $translated->titles()->create(['title' => 'Мандрівка', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Manual]);
 
         Livewire::test(CatalogQuality::class)
@@ -193,7 +237,7 @@ class CatalogQualityTest extends TestCase
 
     public function test_unavailable_translation_and_title_do_not_show_as_completed(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 7, 'synopsis' => 'Original']);
+        $anime = Anime::factory()->recentlySynced()->withExternalId(AnimeExternalSiteEnum::AniDb, '7')->create(['synopsis' => 'Original']);
         $this->mock(ImportAnimeTitlesAction::class)->shouldReceive('handle')->once()->andReturn(0);
         $this->mock(TranslationService::class)->shouldReceive('translateAnimeSynopsis')->once()->andReturnFalse();
 

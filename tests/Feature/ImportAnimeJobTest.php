@@ -156,7 +156,7 @@ class ImportAnimeJobTest extends TestCase
     public function test_log_of_an_attempt_killed_by_the_worker_is_closed(): void
     {
         Bus::fake();
-        $anime = Anime::factory()->create();
+        $anime = Anime::factory()->recentlySynced()->create();
         $killed = ImportLog::factory()->running()->create(['metadata' => ['job_uuid' => 'uuid-1']]);
         $other = ImportLog::factory()->running()->create(['metadata' => ['job_uuid' => 'uuid-2']]);
         $queueJob = Mockery::mock(Job::class);
@@ -179,7 +179,7 @@ class ImportAnimeJobTest extends TestCase
     public function test_movie_import_skips_episodes_and_keeps_the_rest_of_the_chain(): void
     {
         Bus::fake();
-        $movie = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+        $movie = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::MOVIE]);
 
         (new ImportAnimeJob($movie->mal_id))->handle($this->app->make(AnimeImportService::class));
 
@@ -215,7 +215,7 @@ class ImportAnimeJobTest extends TestCase
     public function test_worker_updates_the_queued_log_in_place(): void
     {
         Bus::fake()->serializeAndRestore();
-        $anime = Anime::factory()->create();
+        $anime = Anime::factory()->recentlySynced()->create();
         (new ImportAnimeJob($anime->mal_id))->dispatchTracked($anime->mal_id);
         $queued = ImportLog::query()->sole();
         $this->assertSame(ImportStatusEnum::Pending, $queued->status);

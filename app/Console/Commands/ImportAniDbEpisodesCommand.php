@@ -11,7 +11,7 @@ class ImportAniDbEpisodesCommand extends Command
     protected $description = 'Import Ukrainian episode titles from AniDB HTTP API';
     protected $signature = 'anidb:import-episodes
                             {malId? : MAL ID of a specific anime}
-                            {--all : Import episode titles for all anime with an anidb_id}
+                            {--all : Import episode titles for all anime with an AniDB ID}
                             {--force : Overwrite existing Ukrainian episode titles}';
 
     public function handle(ImportEpisodeTitleAction $importTitles): int
@@ -35,8 +35,8 @@ class ImportAniDbEpisodesCommand extends Command
                 return self::FAILURE;
             }
 
-            if (!$anime->anidb_id) {
-                $this->warn("Anime {$anime->title} has no anidb_id. Run anidb:sync-mapping first.");
+            if ($anime->importableAniDbId() === null) {
+                $this->warn("Anime {$anime->title} has no AniDB ID of its own.");
 
                 return self::FAILURE;
             }
@@ -50,7 +50,7 @@ class ImportAniDbEpisodesCommand extends Command
         $total = 0;
         $animeProcessed = 0;
 
-        Anime::query()->whereNotNull('anidb_id')->chunk(50, function ($animes) use ($importTitles, $force, &$total, &$animeProcessed): void {
+        Anime::query()->withAniDbId()->with('externalIds')->chunk(50, function ($animes) use ($importTitles, $force, &$total, &$animeProcessed): void {
             foreach ($animes as $anime) {
                 $count = $importTitles->forAnime($anime, $force);
 

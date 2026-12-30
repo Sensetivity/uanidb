@@ -4,12 +4,18 @@ namespace App\Domain\AnimeImport\Processors;
 
 use App\Domain\AnimeImport\Dto\AnimeFullDto;
 use App\Domain\AnimeImport\Dto\ExternalLinkDto;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
+use App\Domain\Catalog\ExternalIds\ExternalIdWriter;
 use App\Models\Anime;
 use App\Models\AnimeExternalLink;
-use Illuminate\Support\Facades\Log;
 
 class ExternalLinkProcessor implements RelationProcessor
 {
+    public function __construct(private readonly ExternalIdWriter $ids = new ExternalIdWriter()) {}
+
+    /**
+     * Known sites are saved as IDs, which other sources can have too. The rest of the links belong to MAL and are replaced.
+     */
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
         $links = collect($dto->anime->externalLinks);
@@ -17,32 +23,29 @@ class ExternalLinkProcessor implements RelationProcessor
             return;
         }
 
-        $anime->externalLinks()->delete();
-        AnimeExternalLink::query()->insert($links->map(static fn (ExternalLinkDto $link): array => [
-            'anime_id' => $anime->id,
-            'name' => $link->name,
-            'url' => $link->url,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ])->all());
+        $ids = [];
+        $rows = [];
+        foreach ($links as $link) {
+            /** @var ExternalLinkDto $link */
+            $known = AnimeExternalSiteEnum::match($link->url);
+            if ($known) {
+                $ids[] = $known;
 
-        $anidbId = $links->map(static fn (ExternalLinkDto $link): ?int => preg_match(
-            '/anidb\.net(?:\/anime\/|.*[?&]aid=)(\d+)/i',
-            $link->url,
-            $matches,
-        ) ? (int) $matches[1] : null)->first(static fn (?int $id): bool => $id !== null);
-
-        if ($anidbId !== null) {
-            $takenByOther = Anime::query()
-                ->where('anidb_id', $anidbId)
-                ->where('id', '!=', $anime->id)
-                ->exists();
-
-            if ($takenByOther) {
-                Log::warning("ExternalLinkProcessor: anidb_id {$anidbId} already belongs to another anime, skipping for anime ID {$anime->id}.");
-            } else {
-                $anime->update(['anidb_id' => $anidbId]);
+                continue;
             }
+
+            $rows[] = [
+                'anime_id' => $anime->id,
+                'name' => $link->name,
+                'url' => $link->url,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
         }
+
+        $this->ids->replaceFromMal($anime, $ids);
+
+        $anime->externalLinks()->delete();
+        AnimeExternalLink::query()->insert($rows);
     }
 }

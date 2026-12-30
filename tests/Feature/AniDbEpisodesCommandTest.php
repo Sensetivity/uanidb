@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Models\Anime;
 use App\Models\Episode;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,7 @@ class AniDbEpisodesCommandTest extends TestCase
 
     public function test_counts_only_successful_imports(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 300, 'anidb_id' => 999]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '999')->create(['mal_id' => 300]);
         Episode::factory()->count(3)->sequence(
             ['number' => 1],
             ['number' => 2],
@@ -36,10 +37,10 @@ class AniDbEpisodesCommandTest extends TestCase
 
     public function test_fails_when_anime_has_no_anidb_id(): void
     {
-        Anime::factory()->create(['mal_id' => 200, 'anidb_id' => null]);
+        Anime::factory()->create(['mal_id' => 200]);
 
         $this->artisan('anidb:import-episodes', ['malId' => 200])
-            ->expectsOutputToContain('no anidb_id')
+            ->expectsOutputToContain('no AniDB ID')
             ->assertExitCode(1);
     }
 
@@ -59,9 +60,9 @@ class AniDbEpisodesCommandTest extends TestCase
 
     public function test_imports_all_anime_with_anidb_id(): void
     {
-        $anime1 = Anime::factory()->create(['anidb_id' => 111]);
-        $anime2 = Anime::factory()->create(['anidb_id' => 222]);
-        Anime::factory()->create(['anidb_id' => null]); // skipped
+        $anime1 = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '111')->create();
+        $anime2 = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '222')->create();
+        Anime::factory()->create(); // skipped
 
         Episode::factory()->create(['anime_id' => $anime1->id]);
         Episode::factory()->create(['anime_id' => $anime2->id]);
@@ -78,7 +79,7 @@ class AniDbEpisodesCommandTest extends TestCase
 
     public function test_imports_episode_titles_for_specific_anime(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 100, 'anidb_id' => 555]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '555')->create(['mal_id' => 100]);
         Episode::factory()->count(3)->sequence(
             ['number' => 1],
             ['number' => 2],
@@ -97,7 +98,7 @@ class AniDbEpisodesCommandTest extends TestCase
 
     public function test_imports_titles_from_anidb_for_several_episodes(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 5373]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5373')->create();
         Episode::factory()->for($anime)->count(2)->sequence(['number' => 1], ['number' => 2])->create(['title_uk' => null]);
         Storage::fake('local')->put('anidb/anime_5373.xml', '<anime><episodes><episode><epno type="1">2</epno><title xml:lang="uk">Другий</title></episode></episodes></anime>');
         Model::preventLazyLoading();

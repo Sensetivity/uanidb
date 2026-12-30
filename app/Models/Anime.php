@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeRatingEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
@@ -11,6 +12,7 @@ use App\Domain\Catalog\Enums\SourceTypeEnum;
 use App\Models\Builders\AnimeBuilder;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Cocur\Slugify\Slugify;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Database\Factories\AnimeFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -58,6 +60,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|null $source_image_url Original image URL from API
  * @property Carbon|null $last_synced_at When last successfully synced from API
  * @property Carbon|null $sources_collected_at When sources for its description were last looked for
+ * @property bool $sources_deferred Whether sources for its description are not looked for automatically
  * @property float $sync_priority Cached priority score for sync ordering
  * @property int $failed_sync_count Consecutive sync failures for backoff
  * @property Carbon|null $created_at
@@ -66,6 +69,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  *
  * @property-read Collection|AnimeTitle[] $titles All titles in different languages
  * @property-read Collection|Episode[] $episodes All episodes
+ * @property-read Collection<int, AnimeExternalId> $externalIds IDs on other sites
  * @property-read Collection|Season[] $seasons Seasons the anime belongs to
  * @property-read Collection|Genre[] $genres Genres associated with this anime
  * @property-read Collection|Theme[] $themes Themes associated with this anime
@@ -120,9 +124,22 @@ class Anime extends BaseModel implements HasMedia
         'popularity' => 'float',
         'last_synced_at' => 'datetime',
         'sources_collected_at' => 'datetime',
+        'sources_deferred' => 'boolean',
         'sync_priority' => 'float',
         'failed_sync_count' => 'integer',
     ];
+
+    /**
+     * Why titles cannot be imported from AniDB, or null when they can.
+     */
+    public function aniDbProblem(): ?string
+    {
+        return match (true) {
+            $this->mainExternalId(AnimeExternalSiteEnum::AniDb) === null => 'Немає AniDB ID',
+            $this->importableAniDbId() === null => 'AniDB ID спільний для кількох аніме',
+            default => null,
+        };
+    }
 
     /**
      * Broadcast day and time in Kyiv and Japan, or null when MAL gives no exact slot.
@@ -192,6 +209,16 @@ class Anime extends BaseModel implements HasMedia
     }
 
     /**
+     * Get the IDs of this anime on other sites.
+     *
+     * @return HasMany<AnimeExternalId, $this>
+     */
+    public function externalIds(): HasMany
+    {
+        return $this->hasMany(AnimeExternalId::class);
+    }
+
+    /**
      * Get all external links for this anime.
      *
      * @return HasMany<AnimeExternalLink, $this>
@@ -220,6 +247,16 @@ class Anime extends BaseModel implements HasMedia
     }
 
     /**
+     * AniDB ID for importing titles, or null when another anime has the same one: its titles could belong to that anime.
+     */
+    public function importableAniDbId(): ?int
+    {
+        $id = $this->mainExternalId(AnimeExternalSiteEnum::AniDb);
+
+        return $id === null || $id->isShared() ? null : (int) $id->external_id;
+    }
+
+    /**
      * Get all licensors for this anime.
      *
      * @return BelongsToMany<Studio, $this>
@@ -239,6 +276,17 @@ class Anime extends BaseModel implements HasMedia
     public function mainCharacters(): BelongsToMany
     {
         return $this->characters()->wherePivot('role', CharacterRoleEnum::Main);
+    }
+
+    /**
+     * The most trusted ID on a site: entered by hand, then from MAL, then from the catalog file.
+     */
+    public function mainExternalId(AnimeExternalSiteEnum $site): ?AnimeExternalId
+    {
+        return $this->loadMissing('externalIds')->externalIds
+            ->where('site', $site)
+            ->sortBy([['source.value', 'asc'], ['id', 'asc']])
+            ->first();
     }
 
     /**
@@ -419,6 +467,10 @@ class Anime extends BaseModel implements HasMedia
             'slug' => [
                 'source' => 'title',
                 'onUpdate' => false,
+                // The address of a deleted anime is still taken in the database.
+                'includeTrashed' => true,
+                // A title such as "∞" has nothing for an address.
+                'method' => static fn (string $title, string $separator): string => new Slugify()->slugify($title, $separator) ?: 'anime',
             ]
         ];
     }

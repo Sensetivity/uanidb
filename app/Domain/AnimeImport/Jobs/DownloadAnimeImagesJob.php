@@ -6,6 +6,7 @@ use App\Domain\AnimeImport\Enums\ImportJobTypeEnum;
 use App\Domain\AnimeImport\Enums\ImportQueueEnum;
 use App\Domain\AnimeImport\Jobs\Concerns\TracksImportLog;
 use App\Models\Anime;
+use App\Models\ImportLog;
 use App\Models\Person;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -21,9 +22,14 @@ class DownloadAnimeImagesJob implements ShouldQueue
     public int $timeout = 600;
     public int $tries = 3;
 
+    // Not promoted: jobs queued before this option have no such value and need the default.
+    private bool $posterOnly = false;
+
     public function __construct(
         private readonly int $animeId,
+        bool $posterOnly = false,
     ) {
+        $this->posterOnly = $posterOnly;
         $this->onQueue(ImportQueueEnum::Media->queue());
     }
 
@@ -44,6 +50,12 @@ class DownloadAnimeImagesJob implements ShouldQueue
                 return;
             }
 
+            if ($this->posterOnly) {
+                $this->downloadPoster($anime, $importLog);
+
+                return;
+            }
+
             $delay = config('services.anime_import.image_download_delay');
 
             $characterCount = $anime->characters()->count();
@@ -53,7 +65,7 @@ class DownloadAnimeImagesJob implements ShouldQueue
 
             Log::info("DownloadAnimeImagesJob: Processing poster + {$characterCount} character(s) + {$personIds->count()} person(s) for '{$anime->title}'.");
 
-            $this->downloadImage($anime, $anime->source_image_url, 'main_poster');
+            $this->downloadPoster($anime, $importLog);
             Log::info("DownloadAnimeImagesJob: Poster done for '{$anime->title}'.");
 
             $charactersDownloaded = 0;
@@ -77,10 +89,6 @@ class DownloadAnimeImagesJob implements ShouldQueue
                 }
             });
             Log::info("DownloadAnimeImagesJob: People done — {$peopleDownloaded}/{$personIds->count()} downloaded.");
-
-            if ($anime->source_image_url && ! $anime->refresh()->hasMedia('main_poster')) {
-                $importLog->markAsFailed('Не вдалося завантажити постер.');
-            }
 
             Log::info("DownloadAnimeImagesJob: Completed for '{$anime->title}' (ID: {$anime->id}).");
         });
@@ -112,6 +120,15 @@ class DownloadAnimeImagesJob implements ShouldQueue
             Log::warning("DownloadAnimeImagesJob: Failed to download image for {$model->getMorphClass()} ID {$model->getKey()}: {$e->getMessage()}");
 
             return false;
+        }
+    }
+
+    private function downloadPoster(Anime $anime, ImportLog $importLog): void
+    {
+        $this->downloadImage($anime, $anime->source_image_url, 'main_poster');
+
+        if ($anime->source_image_url && ! $anime->refresh()->hasMedia('main_poster')) {
+            $importLog->markAsFailed('Не вдалося завантажити постер.');
         }
     }
 }

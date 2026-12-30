@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
@@ -21,11 +22,20 @@ class AnimeBuilder extends Builder
         SQL;
 
     /**
-     * Imported anime whose sources for a description were not looked for yet.
+     * Anime with only basic data: MAL has not filled it yet.
+     */
+    public function awaitingMal(): self
+    {
+        return $this->where('animes.mal_id', '>', 0)->whereNull('animes.last_synced_at');
+    }
+
+    /**
+     * Imported anime whose sources for a description were not looked for yet and are not put off.
      */
     public function awaitingSources(): self
     {
-        return $this->whereNotNull('mal_id')->whereNotNull('last_synced_at')->whereNull('sources_collected_at');
+        return $this->whereNotNull('mal_id')->whereNotNull('last_synced_at')->whereNull('sources_collected_at')
+            ->where('sources_deferred', false);
     }
 
     /**
@@ -155,17 +165,26 @@ class AnimeBuilder extends Builder
         return $this->whereRaw('(' . self::DESCRIPTION_SOURCES . ') >= ?', [$count]);
     }
 
+    /**
+     * Anime with at least one AniDB ID. It can still be shared: see Anime::importableAniDbId().
+     */
+    public function withAniDbId(): self
+    {
+        return $this->whereHas('externalIds', fn (Builder $ids) => $ids->where('site', AnimeExternalSiteEnum::AniDb));
+    }
+
     public function withCatalogIssue(CatalogIssueEnum $issue): self
     {
         if ($issue === CatalogIssueEnum::Placeholder) {
-            return $this->relatedPlaceholders();
+            return $this->awaitingMal();
         }
 
         if ($issue === CatalogIssueEnum::FailedSync) {
             return $this->where('failed_sync_count', '>', 0);
         }
 
-        $this->withoutPlaceholders();
+        // Everything is missing until MAL fills the anime, so it is listed only once.
+        $this->whereNotIn('animes.id', Anime::query()->awaitingMal()->select('animes.id'));
 
         return match ($issue) {
             CatalogIssueEnum::Poster => $this->whereRaw("nullif(trim(source_image_url), '') is null")

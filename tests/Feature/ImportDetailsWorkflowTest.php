@@ -40,7 +40,7 @@ class ImportDetailsWorkflowTest extends TestCase
     public function test_backlog_does_not_delay_a_base_import_and_rollback_drains_existing_chains(): void
     {
         $this->useIsolatedQueue();
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'source_image_url' => null]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV, 'source_image_url' => null]);
         $service = $this->mock(AnimeImportService::class);
         $service->shouldReceive('importBaseAnimeByMalId')->twice()->andReturn($anime);
         $service->shouldReceive('importEpisodes', 'importCharactersAndStaff', 'importPromotionVideos')->twice();
@@ -89,7 +89,7 @@ class ImportDetailsWorkflowTest extends TestCase
     {
         config(['services.anime_import.parallel_details' => true]);
         Bus::fake();
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::MOVIE]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::MOVIE]);
         (new ImportAnimeJob($anime->mal_id, translate: true))->handle(app(AnimeImportService::class));
 
         Bus::assertNotDispatched(ImportEpisodesJob::class);
@@ -100,7 +100,7 @@ class ImportDetailsWorkflowTest extends TestCase
     {
         config(['services.anime_import.parallel_details' => true]);
         Bus::fake();
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV]);
         (new ImportAnimeJob($anime->mal_id, translate: true))->handle(app(AnimeImportService::class));
 
         Bus::assertChained([ImportCharactersStaffJob::class, DownloadAnimeImagesJob::class]);
@@ -112,7 +112,7 @@ class ImportDetailsWorkflowTest extends TestCase
     public function test_retry_only_dispatches_the_missing_branches(): void
     {
         config(['services.anime_import.parallel_details' => true]);
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV]);
         Bus::fake();
         app(DispatchAnimeImportAction::class)->handle($anime->mal_id);
         $job = Bus::dispatched(ImportAnimeJob::class)->sole();
@@ -144,7 +144,7 @@ class ImportDetailsWorkflowTest extends TestCase
     public function test_video_failure_does_not_block_images_or_translation(string $failure, ImportJobTypeEnum $failed): void
     {
         $this->useIsolatedQueue();
-        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV, 'source_image_url' => null]);
+        $anime = Anime::factory()->recentlySynced()->create(['type' => AnimeTypeEnum::TV, 'source_image_url' => null]);
         $service = $this->mock(AnimeImportService::class);
         $service->shouldReceive('importBaseAnimeByMalId')->once()->andReturn($anime);
         foreach (['importEpisodes', 'importCharactersAndStaff', 'importPromotionVideos'] as $method) {

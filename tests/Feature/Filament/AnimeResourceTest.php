@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Domain\Catalog\Enums\ExternalIdSourceEnum;
 use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Domain\Catalog\Enums\SourceTypeEnum;
 use App\Filament\Resources\Animes\Pages\CreateAnime;
@@ -100,7 +102,7 @@ class AnimeResourceTest extends TestCase
 
     public function test_import_from_anidb_adds_the_ukrainian_title_and_keeps_manual_titles(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 42]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '42')->create();
         $manual = $anime->titles()->create([
             'title' => 'Ручна назва',
             'language' => 'uk',
@@ -205,11 +207,13 @@ class AnimeResourceTest extends TestCase
 
     public function test_view_page_shows_links_to_other_sites_with_the_most_useful_first(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 4563]);
+        $anime = Anime::factory()
+            ->withExternalId(AnimeExternalSiteEnum::Kitsu, '1376', ExternalIdSourceEnum::File)
+            ->withExternalId(AnimeExternalSiteEnum::AniDb, '4563')
+            ->withExternalId(AnimeExternalSiteEnum::Ann, '6592')
+            ->create();
         $anime->externalLinks()->createMany([
             ['name' => 'Bangumi', 'url' => 'https://bgm.tv/subject/1773'],
-            ['name' => 'AniDB', 'url' => 'https://anidb.net/perl-bin/animedb.pl?show=anime&aid=4563'],
-            ['name' => 'ANN', 'url' => 'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=6592'],
             ['name' => 'Wikipedia', 'url' => 'https://en.wikipedia.org/wiki/Death_Note'],
             ['name' => 'Official Site', 'url' => 'http://www.ntv.co.jp/deathnote/'],
             ['name' => 'Broken', 'url' => 'javascript:alert(1)'],
@@ -217,13 +221,13 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(ViewAnime::class, ['record' => $anime->id])
             ->assertSeeHtmlInOrder([
-                'https://anidb.net/anime/4563',
                 'http://www.ntv.co.jp/deathnote/', 'Офіційний сайт',
                 'https://en.wikipedia.org/wiki/Death_Note', 'Вікіпедія (en)',
                 'https://www.animenewsnetwork.com/encyclopedia/anime.php?id=6592', 'ANN',
+                'https://anidb.net/anime/4563', 'AniDB',
+                'https://kitsu.app/anime/1376', 'Kitsu',
                 'https://bgm.tv/subject/1773', 'Bangumi',
             ])
-            ->assertDontSee('animedb.pl')
             ->assertDontSee('javascript:alert(1)');
     }
 
@@ -233,15 +237,6 @@ class AnimeResourceTest extends TestCase
 
         Livewire::test(ViewAnime::class, ['record' => $anime->id])
             ->assertSee('Оригінал');
-    }
-
-    public function test_view_page_takes_the_anidb_link_from_the_import_when_the_id_is_unknown(): void
-    {
-        $anime = Anime::factory()->create(['anidb_id' => null]);
-        $anime->externalLinks()->create(['name' => 'AniDB', 'url' => 'https://anidb.net/anime/4563']);
-
-        Livewire::test(ViewAnime::class, ['record' => $anime->id])
-            ->assertSeeHtml('https://anidb.net/anime/4563');
     }
 
     protected function setUp(): void

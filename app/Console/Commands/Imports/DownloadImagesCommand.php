@@ -23,7 +23,8 @@ class DownloadImagesCommand extends Command
     protected $signature = 'import:download-images
         {malId? : MAL ID of specific anime}
         {--all : Download images for all anime without media}
-        {--chunk=50 : Chunk size for --all mode}';
+        {--chunk=50 : Chunk size for --all mode}
+        {--posters-only : Leave out images of characters and people}';
 
     /**
      * Execute the console command.
@@ -72,7 +73,7 @@ class DownloadImagesCommand extends Command
 
         $query->chunkById($chunk, function ($animes) use ($bar): void {
             foreach ($animes as $anime) {
-                DownloadAnimeImagesJob::dispatch($anime->id);
+                DownloadAnimeImagesJob::dispatch($anime->id, (bool) $this->option('posters-only'));
                 $bar->advance();
             }
         });
@@ -97,7 +98,7 @@ class DownloadImagesCommand extends Command
             return self::FAILURE;
         }
 
-        DownloadAnimeImagesJob::dispatch($anime->id);
+        DownloadAnimeImagesJob::dispatch($anime->id, (bool) $this->option('posters-only'));
         $this->info("Dispatched image download job for: {$anime->title}");
 
         return self::SUCCESS;

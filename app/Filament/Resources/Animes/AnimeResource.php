@@ -8,6 +8,7 @@ use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Filament\Resources\Animes\RelationManagers\CharactersRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\EpisodesRelationManager;
+use App\Filament\Resources\Animes\RelationManagers\ExternalIdsRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\GenresRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ProducersRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\RelatedAnimeRelationManager;
@@ -75,6 +76,7 @@ class AnimeResource extends Resource
             EpisodesRelationManager::class,
             CharactersRelationManager::class,
             'related' => RelatedAnimeRelationManager::class,
+            'external-ids' => ExternalIdsRelationManager::class,
         ];
     }
 

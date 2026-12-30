@@ -84,7 +84,7 @@ class AnimeImportTest extends TestCase
 
     public function test_batch_keeps_later_titles_after_a_provider_error(): void
     {
-        $anime = Anime::factory()->create(['mal_id' => 22, 'type' => AnimeTypeEnum::TV]);
+        $anime = Anime::factory()->recentlySynced()->create(['mal_id' => 22, 'type' => AnimeTypeEnum::TV]);
         $this->mockProvider->shouldReceive('getAnime')->once()->with(21)->andThrow(new AnimeDataProviderException('Unavailable'));
 
         $results = $this->importService->importAnimeByMalIds([21, 22]);
@@ -342,6 +342,23 @@ class AnimeImportTest extends TestCase
         $this->assertEquals(2, $anime->episodes()->count());
     }
 
+    public function test_import_fills_an_anime_that_has_only_basic_data(): void
+    {
+        $anime = Anime::factory()->neverSynced()->create([
+            'mal_id' => 4106,
+            'type' => AnimeTypeEnum::MOVIE,
+            'source_image_url' => 'https://cdn.myanimelist.net/images/anime/1/1.jpg',
+            'episode_count' => 1,
+        ]);
+        $this->mockProvider->shouldReceive('getAnime')->once()->with(4106)
+            ->andReturn(new AnimeDto(4106, 'Trigun: Badlands Rumble', AnimeTypeEnum::MOVIE, synopsis: 'Synopsis', status: AnimeStatusEnum::FINISHED));
+
+        $this->importService->importBaseAnimeByMalId(4106);
+
+        $this->assertSame('Synopsis', $anime->refresh()->synopsis);
+        $this->assertNotNull($anime->last_synced_at);
+    }
+
     public function test_import_promotion_videos_for_existing_anime(): void
     {
         $anime = Anime::factory()->create(['mal_id' => 10]);
@@ -572,7 +589,7 @@ class AnimeImportTest extends TestCase
     {
         $items = [new AnimeDto(33, 'First', AnimeTypeEnum::TV), new AnimeDto(22, 'Second', AnimeTypeEnum::TV)];
         foreach ($items as $item) {
-            Anime::factory()->create(['mal_id' => $item->malId, 'type' => AnimeTypeEnum::TV]);
+            Anime::factory()->recentlySynced()->create(['mal_id' => $item->malId, 'type' => AnimeTypeEnum::TV]);
         }
         $this->mockProvider->shouldReceive('getTopAnime')->once()->with('airing', 1)->andReturn($items);
         $this->mockProvider->shouldReceive('getTopAnime')->once()->with('airing', 2)->andReturn([]);

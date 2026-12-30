@@ -13,6 +13,18 @@ class ImportCommandsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_download_images_command_can_leave_out_characters_and_people(): void
+    {
+        Queue::fake([DownloadAnimeImagesJob::class]);
+        $anime = Anime::factory()->create(['mal_id' => 1, 'source_image_url' => 'https://example.com/image.jpg']);
+
+        $this->artisan('import:download-images', ['--all' => true, '--posters-only' => true])->assertSuccessful();
+        $this->artisan('import:download-images', ['malId' => 1, '--posters-only' => true])->assertSuccessful();
+
+        Queue::assertPushedTimes(DownloadAnimeImagesJob::class, 2);
+        Queue::assertPushed(DownloadAnimeImagesJob::class, fn (DownloadAnimeImagesJob $job): bool => $job == new DownloadAnimeImagesJob($anime->id, posterOnly: true));
+    }
+
     public function test_download_images_command_for_all(): void
     {
         Queue::fake([DownloadAnimeImagesJob::class]);

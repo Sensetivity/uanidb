@@ -7,6 +7,7 @@ use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\AnimeImport\Jobs\ImportAniDbEpisodeTitlesJob;
+use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Models\Anime;
 use App\Models\Episode;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
 
     public function test_counts_partial_successes(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 5678]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5678')->create();
         Episode::factory()->count(3)->sequence(
             ['number' => 1],
             ['number' => 2],
@@ -45,9 +46,18 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
         ]);
     }
 
+    public function test_does_not_ask_for_titles_by_an_anidb_id_shared_by_several_anime(): void
+    {
+        [$anime] = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '23')->count(2)->create();
+        Episode::factory()->for($anime)->create(['title_uk' => null]);
+        $this->mock(TitleImportProvider::class)->shouldNotReceive('getEpisodeUkTitle');
+
+        (new ImportAniDbEpisodeTitlesJob($anime->id))->handle($this->app->make(ImportEpisodeTitleAction::class));
+    }
+
     public function test_handles_anime_with_no_episodes(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 9999]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '9999')->create();
         // No episodes created
 
         $mock = $this->mock(TitleImportProvider::class);
@@ -64,7 +74,7 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
 
     public function test_imports_episode_titles(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => 1234]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '1234')->create();
         Episode::factory()->count(3)->sequence(
             ['number' => 1],
             ['number' => 2],
@@ -88,7 +98,7 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
     public function test_imports_titles_from_anidb_for_several_episodes(): void
     {
         $before = now()->subWeek()->startOfSecond();
-        $anime = Anime::factory()->create(['anidb_id' => 5373, 'last_synced_at' => $before, 'failed_sync_count' => 2]);
+        $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::AniDb, '5373')->create(['last_synced_at' => $before, 'failed_sync_count' => 2]);
         Episode::factory()->for($anime)->count(2)->sequence(['number' => 1], ['number' => 2])->create(['title_uk' => null]);
         Storage::fake('local')->put('anidb/anime_5373.xml', <<<'XML'
             <anime id="5373"><episodes>
@@ -107,12 +117,12 @@ class ImportAniDbEpisodeTitlesJobTest extends TestCase
 
     public function test_skips_anime_without_anidb_id(): void
     {
-        $anime = Anime::factory()->create(['anidb_id' => null]);
+        $anime = Anime::factory()->create();
 
         Log::shouldReceive('info')->zeroOrMoreTimes();
         Log::shouldReceive('warning')
             ->once()
-            ->withArgs(fn ($msg) => str_contains($msg, 'no anidb_id'));
+            ->withArgs(fn ($msg) => str_contains($msg, 'no AniDB ID'));
 
         $mock = $this->mock(TitleImportProvider::class);
         $mock->shouldNotReceive('getEpisodeUkTitle');

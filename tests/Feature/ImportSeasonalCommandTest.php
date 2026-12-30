@@ -28,7 +28,7 @@ class ImportSeasonalCommandTest extends TestCase
         $provider = $this->mock(AnimeDataProvider::class);
         $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 1)
             ->andReturn([new AnimeDto(42, 'Test', AnimeTypeEnum::TV)]);
-        Anime::factory()->create(['mal_id' => 42, 'type' => AnimeTypeEnum::TV]);
+        Anime::factory()->recentlySynced()->create(['mal_id' => 42, 'type' => AnimeTypeEnum::TV]);
 
         $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter', '--pages' => 1])
             ->expectsOutputToContain('Successfully imported 1 anime')
@@ -57,7 +57,7 @@ class ImportSeasonalCommandTest extends TestCase
         ]);
         $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 2)->andReturn([]);
         $provider->shouldReceive('getAnime')->once()->with(123)->andThrow(new AnimeDataProviderException('Timeout'));
-        $available = Anime::factory()->create(['mal_id' => 456, 'type' => AnimeTypeEnum::TV]);
+        $available = Anime::factory()->recentlySynced()->create(['mal_id' => 456, 'type' => AnimeTypeEnum::TV]);
 
         $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter'])
             ->expectsOutputToContain('Failed MAL IDs: 123')
@@ -69,8 +69,8 @@ class ImportSeasonalCommandTest extends TestCase
 
     public function test_imports_seasonal_anime(): void
     {
-        $anime1 = Anime::factory()->create();
-        $anime2 = Anime::factory()->create();
+        $anime1 = Anime::factory()->recentlySynced()->create();
+        $anime2 = Anime::factory()->recentlySynced()->create();
 
         $mock = Mockery::mock(AnimeImportService::class);
         $mock->shouldReceive('importSeasonalAnime')
@@ -133,10 +133,10 @@ class ImportSeasonalCommandTest extends TestCase
                 return [new AnimeDto(1, 'First', AnimeTypeEnum::TV), new AnimeDto(2, 'Second', AnimeTypeEnum::MOVIE)];
             });
         $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 3)->andReturn([]);
-        $first = Anime::factory()->create(['mal_id' => 1, 'type' => AnimeTypeEnum::TV]);
+        $first = Anime::factory()->recentlySynced()->create(['mal_id' => 1, 'type' => AnimeTypeEnum::TV]);
         $previous = Season::factory()->create(['year' => 2023, 'season_of_year' => SeasonOfYearEnum::Fall]);
         $first->seasons()->attach($previous);
-        Anime::factory()->create(['mal_id' => 2, 'type' => AnimeTypeEnum::MOVIE]);
+        Anime::factory()->recentlySynced()->create(['mal_id' => 2, 'type' => AnimeTypeEnum::MOVIE]);
 
         $this->artisan('import:seasonal', ['year' => 2024, 'season' => 'winter'])
             ->expectsOutputToContain('Successfully imported 2 anime')
@@ -153,7 +153,7 @@ class ImportSeasonalCommandTest extends TestCase
         $this->travelTo('2024-02-01');
         config(['services.anime_import.rate_limit_delay' => 0]);
         $provider = $this->mock(AnimeDataProvider::class);
-        $anime = Anime::factory()->create(['mal_id' => 21, 'type' => AnimeTypeEnum::TV]);
+        $anime = Anime::factory()->recentlySynced()->create(['mal_id' => 21, 'type' => AnimeTypeEnum::TV]);
         $anime->seasons()->attach(Season::factory()->create(['year' => 2023, 'season_of_year' => SeasonOfYearEnum::Fall]));
         $dto = new AnimeDto(21, 'Continuing', AnimeTypeEnum::TV, status: AnimeStatusEnum::AIRING, season: 'fall', year: 1999);
         $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', 1)->andReturn([$dto]);
@@ -175,7 +175,7 @@ class ImportSeasonalCommandTest extends TestCase
         $items = [new AnimeDto(42, 'First', AnimeTypeEnum::TV), new AnimeDto(43, 'Second', AnimeTypeEnum::TV)];
         $provider = $this->mock(AnimeDataProvider::class);
         foreach ($items as $item) {
-            Anime::factory()->create(['mal_id' => $item->malId, 'type' => AnimeTypeEnum::TV]);
+            Anime::factory()->recentlySynced()->create(['mal_id' => $item->malId, 'type' => AnimeTypeEnum::TV]);
         }
         foreach ([1, 2] as $page) {
             $provider->shouldReceive('getSeasonalAnime')->once()->with(2024, 'winter', $page)->andReturn($items);

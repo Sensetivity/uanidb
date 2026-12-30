@@ -16,7 +16,7 @@ class SyncAnimeCommandTest extends TestCase
     {
         Queue::fake();
 
-        Anime::factory()->airing()->neverSynced()->count(3)->create();
+        Anime::factory()->airing()->staleSynced()->count(3)->create();
 
         $this->artisan('anime:sync', ['--batch' => 3])
             ->assertSuccessful();
@@ -26,8 +26,8 @@ class SyncAnimeCommandTest extends TestCase
     {
         Queue::fake();
         $before = now()->subDay()->startOfSecond();
-        $anime = Anime::factory()->airing()->neverSynced()->create(['sync_priority' => 0, 'updated_at' => $before]);
-        Anime::factory()->airing()->neverSynced()->create(['sync_priority' => 10]);
+        $anime = Anime::factory()->airing()->staleSynced()->create(['sync_priority' => 0, 'updated_at' => $before]);
+        Anime::factory()->airing()->staleSynced()->create(['sync_priority' => 10]);
 
         $this->artisan('anime:sync', ['--dry-run' => true])
             ->expectsOutputToContain('stored priorities')
@@ -44,7 +44,7 @@ class SyncAnimeCommandTest extends TestCase
     {
         Queue::fake();
 
-        $anime = Anime::factory()->airing()->neverSynced()->create(['sync_priority' => 0]);
+        $anime = Anime::factory()->airing()->staleSynced()->create(['sync_priority' => 0]);
 
         $this->artisan('anime:sync', ['--recalculate' => true])
             ->assertSuccessful();
@@ -59,7 +59,7 @@ class SyncAnimeCommandTest extends TestCase
     {
         Queue::fake();
 
-        Anime::factory()->airing()->neverSynced()->count(5)->create();
+        Anime::factory()->airing()->staleSynced()->count(5)->create();
 
         $this->artisan('anime:sync', ['--batch' => 2])
             ->assertSuccessful();
@@ -76,7 +76,7 @@ class SyncAnimeCommandTest extends TestCase
     {
         Queue::fake();
         $before = now()->subDay()->startOfSecond();
-        $anime = Anime::factory()->airing()->neverSynced()->create(['sync_priority' => 0, 'updated_at' => $before]);
+        $anime = Anime::factory()->airing()->staleSynced()->create(['sync_priority' => 0, 'updated_at' => $before]);
 
         $this->artisan('anime:sync', ['--dry-run' => true, '--recalculate' => true])
             ->assertSuccessful();

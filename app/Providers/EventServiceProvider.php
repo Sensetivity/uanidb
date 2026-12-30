@@ -33,7 +33,7 @@ class EventServiceProvider extends ServiceProvider
 
         // The modules do not know about each other, so they are connected here.
         Event::listen(static function (AnimeImported $event): void {
-            if ($event->anime->sources_collected_at === null) {
+            if ($event->anime->sources_collected_at === null && ! $event->anime->sources_deferred) {
                 // A saved import must not fail because of this: the anime waits in the database for the next one.
                 rescue(static function (): void {
                     CollectSourcesJob::dispatch();
