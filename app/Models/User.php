@@ -90,11 +90,15 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(Comment::class);
     }
 
+    /**
+     * The fields are listed one by one: the log is shown in the admin panel, so secrets must not get there.
+     */
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['*'])
-            ->logOnlyDirty();
+            ->logOnly(['name', 'email', 'email_verified_at', 'avatar', 'bio', 'is_admin'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 
     /**
