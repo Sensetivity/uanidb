@@ -36,7 +36,7 @@ class ProfileDetailsProgress extends StatsOverviewWidget
     {
         return [
             $this->progress('Персонажі', Character::query()->where('mal_id', '>', 0)->count(), Character::query()->pendingDetails()->count()),
-            $this->progress('Люди', Person::query()->where('mal_id', '>', 0)->withKeyRoles()->count(), Person::query()->pendingDetails()->withKeyRoles()->count()),
+            $this->progress('Люди', ...Person::query()->keyRoleProfileCounts()),
             $this->progress('Епізоди', Episode::query()->where('mal_id', '>', 0)->count(), Episode::query()->pendingDetails()->count()),
         ];
     }

@@ -226,8 +226,8 @@ class AnimeBuilder extends Builder
             return $this->where('failed_sync_count', '>', 0);
         }
 
-        // Everything is missing until MAL fills the anime, so it is listed only once.
-        $this->whereNotIn('animes.id', Anime::query()->awaitingMal()->select('animes.id'));
+        // Only active cards awaiting MAL are excluded, even when the outer query includes trashed rows.
+        $this->whereNot(fn (self $anime) => $anime->awaitingMal()->whereNull('animes.deleted_at'));
 
         return match ($issue) {
             CatalogIssueEnum::Poster => $this->whereRaw("nullif(trim(source_image_url), '') is null")

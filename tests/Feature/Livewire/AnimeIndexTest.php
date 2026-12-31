@@ -25,6 +25,29 @@ class AnimeIndexTest extends TestCase
             ->assertSee('Каталог аніме');
     }
 
+    public function test_default_pagination_preserves_ties_unranked_titles_and_page_totals(): void
+    {
+        $unranked = Anime::factory()->create(['popularity' => null]);
+        Anime::factory()->trashed()->create(['popularity' => 1]);
+        $ranked = Anime::factory()->count(25)->create(['popularity' => 2]);
+
+        $component = Livewire::test(AnimeIndex::class);
+        $first = $component->viewData('animes');
+        $this->assertSame(26, $first->total());
+        $this->assertSame(2, $first->lastPage());
+        $this->assertSame($ranked->take(24)->modelKeys(), $first->getCollection()->modelKeys());
+
+        $second = $component->call('gotoPage', 2)->viewData('animes');
+        $this->assertSame(2, $second->currentPage());
+        $this->assertSame([$ranked->last()->id, $unranked->id], $second->getCollection()->modelKeys());
+        $this->assertSame($first->nextPageUrl(), $second->url(2));
+        $this->assertNull($second->nextPageUrl());
+
+        $empty = $component->call('gotoPage', 3)->viewData('animes');
+        $this->assertSame(26, $empty->total());
+        $this->assertSame([], $empty->items());
+    }
+
     public function test_displays_anime_in_results(): void
     {
         $anime = Anime::factory()->create(['title' => 'Naruto Shippuden']);

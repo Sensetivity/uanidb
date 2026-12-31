@@ -7,6 +7,7 @@ use App\Domain\AnimeImport\Enums\ImportStatusEnum;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CatalogIssueEnum;
+use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Filament\Pages\CatalogQuality;
 use App\Filament\Resources\ImportLogs\Pages\ListImportLogs;
 use App\Filament\Widgets\ImportStatus;
@@ -19,6 +20,7 @@ use App\Filament\Widgets\TranslationProgress;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\ImportLog;
+use App\Models\Person;
 use App\Models\User;
 use Filament\Pages\Dashboard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -96,6 +98,30 @@ class DashboardTest extends TestCase
 
         $pending->update(['details_synced_at' => now()]);
         $this->assertFalse(ProfileDetailsProgress::canView());
+    }
+
+    public function test_profile_progress_counts_each_eligible_person_once_across_voice_and_staff_roles(): void
+    {
+        $anime = Anime::factory()->create();
+        $character = Character::factory()->create();
+        $voice = ['anime_id' => $anime->id, 'language' => VoiceLanguageEnum::Japanese->value];
+        $both = Person::factory()->create(['details_synced_at' => now()]);
+        $anime->people()->attach($both, ['role' => 'Director']);
+        $anime->people()->attach($both, ['role' => 'Script']);
+        $anime->people()->attach(Person::factory()->create(), ['role' => 'Music']);
+        $character->voiceActors()->attach($both, $voice);
+        $character->voiceActors()->attach(Person::factory()->create(), $voice);
+
+        $character->voiceActors()->attach(Person::factory()->create(), [
+            'anime_id' => $anime->id, 'language' => VoiceLanguageEnum::English->value,
+        ]);
+        $character->voiceActors()->attach(Person::factory()->trashed()->create(), $voice);
+        $anime->people()->attach(Person::factory()->create(['mal_id' => null]), ['role' => 'Director']);
+        $anime->people()->attach(Person::factory()->create(), ['role' => 'Key Animation']);
+        Anime::factory()->trashed()->create()->people()->attach(Person::factory()->create(), ['role' => 'Director']);
+        Character::factory()->trashed()->create()->voiceActors()->attach(Person::factory()->create(), $voice);
+
+        Livewire::test(ProfileDetailsProgress::class)->assertSeeTextInOrder(['Люди', '33%', '1 із 3']);
     }
 
     public function test_recent_activity_shows_only_user_actions(): void

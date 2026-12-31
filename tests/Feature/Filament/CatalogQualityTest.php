@@ -153,6 +153,19 @@ class CatalogQualityTest extends TestCase
             ->assertActionDisabled(TestAction::make('fill')->table($running));
     }
 
+    public function test_missing_data_excludes_only_active_anime_awaiting_mal_when_including_trashed_records(): void
+    {
+        Anime::factory()->neverSynced()->create();
+        $deleted = Anime::factory()->neverSynced()->trashed()->create();
+        $manual = Anime::factory()->neverSynced()->create(['mal_id' => -1]);
+        $synced = Anime::factory()->recentlySynced()->create();
+
+        $missing = Anime::query()->withCatalogIssue(CatalogIssueEnum::Genres)->orderBy('id');
+
+        $this->assertSame([$manual->id, $synced->id], $missing->pluck('id')->all());
+        $this->assertSame([$deleted->id, $manual->id, $synced->id], $missing->withTrashed()->pluck('id')->all());
+    }
+
     public function test_only_incomplete_related_cards_are_selected_for_full_import(): void
     {
         Bus::fake(ImportAnimeJob::class);
