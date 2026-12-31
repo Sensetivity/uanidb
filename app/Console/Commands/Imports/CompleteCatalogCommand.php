@@ -6,8 +6,8 @@ use App\Console\Commands\Concerns\DisablesMemoryHogs;
 use App\Domain\AnimeImport\Actions\CompleteAnimeFromMalAction;
 use App\Domain\AnimeImport\Enums\CompletionResultEnum;
 use App\Domain\AnimeImport\Queries\CompletionQueue;
-use App\Domain\Catalog\Enums\AnimeRatingEnum;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use Illuminate\Console\Command;
 
 class CompleteCatalogCommand extends Command
@@ -31,7 +31,6 @@ class CompleteCatalogCommand extends Command
      */
     protected $signature = 'import:complete
         {--limit=500 : Maximum anime to fill per run}
-        {--max-id= : Only anime with an ID up to this one}
         {--dry-run : Show the queue without requests to MAL}';
 
     private bool $shouldStop = false;
@@ -41,82 +40,31 @@ class CompleteCatalogCommand extends Command
      */
     public function handle(CompletionQueue $queue, CompleteAnimeFromMalAction $complete): int
     {
-        foreach (['limit', 'max-id'] as $option) {
-            $value = $this->option($option);
-            if ($value !== null && (! ctype_digit((string) $value) || (int) $value < 1)) {
-                $this->error("--{$option} must be a positive integer.");
+        $limit = (string) $this->option('limit');
+        if (! ctype_digit($limit) || (int) $limit < 1) {
+            $this->error('--limit must be a positive integer.');
 
-                return self::INVALID;
+            return self::INVALID;
+        }
+
+        $this->info("Waiting for MAL data: {$queue->query()->count()}");
+
+        if ($this->option('dry-run')) {
+            foreach ($queue->query()->limit(self::PREVIEW)->pluck('title', 'mal_id') as $malId => $title) {
+                $this->line("{$malId}  {$title}");
             }
+
+            return self::SUCCESS;
         }
 
         $this->disableMemoryHogs();
-        $waiting = $queue->malIds($this->option('max-id') === null ? null : (int) $this->option('max-id'));
-        $this->info('Waiting for MAL data: ' . count($waiting));
-
-        if ($this->option('dry-run')) {
-            $titles = Anime::query()->whereIn('mal_id', array_slice($waiting, 0, self::PREVIEW))->pluck('title', 'mal_id');
-            foreach (array_slice($waiting, 0, self::PREVIEW) as $malId) {
-                $this->line("{$malId}  {$titles[$malId]}");
-            }
-
-            return self::SUCCESS;
-        }
-
-        if ($waiting === []) {
-            $this->info('Nothing to complete.');
-            $this->listLeftOut();
-
-            return self::SUCCESS;
-        }
-
-        return $this->fill($complete, $waiting, (int) $this->option('limit'));
-    }
-
-    /** @param list<int> $waiting */
-    private function fill(CompleteAnimeFromMalAction $complete, array $waiting, int $limit): int
-    {
         $this->trap(static fn (): array => [SIGINT, SIGTERM], function (): void {
             $this->shouldStop = true;
             $this->warn('Stopping after the current anime...');
         });
 
-        $counts = array_fill_keys(array_column(CompletionResultEnum::cases(), 'value'), 0);
-        $failedInARow = [];
-        $startedAt = microtime(true);
-
-        foreach (array_slice($waiting, 0, $limit) as $malId) {
-            $anime = Anime::query()->where('mal_id', $malId)->first();
-            // Someone may have imported or deleted it since the queue was built.
-            if (! $anime || $anime->last_synced_at !== null) {
-                continue;
-            }
-
-            $result = $complete->handle($anime);
-            $counts[$result->value]++;
-            $this->line("{$malId}  {$anime->title}: {$result->value}");
-
-            $failedInARow = $result === CompletionResultEnum::Failed ? [...$failedInARow, $malId] : [];
-            if ($this->shouldStop || count($failedInARow) >= self::MAX_FAILURES_IN_A_ROW) {
-                break;
-            }
-        }
-
-        $isOutage = count($failedInARow) >= self::MAX_FAILURES_IN_A_ROW;
-        if ($isOutage) {
-            // MAL is down, the anime are not to blame: otherwise three outages would remove them from the queue.
-            Anime::query()->whereIn('mal_id', $failedInARow)->where('failed_sync_count', '>', 0)->decrement('failed_sync_count');
-        }
-
-        $processed = array_sum($counts);
-        foreach ($counts as $name => $count) {
-            $this->line("{$name}: {$count}");
-        }
-        $this->line('Left: ' . (count($waiting) - $processed));
-        if ($processed > 0) {
-            $this->line(sprintf('Average time per anime: %.1f s', (microtime(true) - $startedAt) / $processed));
-        }
-        $this->listLeftOut();
+        $isOutage = $this->fill($queue->query()->limit((int) $limit), $complete);
+        $this->line("Left: {$queue->query()->count()}");
 
         if ($isOutage) {
             $this->error('Stopped after ' . self::MAX_FAILURES_IN_A_ROW . ' failures in a row. The next run will continue.');
@@ -127,21 +75,43 @@ class CompleteCatalogCommand extends Command
         return self::SUCCESS;
     }
 
-    private function listLeftOut(): void
+    /**
+     * @return bool Whether MAL stopped answering
+     */
+    private function fill(AnimeBuilder $waiting, CompleteAnimeFromMalAction $complete): bool
     {
-        $failed = Anime::query()->awaitingMal()->where('failed_sync_count', '>=', CompletionQueue::MAX_FAILURES)->count();
-        if ($failed > 0) {
-            $this->warn('Left out after ' . CompletionQueue::MAX_FAILURES . " failures: {$failed}. Import them one by one in the admin panel.");
+        $counts = $failedInARow = [];
+
+        foreach ($waiting->pluck('id') as $id) {
+            // Someone may have imported or deleted it since the queue was built.
+            $anime = Anime::query()->awaitingMal()->whereKey($id)->first();
+            if (! $anime) {
+                continue;
+            }
+
+            $result = $complete->handle($anime)->value;
+            $counts[$result] = ($counts[$result] ?? 0) + 1;
+            $this->line("{$anime->mal_id}  {$anime->title}: {$result}");
+
+            $failedInARow = $result === CompletionResultEnum::Failed->value ? [...$failedInARow, $id] : [];
+            if ($this->shouldStop || count($failedInARow) === self::MAX_FAILURES_IN_A_ROW) {
+                break;
+            }
         }
 
-        $adult = Anime::query()->awaitingMal()->where('rating', AnimeRatingEnum::Rx)->orderBy('id')->pluck('title', 'mal_id');
-        if ($adult->isEmpty()) {
-            return;
+        foreach ($counts as $result => $count) {
+            $this->line("{$result}: {$count}");
         }
 
-        $this->warn('Rated as hentai by MAL and left without data:');
-        foreach ($adult as $malId => $title) {
-            $this->line("{$malId}  {$title}");
+        if (count($failedInARow) < self::MAX_FAILURES_IN_A_ROW) {
+            return false;
         }
+
+        // MAL is down, the anime are not to blame: otherwise three outages would remove them from the queue.
+        Anime::query()->whereIn('id', $failedInARow)
+            ->where('failed_sync_count', '>', 0)
+            ->decrement('failed_sync_count');
+
+        return true;
     }
 }

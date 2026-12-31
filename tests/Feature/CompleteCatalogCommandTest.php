@@ -28,18 +28,15 @@ class CompleteCatalogCommandTest extends TestCase
 
     private AnimeDataProvider&MockInterface $provider;
 
-    public function test_adult_anime_gets_only_its_rating_and_is_listed(): void
+    public function test_adult_anime_gets_only_its_rating_and_leaves_the_queue(): void
     {
         $anime = Anime::factory()->neverSynced()->create(['mal_id' => 1, 'title' => 'Not for everyone', 'synopsis' => null]);
         $this->provider->shouldReceive('getAnime')->once()->with(1)->andReturn($this->dto(1, AnimeRatingEnum::Rx));
         $this->provider->shouldNotReceive('getAnimeEpisodes');
         $this->provider->shouldNotReceive('getAnimeCharacters');
 
-        $this->artisan('import:complete')
-            ->expectsOutputToContain('adult: 1')
-            ->expectsOutputToContain('1  Not for everyone')
-            ->assertSuccessful();
-        $this->artisan('import:complete')->expectsOutputToContain('Nothing to complete')->expectsOutputToContain('1  Not for everyone')->assertSuccessful();
+        $this->artisan('import:complete')->expectsOutputToContain('adult: 1')->expectsOutputToContain('Left: 0')->assertSuccessful();
+        $this->artisan('import:complete')->expectsOutputToContain('Waiting for MAL data: 0')->assertSuccessful();
 
         $anime->refresh();
         $this->assertSame([AnimeRatingEnum::Rx, null, null, false, 0], [
@@ -63,13 +60,6 @@ class CompleteCatalogCommandTest extends TestCase
         $this->assertSame([1, 1, 1], [$anime->episodes()->count(), $anime->characters()->count(), $anime->externalIds()->count()]);
         $this->assertFalse(Anime::query()->awaitingSources()->exists());
         Queue::assertNothingPushed();
-    }
-
-    public function test_anime_that_failed_too_often_are_counted(): void
-    {
-        Anime::factory()->neverSynced()->create(['failed_sync_count' => 3]);
-
-        $this->artisan('import:complete')->expectsOutputToContain('Left out after 3 failures: 1')->assertSuccessful();
     }
 
     public function test_deferred_mark_is_removed_when_mal_does_not_answer(): void
@@ -157,21 +147,19 @@ class CompleteCatalogCommandTest extends TestCase
             ->create(['mal_id' => $malId, 'status' => AnimeStatusEnum::FINISHED, 'popularity' => null, 'rating' => null, ...$data]);
         $add(1);
         $add(2, ['status' => AnimeStatusEnum::AIRING]);
-        $last = $add(3);
+        $add(3);
         $add(4, ['failed_sync_count' => 3]);
         $add(5, ['rating' => AnimeRatingEnum::Rx]);
         $add(6, ['last_synced_at' => now()]);
         $add(7, ['failed_sync_count' => 2, 'rating' => AnimeRatingEnum::R]);
-        $queue = app(CompletionQueue::class);
 
-        $this->assertSame([2, 7, 3, 1], $queue->malIds());
-        $this->assertSame([2, 3, 1], $queue->malIds($last->id));
+        $this->assertSame([2, 7, 3, 1], app(CompletionQueue::class)->query()->pluck('mal_id')->all());
     }
 
-    public function test_rejects_wrong_options(): void
+    public function test_rejects_a_wrong_limit(): void
     {
         $this->artisan('import:complete', ['--limit' => '0'])->assertExitCode(Command::INVALID);
-        $this->artisan('import:complete', ['--max-id' => 'last'])->assertExitCode(Command::INVALID);
+        $this->artisan('import:complete', ['--limit' => 'all'])->assertExitCode(Command::INVALID);
     }
 
     public function test_unknown_mal_id_is_not_an_outage(): void
