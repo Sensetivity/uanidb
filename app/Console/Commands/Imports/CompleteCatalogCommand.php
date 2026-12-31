@@ -9,13 +9,11 @@ use App\Domain\AnimeImport\Queries\CompletionQueue;
 use App\Domain\Catalog\Enums\AnimeRatingEnum;
 use App\Models\Anime;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 class CompleteCatalogCommand extends Command
 {
     use DisablesMemoryHogs;
 
-    private const string CATALOG = 'offline-database/anime-offline-database.jsonl';
     private const int MAX_FAILURES_IN_A_ROW = 5;
     private const int PREVIEW = 20;
 
@@ -52,15 +50,8 @@ class CompleteCatalogCommand extends Command
             }
         }
 
-        $path = Storage::disk('local')->path(self::CATALOG);
-        if (! is_file($path)) {
-            $this->error("Cannot read {$path}");
-
-            return self::FAILURE;
-        }
-
         $this->disableMemoryHogs();
-        $waiting = $queue->malIds($path, $this->option('max-id') === null ? null : (int) $this->option('max-id'));
+        $waiting = $queue->malIds($this->option('max-id') === null ? null : (int) $this->option('max-id'));
         $this->info('Waiting for MAL data: ' . count($waiting));
 
         if ($this->option('dry-run')) {

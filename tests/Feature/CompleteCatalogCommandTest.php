@@ -18,7 +18,6 @@ use App\Domain\Catalog\Enums\ExternalIdSourceEnum;
 use App\Models\Anime;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use Symfony\Component\Console\Command\Command;
 use Tests\TestCase;
@@ -26,8 +25,6 @@ use Tests\TestCase;
 class CompleteCatalogCommandTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const string FILE = 'offline-database/anime-offline-database.jsonl';
 
     private AnimeDataProvider&MockInterface $provider;
 
@@ -89,19 +86,19 @@ class CompleteCatalogCommandTest extends TestCase
 
     public function test_dry_run_shows_the_queue_without_requests(): void
     {
-        Anime::factory()->neverSynced()->count(21)->sequence(fn ($sequence): array => ['mal_id' => $sequence->index + 1, 'title' => 'Title ' . ($sequence->index + 1) . '.'])->create();
+        Anime::factory()->neverSynced()->count(21)->sequence(fn ($sequence): array => ['mal_id' => $sequence->index + 1, 'title' => 'Title ' . ($sequence->index + 1) . '.', 'status' => AnimeStatusEnum::FINISHED])->create();
         $this->provider->shouldNotReceive('getAnime');
 
         $this->artisan('import:complete', ['--dry-run' => true])
             ->expectsOutputToContain('Waiting for MAL data: 21')
-            ->expectsOutputToContain('Title 20.')
-            ->doesntExpectOutputToContain('Title 21.')
+            ->expectsOutputToContain('Title 2.')
+            ->doesntExpectOutputToContain('Title 1.')
             ->assertSuccessful();
     }
 
     public function test_five_failures_in_a_row_stop_the_command(): void
     {
-        Anime::factory()->neverSynced()->count(12)->sequence(fn ($sequence): array => ['mal_id' => $sequence->index + 1])->create();
+        Anime::factory()->neverSynced()->count(12)->sequence(fn ($sequence): array => ['mal_id' => 12 - $sequence->index])->create(['status' => AnimeStatusEnum::FINISHED]);
         $this->provider->shouldReceive('getAnime')->times(10)->andReturnUsing(
             fn (int $malId): AnimeDto => $malId === 5 ? $this->dto(5) : throw new AnimeDataProviderException('Timeout'),
         );
@@ -115,7 +112,7 @@ class CompleteCatalogCommandTest extends TestCase
 
     public function test_next_run_continues_with_unfilled_anime(): void
     {
-        Anime::factory()->neverSynced()->count(3)->sequence(['mal_id' => 1], ['mal_id' => 2], ['mal_id' => 3])->create();
+        Anime::factory()->neverSynced()->count(3)->sequence(['mal_id' => 3], ['mal_id' => 2], ['mal_id' => 1])->create(['status' => AnimeStatusEnum::FINISHED]);
         $this->provider->shouldReceive('getAnime')->times(3)->andReturnUsing(fn (int $malId): AnimeDto => $this->dto($malId));
         $this->allowDetails();
 
@@ -154,34 +151,27 @@ class CompleteCatalogCommandTest extends TestCase
         $this->artisan('import:complete')->expectsOutputToContain('completed: 6')->assertSuccessful();
     }
 
-    public function test_queue_starts_with_the_best_rated_and_leaves_out_what_cannot_be_filled(): void
+    public function test_queue_starts_with_airing_and_new_anime_and_leaves_out_what_cannot_be_filled(): void
     {
-        $add = fn (int $malId, array $data = []): Anime => Anime::factory()->neverSynced()->create(['mal_id' => $malId, ...$data]);
+        $add = fn (int $malId, array $data = []): Anime => Anime::factory()->neverSynced()
+            ->create(['mal_id' => $malId, 'status' => AnimeStatusEnum::FINISHED, 'popularity' => null, 'rating' => null, ...$data]);
         $add(1);
-        $add(2);
+        $add(2, ['status' => AnimeStatusEnum::AIRING]);
         $last = $add(3);
-        $add(4);
-        $add(5, ['failed_sync_count' => 3]);
-        $add(6, ['rating' => AnimeRatingEnum::Rx]);
-        $add(7);
-        $add(8, ['last_synced_at' => now()]);
-        $add(9, ['failed_sync_count' => 2, 'rating' => AnimeRatingEnum::R]);
-        $this->file([2 => 7.0, 3 => 6.99, 4 => 8.5, 7 => 9.0, 8 => 9.9], hentai: [7]);
+        $add(4, ['failed_sync_count' => 3]);
+        $add(5, ['rating' => AnimeRatingEnum::Rx]);
+        $add(6, ['last_synced_at' => now()]);
+        $add(7, ['failed_sync_count' => 2, 'rating' => AnimeRatingEnum::R]);
         $queue = app(CompletionQueue::class);
-        $path = Storage::disk('local')->path(self::FILE);
 
-        $this->assertSame([4, 2, 1, 3, 9], $queue->malIds($path));
-        $this->assertSame([4, 2], $queue->malIds($path, limit: 2));
-        $this->assertSame([2, 1, 3], $queue->malIds($path, maxId: $last->id));
+        $this->assertSame([2, 7, 3, 1], $queue->malIds());
+        $this->assertSame([2, 3, 1], $queue->malIds($last->id));
     }
 
-    public function test_rejects_wrong_options_and_a_missing_file(): void
+    public function test_rejects_wrong_options(): void
     {
         $this->artisan('import:complete', ['--limit' => '0'])->assertExitCode(Command::INVALID);
         $this->artisan('import:complete', ['--max-id' => 'last'])->assertExitCode(Command::INVALID);
-
-        Storage::disk('local')->delete(self::FILE);
-        $this->artisan('import:complete')->expectsOutputToContain('anime-offline-database.jsonl')->assertFailed();
     }
 
     public function test_unknown_mal_id_is_not_an_outage(): void
@@ -199,8 +189,6 @@ class CompleteCatalogCommandTest extends TestCase
         parent::setUp();
 
         Queue::fake();
-        Storage::fake('local');
-        $this->file([]);
         $this->provider = $this->mock(AnimeDataProvider::class);
         $this->provider->shouldReceive('getAnimeStaff', 'getAnimeVideos')->andReturn([])->byDefault();
     }
@@ -213,24 +201,5 @@ class CompleteCatalogCommandTest extends TestCase
     private function dto(int $malId, AnimeRatingEnum $rating = AnimeRatingEnum::Pg13): AnimeDto
     {
         return new AnimeDto($malId, "Anime {$malId}", AnimeTypeEnum::TV, synopsis: 'Synopsis', status: AnimeStatusEnum::FINISHED, rating: $rating);
-    }
-
-    /**
-     * @param array<int, float> $scores Median scores by MAL ID
-     * @param list<int> $hentai
-     */
-    private function file(array $scores, array $hentai = []): void
-    {
-        $lines = ['{"lastUpdate":"2026-07-04"}'];
-        foreach ($scores as $malId => $score) {
-            $lines[] = json_encode([
-                'sources' => ["https://myanimelist.net/anime/{$malId}"],
-                'title' => "Anime {$malId}",
-                'score' => ['median' => $score],
-                'tags' => in_array($malId, $hentai, true) ? ['hentai'] : [],
-            ], JSON_THROW_ON_ERROR);
-        }
-
-        Storage::disk('local')->put(self::FILE, implode("\n", $lines));
     }
 }
