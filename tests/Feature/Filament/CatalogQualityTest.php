@@ -34,6 +34,23 @@ class CatalogQualityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_airing_and_popular_anime_come_first_until_another_column_is_chosen(): void
+    {
+        $create = fn (string $title, AnimeStatusEnum $status, ?int $rank): Anime => Anime::factory()->recentlySynced()
+            ->create(['title' => $title, 'status' => $status, 'popularity' => $rank]);
+        $unranked = $create('A', AnimeStatusEnum::FINISHED, null);
+        $popular = $create('B', AnimeStatusEnum::FINISHED, 1);
+        $airing = $create('C', AnimeStatusEnum::AIRING, 900);
+        $airingPopular = $create('D', AnimeStatusEnum::AIRING, 50);
+        $obscure = $create('E', AnimeStatusEnum::NOT_YET_AIRED, 20000);
+
+        Livewire::test(CatalogQuality::class)
+            ->set('issue', CatalogIssueEnum::Genres->value)
+            ->assertCanSeeTableRecords([$airingPopular, $airing, $popular, $obscure, $unranked], inOrder: true)
+            ->sortTable('title')
+            ->assertCanSeeTableRecords([$unranked, $popular, $airing, $airingPopular, $obscure], inOrder: true);
+    }
+
     public function test_anime_not_filled_from_mal_is_only_among_the_cards_to_import(): void
     {
         $basic = Anime::factory()->neverSynced()->airing()->create([

@@ -39,7 +39,7 @@ class CatalogQuality extends Page implements HasTable
     protected static string|UnitEnum|null $navigationGroup = 'Контент';
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
     protected static ?int $navigationSort = 2;
-    protected ?string $subheading = 'Оберіть категорію, потім позначте картки для оновлення. Незаповнені картки не входять до підрахунків відсутніх даних.';
+    protected ?string $subheading = 'Оберіть категорію, потім позначте картки для оновлення. Спочатку йдуть аніме, які виходять зараз, далі — найпопулярніші. Незаповнені картки не входять до підрахунків відсутніх даних.';
     protected static ?string $title = 'Центр якості';
     protected string $view = 'filament.pages.catalog-quality';
 
@@ -65,7 +65,7 @@ class CatalogQuality extends Page implements HasTable
             ->query(fn (): AnimeBuilder => app(CatalogIssuesQuery::class)->forIssue($this->currentIssue())->with('media'))
             ->heading(fn (): string => $this->currentIssue()->label())
             ->description(fn (): string => $this->currentIssue()->description())
-            ->defaultSort('id', 'desc')
+            ->defaultSort(fn (AnimeBuilder $query): AnimeBuilder => $query->orderByWorkPriority())
             ->searchPlaceholder('Назва або MAL ID')
             ->emptyStateHeading('Карток не знайдено')
             ->emptyStateDescription('Перевірте іншу категорію або змініть умови пошуку.')
