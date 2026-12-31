@@ -157,6 +157,16 @@ class AnimeBuilder extends Builder
             ->orderBy('animes.popularity', $direction === 'desc' ? 'asc' : 'desc');
     }
 
+    /**
+     * What to work on first: anime on air now, then the most popular ones, then the newest records.
+     */
+    public function orderByWorkPriority(): self
+    {
+        return $this->orderByRaw('case when animes.status = ? then 0 else 1 end', [AnimeStatusEnum::AIRING->value])
+            ->orderByPopularity()
+            ->orderByDesc('animes.id');
+    }
+
     public function relatedPlaceholders(): self
     {
         return $this->where('type', AnimeTypeEnum::UNKNOWN)
