@@ -3,6 +3,7 @@
 namespace App\Filament\Actions;
 
 use App\Domain\AnimeImport\Jobs\ImportProfileDetailsJob;
+use App\Filament\Concerns\LeavesEditForm;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
@@ -13,9 +14,16 @@ use Filament\Support\Icons\Heroicon;
 
 class UpdateProfileDetailsAction extends Action
 {
+    use LeavesEditForm;
+
     public static function getDefaultName(): ?string
     {
         return 'updateDetails';
+    }
+
+    public function onEditPage(): static
+    {
+        return $this->leaveEditForm('Заповняться лише порожні поля.');
     }
 
     protected function setUp(): void

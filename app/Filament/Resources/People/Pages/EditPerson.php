@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\Pages;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Concerns\SavesUploadedImage;
 use App\Filament\Resources\People\PersonResource;
 use Filament\Actions\DeleteAction;
@@ -19,6 +20,7 @@ class EditPerson extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            UpdateProfileDetailsAction::make()->onEditPage(),
             ViewAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),

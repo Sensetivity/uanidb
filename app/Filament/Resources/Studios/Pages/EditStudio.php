@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Studios\Pages;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Resources\Studios\StudioResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -16,6 +17,7 @@ class EditStudio extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            UpdateProfileDetailsAction::make()->onEditPage(),
             ViewAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),

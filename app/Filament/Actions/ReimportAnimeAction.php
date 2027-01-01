@@ -3,15 +3,23 @@
 namespace App\Filament\Actions;
 
 use App\Domain\AnimeImport\Actions\DispatchAnimeImportAction;
+use App\Filament\Concerns\LeavesEditForm;
 use App\Models\Anime;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 
 class ReimportAnimeAction extends Action
 {
+    use LeavesEditForm;
+
     public static function getDefaultName(): ?string
     {
         return 'reimport';
+    }
+
+    public function onEditPage(): static
+    {
+        return $this->leaveEditForm('Імпорт може перезаписати ручні правки.');
     }
 
     protected function setUp(): void

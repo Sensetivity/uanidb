@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Animes\Pages;
 
 use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
+use App\Filament\Actions\ReimportAnimeAction;
 use App\Filament\Concerns\CountsRelationTabs;
 use App\Filament\Concerns\SavesUploadedImage;
 use App\Filament\Resources\Animes\AnimeResource;
@@ -40,6 +41,7 @@ class EditAnime extends EditRecord
                         ->success()
                         ->send();
                 }),
+            ReimportAnimeAction::make()->onEditPage(),
             ViewAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),

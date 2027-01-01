@@ -6,6 +6,7 @@ use App\Domain\AnimeImport\Jobs\ImportProfileDetailsJob;
 use App\Models\Character;
 use App\Models\Episode;
 use App\Models\Person;
+use App\Models\Studio;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -30,8 +31,8 @@ class UpdateProfileDetailsBulkAction extends BulkAction
             ->modalDescription('Заповняться лише порожні поля. Записи без MAL ID буде пропущено.')
             ->modalSubmitActionLabel('Оновити')
             ->action(function (Collection $records): void {
-                /** @var Collection<int, Character|Person|Episode> $records */
-                $available = $records->filter(fn (Character|Person|Episode $record): bool => ! $record->trashed() && $record->mal_id > 0);
+                /** @var Collection<int, Character|Person|Episode|Studio> $records */
+                $available = $records->filter(fn (Character|Person|Episode|Studio $record): bool => ! $record->trashed() && $record->mal_id > 0);
 
                 if ($available->isEmpty()) {
                     Notification::make()->title('Немає доступних записів для оновлення')->warning()->send();

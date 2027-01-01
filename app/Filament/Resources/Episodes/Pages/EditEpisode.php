@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Episodes\Pages;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Resources\Episodes\EpisodeResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -15,6 +16,7 @@ class EditEpisode extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            UpdateProfileDetailsAction::make()->onEditPage(),
             DeleteAction::make(),
             ForceDeleteAction::make(),
             RestoreAction::make(),

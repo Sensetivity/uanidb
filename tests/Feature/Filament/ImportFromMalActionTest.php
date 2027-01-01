@@ -9,6 +9,8 @@ use App\Domain\AnimeImport\Jobs\ImportEpisodesJob;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Filament\Actions\BatchImportFromMalAction;
 use App\Filament\Actions\ImportFromMalAction;
+use App\Filament\Resources\Animes\AnimeResource;
+use App\Filament\Resources\Animes\Pages\EditAnime;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
 use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
@@ -61,6 +63,21 @@ class ImportFromMalActionTest extends TestCase
         $this->assertSame($anime->id, $log->anime_id);
         $this->assertSame($anime->mal_id, $log->mal_id);
         $this->assertSame($this->admin->id, $log->user_id);
+    }
+
+    public function test_anime_update_from_the_edit_page_leaves_the_form_that_will_become_outdated(): void
+    {
+        Bus::fake(ImportAnimeJob::class);
+        $anime = Anime::factory()->create();
+
+        Livewire::test(EditAnime::class, ['record' => $anime->id])
+            ->mountAction('reimport')
+            ->assertMountedActionModalSee('Імпорт може перезаписати ручні правки. Незбережені зміни у формі пропадуть.')
+            ->callMountedAction()
+            ->assertNotified('Оновлення з MAL поставлено в чергу')
+            ->assertRedirect(AnimeResource::getUrl('view', ['record' => $anime]));
+
+        Bus::assertDispatched(ImportAnimeJob::class);
     }
 
     public function test_batch_import_accepts_addresses_and_reports_unrecognized_entries(): void

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Studios\Tables;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
+use App\Filament\Actions\UpdateProfileDetailsBulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -48,10 +50,12 @@ class StudiosTable
             ->recordActions([
                 ViewAction::make()->iconButton()->tooltip('Переглянути'),
                 EditAction::make()->iconButton()->tooltip('Редагувати'),
+                UpdateProfileDetailsAction::make()->iconButton(),
                 RestoreAction::make()->iconButton()->tooltip('Відновити'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    UpdateProfileDetailsBulkAction::make(),
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                     RestoreBulkAction::make(),

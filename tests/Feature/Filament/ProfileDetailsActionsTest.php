@@ -10,12 +10,17 @@ use App\Domain\AnimeImport\ProfileDetailsImporter;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\DatePrecisionEnum;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
+use App\Filament\Resources\Characters\Pages\EditCharacter;
 use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\Pages\ViewCharacter;
+use App\Filament\Resources\Episodes\Pages\EditEpisode;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Filament\Resources\Episodes\Pages\ViewEpisode;
+use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
+use App\Filament\Resources\Studios\Pages\EditStudio;
+use App\Filament\Resources\Studios\Pages\ListStudios;
 use App\Filament\Resources\Studios\Pages\ViewStudio;
 use App\Models\Anime;
 use App\Models\Character;
@@ -25,6 +30,7 @@ use App\Models\Studio;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
+use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -36,6 +42,17 @@ class ProfileDetailsActionsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @return array<string, array{class-string<Model>, class-string}> */
+    public static function editPageProvider(): array
+    {
+        return [
+            'character' => [Character::class, EditCharacter::class],
+            'episode' => [Episode::class, EditEpisode::class],
+            'person' => [Person::class, EditPerson::class],
+            'studio' => [Studio::class, EditStudio::class],
+        ];
+    }
+
     /** @return array<string, array{class-string<Model>, class-string, class-string}> */
     public static function pageProvider(): array
     {
@@ -43,6 +60,7 @@ class ProfileDetailsActionsTest extends TestCase
             'character' => [Character::class, ListCharacters::class, ViewCharacter::class],
             'episode' => [Episode::class, ListEpisodes::class, ViewEpisode::class],
             'person' => [Person::class, ListPeople::class, ViewPerson::class],
+            'studio' => [Studio::class, ListStudios::class, ViewStudio::class],
         ];
     }
 
@@ -124,6 +142,29 @@ class ProfileDetailsActionsTest extends TestCase
         Livewire::test(ViewStudio::class, ['record' => $manual->getKey()])->assertActionHidden('updateDetails');
 
         Bus::assertDispatched(ImportProfileDetailsJob::class, fn (ImportProfileDetailsJob $job): bool => $studio->is($job->record));
+    }
+
+    /**
+     * @param class-string<Model> $model
+     * @param class-string<EditRecord> $editPage
+     */
+    #[DataProvider('editPageProvider')]
+    public function test_update_from_the_edit_page_leaves_the_form_that_will_become_outdated(string $model, string $editPage): void
+    {
+        Bus::fake(ImportProfileDetailsJob::class);
+        $record = $model::factory()->create();
+        $manual = $model::factory()->create(['mal_id' => null]);
+
+        Livewire::test($editPage, ['record' => $record->getKey()])
+            ->mountAction('updateDetails')
+            ->assertMountedActionModalSee('Незбережені зміни у формі пропадуть.')
+            ->callMountedAction()
+            ->assertNotified()
+            ->assertRedirect($editPage::getResource()::getUrl('view', ['record' => $record]));
+        Livewire::test($editPage, ['record' => $manual->getKey()])->assertActionHidden('updateDetails');
+
+        Bus::assertDispatchedTimes(ImportProfileDetailsJob::class, 1);
+        Bus::assertDispatched(ImportProfileDetailsJob::class, fn (ImportProfileDetailsJob $job): bool => $record->is($job->record));
     }
 
     /**

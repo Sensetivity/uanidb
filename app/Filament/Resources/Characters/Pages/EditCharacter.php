@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Characters\Pages;
 
+use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Concerns\SavesUploadedImage;
 use App\Filament\Resources\Characters\CharacterResource;
 use Filament\Actions\DeleteAction;
@@ -19,6 +20,7 @@ class EditCharacter extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            UpdateProfileDetailsAction::make()->onEditPage(),
             ViewAction::make(),
             DeleteAction::make(),
             ForceDeleteAction::make(),
