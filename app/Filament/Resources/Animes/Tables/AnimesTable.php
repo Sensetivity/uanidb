@@ -76,7 +76,7 @@ class AnimesTable
                     ->state(fn (Anime $record): ?string => $record->premiereSeasons->first()?->name)
                     ->placeholder('—')
                     ->tooltip(fn (Anime $record): ?string => implode(' · ', array_filter([
-                        $record->aired_from?->format('d M Y'),
+                        $record->aired_from?->format('d.m.Y'),
                         ($schedule = $record->broadcastSchedule())
                             ? "{$schedule['kyiv']} (Київ) / {$schedule['japan']} (Японія)"
                             : $record->broadcast,

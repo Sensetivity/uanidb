@@ -51,7 +51,7 @@ class ImportLogResourceTest extends TestCase
 
         Livewire::test(ListImportLogs::class)
             ->assertCanSeeTableRecords([$log, $long])
-            ->assertSee('24.12 02:26:42')
+            ->assertSee('24.12 04:26:42')
             ->assertSee('8 с')
             ->assertSee('1 хв 4 с');
     }

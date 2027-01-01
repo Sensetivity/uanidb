@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Domain\UkrainianData\Contracts\GlassMoonApi;
 use App\Integrations\GlassMoon\LaravelGlassMoonApi;
 use App\Integrations\GlassMoon\SaloonGlassMoonApi;
+use Filament\Schemas\Schema;
+use Filament\Support\Facades\FilamentTimezone;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
@@ -20,6 +23,15 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('vendor.pagination.tailwind');
         Paginator::defaultSimpleView('vendor.pagination.tailwind');
+
+        // The database keeps UTC, the admin panel shows local time.
+        FilamentTimezone::set('Europe/Kyiv');
+        Table::configureUsing(static fn (Table $table): Table => $table
+            ->defaultDateDisplayFormat('d.m.Y')
+            ->defaultDateTimeDisplayFormat('d.m.Y H:i:s'));
+        Schema::configureUsing(static fn (Schema $schema): Schema => $schema
+            ->defaultDateDisplayFormat('d.m.Y')
+            ->defaultDateTimeDisplayFormat('d.m.Y H:i:s'));
 
         if ($this->app->environment('local')) {
             Model::shouldBeStrict();

@@ -18,6 +18,7 @@ use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Enums\Width;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -46,7 +47,7 @@ class CreateDescriptionBatch extends Page implements HasTable
 
         return 'Позначте до ' . CreateBatchAction::MAX_SIZE . ' аніме й створіть партію. ' . ($countedAt === null
             ? 'Джерела ще не пораховано: натисніть «Перерахувати джерела».'
-            : 'Джерела пораховано ' . Carbon::parse($countedAt)->format('d.m.Y H:i') . '.');
+            : 'Джерела пораховано ' . Carbon::parse($countedAt)->timezone(FilamentTimezone::get())->format('d.m.Y H:i') . '.');
     }
 
     public function table(Table $table): Table

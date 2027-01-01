@@ -126,6 +126,14 @@ class EpisodeResourceTest extends TestCase
             ->assertNotNotified();
     }
 
+    public function test_dates_are_shown_in_the_ukrainian_format(): void
+    {
+        $episode = Episode::factory()->create(['aired' => '2006-10-06']);
+
+        Livewire::test(ListEpisodes::class)->assertTableColumnFormattedStateSet('aired', '06.10.2006', $episode);
+        Livewire::test(ViewEpisode::class, ['record' => $episode->id])->assertSee('06.10.2006');
+    }
+
     public function test_edit_page_renders(): void
     {
         $episode = Episode::factory()->create();
