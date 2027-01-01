@@ -4,8 +4,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\ExternalIdSourceEnum;
-use App\Filament\Resources\Animes\AnimeResource;
-use App\Models\Anime;
+use App\Filament\Concerns\ManagesAnimeRecords;
 use App\Models\AnimeExternalId;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -21,6 +20,8 @@ use Illuminate\Validation\Rules\Unique;
 
 class ExternalIdsRelationManager extends RelationManager
 {
+    use ManagesAnimeRecords;
+
     protected static ?string $modelLabel = 'ID';
     protected static ?string $pluralModelLabel = 'ID';
     protected static string $relationship = 'externalIds';
@@ -87,14 +88,6 @@ class ExternalIdsRelationManager extends RelationManager
                     ->modalHeading('Видалити ID?')
                     ->authorize(fn (): bool => $this->canManage()),
             ]);
-    }
-
-    private function canManage(): bool
-    {
-        /** @var Anime $anime */
-        $anime = $this->getOwnerRecord();
-
-        return ! $this->isReadOnly() && ! $anime->trashed() && AnimeResource::canEdit($anime);
     }
 
     /**

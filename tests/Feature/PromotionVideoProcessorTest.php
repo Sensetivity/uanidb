@@ -31,6 +31,23 @@ class PromotionVideoProcessorTest extends TestCase
         $this->assertDatabaseHas('promotion_videos', ['id' => $promotionVideo->id]);
     }
 
+    public function test_manual_video_survives_an_import_with_its_title(): void
+    {
+        $anime = Anime::factory()->create();
+        $anime->promotionVideos()->createMany([
+            ['title' => 'Мій трейлер', 'video_url' => 'https://www.youtube.com/watch?v=aaaaaaaaaaa', 'is_manual' => true],
+            ['title' => 'Моє відео', 'video_url' => 'https://www.youtube.com/watch?v=bbbbbbbbbbb', 'is_manual' => true],
+            ['title' => 'Old PV', 'video_url' => 'https://www.youtube.com/watch?v=ccccccccccc'],
+        ]);
+
+        (new PromotionVideoProcessor())->sync($anime, $this->makeDto([
+            new PromotionVideoDto(title: 'PV 1', videoUrl: 'https://www.youtube.com/watch?v=aaaaaaaaaaa'),
+            new PromotionVideoDto(title: 'PV 2', videoUrl: 'https://www.youtube.com/watch?v=ddddddddddd'),
+        ]));
+
+        $this->assertEquals(['Мій трейлер' => 1, 'Моє відео' => 1, 'PV 2' => 0], DB::table('promotion_videos')->pluck('is_manual', 'title')->all());
+    }
+
     public function test_sync_creates_promotion_videos(): void
     {
         $anime = Anime::factory()->create();

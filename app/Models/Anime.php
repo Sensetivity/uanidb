@@ -341,7 +341,7 @@ class Anime extends BaseModel implements HasMedia
     public function people(): BelongsToMany
     {
         return $this->belongsToMany(Person::class, 'anime_person')
-            ->withPivot('role')
+            ->withPivot('id', 'role', 'is_manual')
             ->withTimestamps();
     }
 

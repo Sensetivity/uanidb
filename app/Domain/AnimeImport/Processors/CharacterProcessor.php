@@ -64,7 +64,7 @@ class CharacterProcessor implements RelationProcessor
             }
         }
 
-        DB::table('character_voice')->where('anime_id', $anime->id)
+        DB::table('character_voice')->where('anime_id', $anime->id)->where('is_manual', false)
             ->whereNotIn('character_id', $preserveVoices)->delete();
         foreach (array_chunk($voices, 500) as $rows) {
             DB::table('character_voice')->insertOrIgnore($rows);

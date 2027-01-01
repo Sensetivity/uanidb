@@ -17,6 +17,19 @@ class StaffProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_manual_role_survives_an_import_and_stays_manual(): void
+    {
+        $anime = Anime::factory()->create();
+        $person = Person::factory()->create(['mal_id' => 1]);
+        $anime->people()->attach($person, ['role' => 'Director', 'is_manual' => true]);
+        $anime->people()->attach($person, ['role' => 'Script', 'is_manual' => true]);
+        $anime->people()->attach($person, ['role' => 'Music']);
+
+        (new StaffProcessor())->sync($anime, $this->makeDto([new PersonDto(malId: 1, name: 'Person', positions: ['Director', 'Storyboard'])]));
+
+        $this->assertEquals(['Director' => 1, 'Script' => 1, 'Storyboard' => 0], DB::table('anime_person')->pluck('is_manual', 'role')->all());
+    }
+
     public function test_refresh_replaces_roles_only_with_data(): void
     {
         $anime = Anime::factory()->create();

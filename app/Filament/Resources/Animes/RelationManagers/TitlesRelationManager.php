@@ -5,8 +5,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\PrimaryTitle;
-use App\Filament\Resources\Animes\AnimeResource;
-use App\Models\Anime;
+use App\Filament\Concerns\ManagesAnimeRecords;
 use App\Models\AnimeTitle;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -25,6 +24,8 @@ use Illuminate\Validation\Rules\Unique;
 
 class TitlesRelationManager extends RelationManager
 {
+    use ManagesAnimeRecords;
+
     protected static ?string $modelLabel = 'назву';
     protected static ?string $pluralModelLabel = 'назви';
     protected static string $relationship = 'titles';
@@ -112,13 +113,5 @@ class TitlesRelationManager extends RelationManager
                     ->modalHeading('Видалити назву?')
                     ->authorize(fn (): bool => $this->canManage()),
             ]);
-    }
-
-    private function canManage(): bool
-    {
-        /** @var Anime $anime */
-        $anime = $this->getOwnerRecord();
-
-        return ! $this->isReadOnly() && ! $anime->trashed() && AnimeResource::canEdit($anime);
     }
 }

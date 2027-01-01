@@ -74,7 +74,7 @@ class Person extends BaseModel implements HasMedia
     public function animes(): BelongsToMany
     {
         return $this->belongsToMany(Anime::class, 'anime_person')
-            ->withPivot('id', 'role')
+            ->withPivot('id', 'role', 'is_manual')
             ->withTimestamps();
     }
 
@@ -160,7 +160,7 @@ class Person extends BaseModel implements HasMedia
     public function voicedCharacters(): BelongsToMany
     {
         return $this->belongsToMany(Character::class, 'character_voice', 'person_id', 'character_id')
-            ->withPivot('id', 'anime_id', 'language')
+            ->withPivot('id', 'anime_id', 'language', 'is_manual')
             ->withTimestamps();
     }
 

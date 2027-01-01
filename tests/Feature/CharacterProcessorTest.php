@@ -20,6 +20,25 @@ class CharacterProcessorTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_manual_voice_survives_an_import_and_stays_manual(): void
+    {
+        $anime = Anime::factory()->create();
+        $character = Character::factory()->create(['mal_id' => 1]);
+        $person = Person::factory()->create(['mal_id' => 2]);
+        $character->voiceActors()->attach($person, ['anime_id' => $anime->id, 'language' => 'Japanese', 'is_manual' => true]);
+        $character->voiceActors()->attach($person, ['anime_id' => $anime->id, 'language' => 'Korean', 'is_manual' => true]);
+        $character->voiceActors()->attach($person, ['anime_id' => $anime->id, 'language' => 'French']);
+
+        (new CharacterProcessor())->sync($anime, $this->makeDto([
+            new CharacterDto(malId: 1, name: 'Character', voiceActors: [
+                new VoiceActorDto(malId: 2, name: 'Person'),
+                new VoiceActorDto(malId: 2, name: 'Person', language: 'English'),
+            ]),
+        ]));
+
+        $this->assertEquals(['English' => 0, 'Japanese' => 1, 'Korean' => 1], DB::table('character_voice')->orderBy('language')->pluck('is_manual', 'language')->all());
+    }
+
     public function test_partial_cast_refresh_keeps_voices_only_for_characters_without_new_voices(): void
     {
         $anime = Anime::factory()->create();

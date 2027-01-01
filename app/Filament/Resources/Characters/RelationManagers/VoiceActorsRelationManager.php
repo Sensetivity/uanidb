@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Characters\RelationManagers;
 
 use App\Domain\Catalog\Enums\VoiceLanguageEnum;
+use App\Filament\Concerns\MarksManualRecords;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
+use App\Filament\Resources\Characters\Schemas\VoiceRoleFields;
 use App\Models\Anime;
 use App\Models\Person;
 use Filament\Actions\AttachAction;
@@ -18,9 +20,12 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class VoiceActorsRelationManager extends RelationManager
 {
+    use MarksManualRecords;
+
     protected static string $relationship = 'voiceActors';
     protected static ?string $title = 'Актори озвучення';
 
@@ -45,6 +50,7 @@ class VoiceActorsRelationManager extends RelationManager
             // One row per role, so detaching removes only that role.
             ->allowDuplicates()
             ->recordTitleAttribute('name')
+            ->description('Оновлення з MAL змінює лише записи з джерелом «MAL»: видалені з’являться знову. Додані вами залишаться.')
             ->columns([
                 ImageColumn::make('photo')
                     ->label('')
@@ -78,6 +84,7 @@ class VoiceActorsRelationManager extends RelationManager
 
                         return $animeCache[$animeId];
                     }),
+                self::originColumn('pivot.is_manual'),
             ])
             ->filters([
                 SelectFilter::make('language')
@@ -92,20 +99,16 @@ class VoiceActorsRelationManager extends RelationManager
                             ->pluck('character_voice.language')
                             ->all());
                     })
-                    ->attribute('language'),
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['value'] ?? null, fn (Builder $query, string $language): Builder => $query->where('character_voice.language', $language))),
             ])
             ->headerActions([
                 AttachAction::make()
                     ->preloadRecordSelect()
+                    ->mutateDataUsing(self::markAsManual(...))
                     ->schema(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
-                        AnimeOptions::configure(Select::make('anime_id'))
-                            ->label('Аніме')
-                            ->required(),
-                        Select::make('language')
-                            ->label('Мова')
-                            ->options(VoiceLanguageEnum::class)
-                            ->required(),
+                        ...VoiceRoleFields::make('character_id', 'person_id'),
                     ]),
             ])
             ->recordActions([

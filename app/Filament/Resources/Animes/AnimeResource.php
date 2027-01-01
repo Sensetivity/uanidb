@@ -9,9 +9,12 @@ use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Filament\Resources\Animes\RelationManagers\CharactersRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\EpisodesRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ExternalIdsRelationManager;
+use App\Filament\Resources\Animes\RelationManagers\ExternalLinksRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\GenresRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ProducersRelationManager;
+use App\Filament\Resources\Animes\RelationManagers\PromotionVideosRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\RelatedAnimeRelationManager;
+use App\Filament\Resources\Animes\RelationManagers\StaffRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\StudiosRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\ThemesRelationManager;
 use App\Filament\Resources\Animes\RelationManagers\TitlesRelationManager;
@@ -102,7 +105,10 @@ class AnimeResource extends Resource
             ThemesRelationManager::class,
             EpisodesRelationManager::class,
             CharactersRelationManager::class,
+            'staff' => StaffRelationManager::class,
+            'videos' => PromotionVideosRelationManager::class,
             'related' => RelatedAnimeRelationManager::class,
+            'links' => ExternalLinksRelationManager::class,
             'external-ids' => ExternalIdsRelationManager::class,
         ];
     }

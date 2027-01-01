@@ -14,7 +14,7 @@ class ExternalLinkProcessor implements RelationProcessor
     public function __construct(private readonly ExternalIdWriter $ids = new ExternalIdWriter()) {}
 
     /**
-     * Known sites are saved as IDs, which other sources can have too. The rest of the links belong to MAL and are replaced.
+     * Known sites are saved as IDs, which other sources can have too. The rest of the links are replaced, except the ones a person added.
      */
     public function sync(Anime $anime, AnimeFullDto $dto): void
     {
@@ -46,7 +46,8 @@ class ExternalLinkProcessor implements RelationProcessor
 
         $this->ids->replaceFromMal($anime, $ids);
 
-        $anime->externalLinks()->delete();
-        AnimeExternalLink::query()->insert(array_values($rows));
+        $anime->externalLinks()->where('is_manual', false)->delete();
+        $manualUrls = $anime->externalLinks()->pluck('url')->all();
+        AnimeExternalLink::query()->insert(array_values(array_diff_key($rows, array_flip($manualUrls))));
     }
 }

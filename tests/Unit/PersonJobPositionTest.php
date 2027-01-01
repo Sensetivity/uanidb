@@ -30,6 +30,19 @@ class PersonJobPositionTest extends TestCase
         $this->assertNull(PersonJobPosition::descriptionFor('Script Doctor'));
     }
 
+    public function test_roles_to_choose_are_spelled_as_on_mal(): void
+    {
+        $options = PersonJobPosition::malOptions();
+
+        $this->assertCount(count(PersonJobPosition::cases()), $options);
+        foreach ($options as $role => $label) {
+            $this->assertSame($label, PersonJobPosition::fromMal($role)?->getLabel(), $role);
+        }
+        foreach (['2nd Key Animation', 'ADR Director', 'Assistant Production Coordinat', 'Co-Director', 'Co-Producer', 'Director', 'Director of Photography', 'In-Between Animation', 'Post-Production Assistant', 'Re-Recording Mixing'] as $role) {
+            $this->assertArrayHasKey($role, $options);
+        }
+    }
+
     #[DataProvider('malRoles')]
     public function test_translates_a_role_as_mal_spells_it(string $role, string $label): void
     {

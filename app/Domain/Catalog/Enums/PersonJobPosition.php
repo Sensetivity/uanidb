@@ -2,6 +2,7 @@
 
 namespace App\Domain\Catalog\Enums;
 
+use Collator;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasDescription;
 use Filament\Support\Contracts\HasLabel;
@@ -79,11 +80,18 @@ enum PersonJobPosition: int implements HasColor, HasDescription, HasLabel
     case THEME_SONG_PERFORMANCE = 46;
 
     /**
-     * MAL spellings that do not match a case name.
+     * MAL spellings that cannot be made from a case name.
      */
     private const array MAL_SPELLINGS = [
         '2nd Key Animation' => self::SECOND_KEY_ANIMATION,
+        'ADR Director' => self::ADR_DIRECTOR,
         'Assistant Production Coordinat' => self::ASSISTANT_PRODUCTION_COORDINATOR,
+        'Co-Director' => self::CO_DIRECTOR,
+        'Co-Producer' => self::CO_PRODUCER,
+        'Director of Photography' => self::DIRECTOR_OF_PHOTOGRAPHY,
+        'In-Between Animation' => self::IN_BETWEEN_ANIMATION,
+        'Post-Production Assistant' => self::POST_PRODUCTION_ASSISTANT,
+        'Re-Recording Mixing' => self::RE_RECORDING_MIXING,
     ];
 
     /**
@@ -301,5 +309,36 @@ enum PersonJobPosition: int implements HasColor, HasDescription, HasLabel
     public static function labelFor(string $role): string
     {
         return self::fromMal($role)?->getLabel() ?? $role;
+    }
+
+    /**
+     * All roles for a list, by MAL spelling.
+     *
+     * @return array<string, string>
+     */
+    public static function malOptions(): array
+    {
+        return self::optionsFor(array_map(static fn (self $role): string => $role->toMal(), self::cases()));
+    }
+
+    /**
+     * Ukrainian names of roles stored as MAL spells them, by these spellings.
+     *
+     * @param array<string> $roles
+     * @return array<string, string>
+     */
+    public static function optionsFor(array $roles): array
+    {
+        $options = array_combine($roles, array_map(self::labelFor(...), $roles));
+        (new Collator('uk_UA'))->asort($options);
+
+        return $options;
+    }
+
+    public function toMal(): string
+    {
+        $spelling = array_search($this, self::MAL_SPELLINGS, true);
+
+        return $spelling === false ? ucwords(strtolower(str_replace('_', ' ', $this->name))) : $spelling;
     }
 }

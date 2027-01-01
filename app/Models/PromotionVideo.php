@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $duration
  * @property bool $is_main
  * @property int|null $order
+ * @property bool $is_manual Added or changed by a person, so the MAL import keeps it
  * @property \Carbon\Carbon|null $created_at
  * @property \Carbon\Carbon|null $updated_at
  */
@@ -30,6 +31,7 @@ class PromotionVideo extends BaseModel
         'published_at' => 'date',
         'duration' => 'integer',
         'is_main' => 'boolean',
+        'is_manual' => 'boolean',
         'order' => 'integer',
         'type' => PromotionVideoTypeEnum::class,
     ];

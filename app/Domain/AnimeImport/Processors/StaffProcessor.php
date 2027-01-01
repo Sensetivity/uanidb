@@ -42,7 +42,7 @@ class StaffProcessor implements RelationProcessor
         });
 
         if ($roles->isNotEmpty()) {
-            $anime->people()->detach();
+            DB::table('anime_person')->where('anime_id', $anime->id)->where('is_manual', false)->delete();
             DB::table('anime_person')->insertOrIgnore($roles->values()->all());
         }
     }

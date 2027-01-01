@@ -14,9 +14,14 @@ class PromotionVideoProcessor implements RelationProcessor
             return;
         }
 
-        $anime->promotionVideos()->whereNotIn('video_url', array_column($dto->promotionVideos, 'videoUrl'))->delete();
+        $anime->promotionVideos()->where('is_manual', false)->whereNotIn('video_url', array_column($dto->promotionVideos, 'videoUrl'))->delete();
+        $manualUrls = $anime->promotionVideos()->where('is_manual', true)->pluck('video_url')->all();
 
         foreach ($dto->promotionVideos as $videoDto) {
+            if (in_array($videoDto->videoUrl, $manualUrls, true)) {
+                continue;
+            }
+
             PromotionVideo::query()->updateOrCreate(
                 [
                     'anime_id' => $anime->id,

@@ -3,11 +3,16 @@
 namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Domain\Catalog\Enums\PersonJobPosition;
+use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Resources\Animes\Schemas\AnimeOptions;
+use App\Filament\Resources\People\Schemas\StaffRoleField;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
+use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
+use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
@@ -17,6 +22,8 @@ use Filament\Tables\Table;
 
 class AnimesRelationManager extends RelationManager
 {
+    use MarksManualRecords;
+
     protected static string $relationship = 'animes';
     protected static ?string $title = 'Аніме';
 
@@ -32,6 +39,7 @@ class AnimesRelationManager extends RelationManager
             // One row per role, so detaching removes only that role.
             ->allowDuplicates()
             ->recordTitleAttribute('title')
+            ->description('Оновлення з MAL змінює лише записи з джерелом «MAL»: видалені з’являться знову. Додані вами залишаться.')
             ->columns([
                 ImageColumn::make('poster')
                     ->label('')
@@ -52,8 +60,20 @@ class AnimesRelationManager extends RelationManager
                 TextColumn::make('type')
                     ->label('Тип')
                     ->badge(),
+                self::originColumn('pivot.is_manual'),
             ])
             ->filters([])
+            ->headerActions([
+                AttachAction::make()
+                    ->label('Додати роль')
+                    ->modalHeading('Додати роль в аніме')
+                    ->mutateDataUsing(self::markAsManual(...))
+                    ->recordSelect(fn (Select $select): Select => AnimeOptions::configure($select))
+                    ->schema(fn (AttachAction $action): array => [
+                        $action->getRecordSelect(),
+                        StaffRoleField::make('person_id', 'anime_id'),
+                    ]),
+            ])
             ->recordActions([
                 DetachAction::make(),
             ])

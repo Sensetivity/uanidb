@@ -32,6 +32,23 @@ class ExternalLinkProcessorTest extends TestCase
         $this->assertSame(['1', '2', '3', '7936'], $anime->externalIds()->orderBy('id')->pluck('external_id')->all());
     }
 
+    public function test_manual_link_survives_an_import_and_is_not_repeated(): void
+    {
+        $anime = Anime::factory()->create();
+        $anime->externalLinks()->createMany([
+            ['name' => 'Мій сайт', 'url' => 'https://example.com/', 'is_manual' => true],
+            ['name' => 'Фансайт', 'url' => 'https://fan.example.com/', 'is_manual' => true],
+            ['name' => 'Old', 'url' => 'https://old.example.com/'],
+        ]);
+
+        (new ExternalLinkProcessor())->sync($anime, $this->makeDto([
+            new ExternalLinkDto(name: 'Official Site', url: 'https://example.com/'),
+            new ExternalLinkDto(name: 'Wikipedia', url: 'https://ja.wikipedia.org/wiki/Example'),
+        ]));
+
+        $this->assertEquals(['Мій сайт' => true, 'Фансайт' => true, 'Wikipedia' => false], $anime->externalLinks()->pluck('is_manual', 'name')->all());
+    }
+
     public function test_repeated_payload_does_not_duplicate_relations(): void
     {
         $anime = Anime::factory()->withExternalId(AnimeExternalSiteEnum::Ann, '6592')->create();

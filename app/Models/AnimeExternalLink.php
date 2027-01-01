@@ -12,12 +12,22 @@ use Illuminate\Support\Str;
  * @property int $anime_id
  * @property string $name
  * @property string $url
+ * @property bool $is_manual Added or changed by a person, so the MAL import keeps it
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Anime $anime
  */
 class AnimeExternalLink extends Model
 {
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'is_manual' => 'boolean',
+    ];
+
     protected $guarded = ['id'];
 
     /** @return BelongsTo<Anime, $this> */

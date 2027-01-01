@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Domain\Catalog\Enums\VoiceLanguageEnum;
+use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Resources\Characters\Schemas\VoiceRoleFields;
 use App\Models\Anime;
 use App\Models\Character;
+use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
@@ -17,6 +20,8 @@ use Filament\Tables\Table;
 
 class VoicedCharactersRelationManager extends RelationManager
 {
+    use MarksManualRecords;
+
     protected static string $relationship = 'voicedCharacters';
     protected static ?string $title = 'Озвучені персонажі';
 
@@ -34,6 +39,7 @@ class VoicedCharactersRelationManager extends RelationManager
             // One row per role, so detaching removes only that role.
             ->allowDuplicates()
             ->recordTitleAttribute('name')
+            ->description('Оновлення з MAL змінює лише записи з джерелом «MAL»: видалені з’являться знову. Додані вами залишаться.')
             ->columns([
                 ImageColumn::make('image')
                     ->label('')
@@ -53,8 +59,20 @@ class VoicedCharactersRelationManager extends RelationManager
                     ->formatStateUsing(fn (string $state): string => VoiceLanguageEnum::labelFor($state))
                     ->badge()
                     ->color(fn (string $state): string|array => VoiceLanguageEnum::colorFor($state)),
+                self::originColumn('pivot.is_manual'),
             ])
             ->filters([])
+            ->headerActions([
+                AttachAction::make()
+                    ->label('Додати персонажа')
+                    ->modalHeading('Додати озвученого персонажа')
+                    ->mutateDataUsing(self::markAsManual(...))
+                    ->recordSelectSearchColumns(['name', 'japanese_name'])
+                    ->schema(fn (AttachAction $action): array => [
+                        $action->getRecordSelect(),
+                        ...VoiceRoleFields::make('person_id', 'character_id'),
+                    ]),
+            ])
             ->recordActions([
                 DetachAction::make(),
             ])

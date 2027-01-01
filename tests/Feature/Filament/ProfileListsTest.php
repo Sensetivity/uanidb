@@ -184,7 +184,40 @@ class ProfileListsTest extends TestCase
             ])
             ->assertHasNoFormErrors();
 
-        $this->assertDatabaseHas('character_voice', ['person_id' => $person->id, 'language' => 'Korean']);
+        $this->assertDatabaseHas('character_voice', ['person_id' => $person->id, 'language' => 'Korean', 'is_manual' => true]);
+    }
+
+    public function test_voice_actors_can_be_filtered_by_language(): void
+    {
+        $character = Character::factory()->create();
+        $anime = Anime::factory()->create();
+        $this->voice($character, Person::factory()->create(['name' => 'Japanese Actor']), $anime);
+        $this->voice($character, Person::factory()->create(['name' => 'English Actor']), $anime, 'English');
+
+        Livewire::test(VoiceActorsRelationManager::class, ['ownerRecord' => $character, 'pageClass' => EditCharacter::class])
+            ->filterTable('language', 'Japanese')
+            ->assertSee('Japanese Actor')
+            ->assertDontSee('English Actor');
+    }
+
+    public function test_voice_role_is_added_from_both_pages_but_not_twice(): void
+    {
+        $anime = Anime::factory()->create();
+        $character = Character::factory()->create();
+        $person = Person::factory()->create();
+        $role = ['anime_id' => $anime->id, 'language' => VoiceLanguageEnum::Japanese];
+
+        Livewire::test(VoicedCharactersRelationManager::class, ['ownerRecord' => $person, 'pageClass' => EditPerson::class])
+            ->callAction(TestAction::make(AttachAction::class)->table(), ['recordId' => $character->id, ...$role])
+            ->assertHasNoFormErrors()
+            ->callAction(TestAction::make(AttachAction::class)->table(), ['recordId' => $character->id, ...$role])
+            ->assertHasFormErrors(['language' => 'Таке озвучення вже додано.']);
+        Livewire::test(VoiceActorsRelationManager::class, ['ownerRecord' => $character, 'pageClass' => EditCharacter::class])
+            ->callAction(TestAction::make(AttachAction::class)->table(), ['recordId' => $person->id, ...$role])
+            ->assertHasFormErrors(['language' => 'Таке озвучення вже додано.']);
+
+        $voice = DB::table('character_voice')->sole();
+        $this->assertSame([$character->id, $person->id, $anime->id, 'Japanese', true], [$voice->character_id, $voice->person_id, $voice->anime_id, $voice->language, (bool) $voice->is_manual]);
     }
 
     protected function setUp(): void
