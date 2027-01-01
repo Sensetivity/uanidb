@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
+use App\Domain\Catalog\Enums\AnimeRatingEnum;
 use App\Domain\Catalog\Enums\AnimeStatusEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\Enums\AnimeTypeEnum;
@@ -17,6 +18,7 @@ use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Season;
+use App\Models\Studio;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +39,21 @@ class AnimeResourceTest extends TestCase
     public static function deletedStates(): array
     {
         return ['existing anime' => [false], 'deleted anime' => [true]];
+    }
+
+    public function test_can_clear_the_premiere_season(): void
+    {
+        $anime = Anime::factory()->create();
+        $continuing = Season::factory()->create(['year' => 2026, 'season_of_year' => SeasonOfYearEnum::Spring]);
+        $anime->seasons()->attach(Season::factory()->create(['year' => 2026, 'season_of_year' => SeasonOfYearEnum::Winter]), ['is_premiere' => true]);
+        $anime->seasons()->attach($continuing);
+
+        Livewire::test(EditAnime::class, ['record' => $anime->id])
+            ->fillForm(['premiere_season' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([$continuing->id], $anime->seasons()->pluck('seasons.id')->all());
     }
 
     public function test_can_create_anime(): void
@@ -60,13 +77,52 @@ class AnimeResourceTest extends TestCase
         ]);
     }
 
+    public function test_can_create_anime_with_a_premiere_season_and_licensors(): void
+    {
+        $season = Season::factory()->create();
+        $licensor = Studio::factory()->create();
+
+        Livewire::test(CreateAnime::class)
+            ->fillForm([
+                'mal_id' => 12345,
+                'title' => 'Test Anime',
+                'type' => AnimeTypeEnum::TV->value,
+                'status' => AnimeStatusEnum::AIRING->value,
+                'premiere_season' => $season->id,
+                'licensors' => [$licensor->id],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $anime = Anime::query()->sole();
+        $this->assertSame([$season->id], $anime->premiereSeasons()->pluck('seasons.id')->all());
+        $this->assertSame([$licensor->id], $anime->licensors()->pluck('studios.id')->all());
+    }
+
+    public function test_can_move_the_premiere_to_another_season(): void
+    {
+        $anime = Anime::factory()->create();
+        $winter = Season::factory()->create(['year' => 2026, 'season_of_year' => SeasonOfYearEnum::Winter]);
+        $spring = Season::factory()->create(['year' => 2026, 'season_of_year' => SeasonOfYearEnum::Spring]);
+        $anime->seasons()->attach($winter, ['is_premiere' => true]);
+
+        Livewire::test(EditAnime::class, ['record' => $anime->id])
+            ->assertSchemaStateSet(['premiere_season' => $winter->id])
+            ->fillForm(['premiere_season' => $spring->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([$spring->id], $anime->seasons()->pluck('seasons.id')->all());
+        $this->assertSame([$spring->id], $anime->premiereSeasons()->pluck('seasons.id')->all());
+    }
+
     public function test_can_update_anime(): void
     {
         $anime = Anime::factory()->create();
 
         Livewire::test(EditAnime::class, ['record' => $anime->id])
             ->fillForm([
-                'title' => 'Updated Anime Title',
+                'synopsis_uk' => 'Новий опис',
             ])
             ->call('save')
             ->assertHasNoFormErrors()
@@ -74,7 +130,32 @@ class AnimeResourceTest extends TestCase
 
         $this->assertDatabaseHas(Anime::class, [
             'id' => $anime->id,
-            'title' => 'Updated Anime Title',
+            'synopsis_uk' => 'Новий опис',
+        ]);
+    }
+
+    public function test_can_update_broadcast_details(): void
+    {
+        $anime = Anime::factory()->create();
+
+        Livewire::test(EditAnime::class, ['record' => $anime->id])
+            ->fillForm([
+                'episode_count' => 24,
+                'duration' => 23,
+                'rating' => AnimeRatingEnum::Pg13->value,
+                'source_type' => SourceTypeEnum::MANGA->value,
+                'broadcast' => 'Mondays at 17:00 (JST)',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas(Anime::class, [
+            'id' => $anime->id,
+            'episode_count' => 24,
+            'duration' => 23,
+            'rating' => AnimeRatingEnum::Pg13->value,
+            'source_type' => SourceTypeEnum::MANGA->value,
+            'broadcast' => 'Mondays at 17:00 (JST)',
         ]);
     }
 
@@ -227,6 +308,18 @@ class AnimeResourceTest extends TestCase
             ->assertTableColumnHasDescription('title', 'Shingeki no Kyojin', $translated)
             ->assertTableColumnStateSet('title', 'Monster', $untranslated)
             ->assertTableColumnHasDescription('title', null, $untranslated);
+    }
+
+    public function test_original_data_cannot_be_changed_after_creation(): void
+    {
+        $anime = Anime::factory()->create(['mal_id' => 1, 'title' => 'Monster']);
+
+        Livewire::test(EditAnime::class, ['record' => $anime->id])
+            ->fillForm(['mal_id' => 2, 'title' => 'Changed'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas(Anime::class, ['id' => $anime->id, 'mal_id' => 1, 'title' => 'Monster']);
     }
 
     #[DataProvider('deletedStates')]
