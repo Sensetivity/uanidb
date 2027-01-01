@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Domain\Catalog\Enums\PersonJobPosition;
 use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Filament\Resources\People\Schemas\StaffRoleField;
 use App\Models\Anime;
@@ -23,6 +24,7 @@ use Filament\Tables\Table;
 class AnimesRelationManager extends RelationManager
 {
     use MarksManualRecords;
+    use RecordsOwnerChange;
 
     protected static string $relationship = 'animes';
     protected static ?string $title = 'Аніме';

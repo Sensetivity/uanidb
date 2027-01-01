@@ -151,8 +151,11 @@ final readonly class ProfileDetailsImporter
 
     private function markAsProcessed(Character|Person|Episode|Studio $record): void
     {
+        $hasNewData = $record->isDirty();
         $record->setAttribute('details_synced_at', now());
-        $record->save();
+
+        // An update that brings nothing new is not a change of the record.
+        $hasNewData ? $record->save() : $record::withoutTimestamps(static fn () => $record->save());
     }
 
     /** @return Collection<int, Character|Person|Episode|Studio> */

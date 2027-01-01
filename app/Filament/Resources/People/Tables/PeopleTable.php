@@ -6,6 +6,7 @@ use App\Domain\Catalog\Enums\PersonJobPosition;
 use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
+use App\Filament\Concerns\HasLastChangeColumn;
 use App\Filament\Concerns\HasProfileDetailsFilters;
 use App\Models\Person;
 use Collator;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 
 class PeopleTable
 {
+    use HasLastChangeColumn;
     use HasProfileDetailsFilters;
 
     private const string SEIYUU = 'Сейю';
@@ -86,6 +88,7 @@ class PeopleTable
                     ->state(fn (Person $record): bool => filled($record->about))
                     ->boolean()
                     ->toggleable(),
+                self::lastChangeColumn(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()

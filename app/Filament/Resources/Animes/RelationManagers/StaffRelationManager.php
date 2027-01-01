@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 use App\Domain\Catalog\Enums\PersonJobPosition;
 use App\Filament\Concerns\ManagesAnimeRecords;
 use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\People\Schemas\StaffRoleField;
 use App\Models\Anime;
 use App\Models\Person;
@@ -24,6 +25,7 @@ class StaffRelationManager extends RelationManager
 {
     use ManagesAnimeRecords;
     use MarksManualRecords;
+    use RecordsOwnerChange;
 
     protected static ?string $modelLabel = 'людину';
     protected static ?string $pluralModelLabel = 'персонал';

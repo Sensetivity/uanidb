@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Characters\Schemas\VoiceRoleFields;
 use App\Models\Anime;
 use App\Models\Character;
@@ -21,6 +22,7 @@ use Filament\Tables\Table;
 class VoicedCharactersRelationManager extends RelationManager
 {
     use MarksManualRecords;
+    use RecordsOwnerChange;
 
     protected static string $relationship = 'voicedCharacters';
     protected static ?string $title = 'Озвучені персонажі';

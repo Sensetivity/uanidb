@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Characters\RelationManagers;
 
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
@@ -20,6 +21,8 @@ use Filament\Tables\Table;
 
 class AnimesRelationManager extends RelationManager
 {
+    use RecordsOwnerChange;
+
     protected static string $relationship = 'animes';
     protected static ?string $title = 'Аніме';
 

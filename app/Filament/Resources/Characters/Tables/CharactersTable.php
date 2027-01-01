@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Characters\Tables;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
+use App\Filament\Concerns\HasLastChangeColumn;
 use App\Filament\Concerns\HasProfileDetailsFilters;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Models\Character;
@@ -24,6 +25,7 @@ use Filament\Tables\Table;
 
 class CharactersTable
 {
+    use HasLastChangeColumn;
     use HasProfileDetailsFilters;
 
     public static function configure(Table $table): Table
@@ -76,6 +78,7 @@ class CharactersTable
                     ->state(fn (Character $record): bool => filled($record->about))
                     ->boolean()
                     ->toggleable(),
+                self::lastChangeColumn(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()

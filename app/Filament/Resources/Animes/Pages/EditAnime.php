@@ -6,6 +6,7 @@ use App\Domain\AnimeImport\Actions\ImportAnimeTitlesAction;
 use App\Filament\Actions\ReimportAnimeAction;
 use App\Filament\Concerns\CountsRelationTabs;
 use App\Filament\Concerns\SavesUploadedImage;
+use App\Filament\Concerns\ShowsLastChange;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use Filament\Actions\Action;
@@ -21,6 +22,7 @@ class EditAnime extends EditRecord
 {
     use CountsRelationTabs;
     use SavesUploadedImage;
+    use ShowsLastChange;
 
     protected static string $resource = AnimeResource::class;
 

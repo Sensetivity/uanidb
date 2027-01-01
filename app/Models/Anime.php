@@ -317,7 +317,7 @@ class Anime extends BaseModel implements HasMedia
      */
     public function markAsSynced(): void
     {
-        $this->update(['last_synced_at' => now(), 'failed_sync_count' => 0]);
+        self::withoutTimestamps(fn () => $this->update(['last_synced_at' => now(), 'failed_sync_count' => 0]));
     }
 
     /**
@@ -325,7 +325,7 @@ class Anime extends BaseModel implements HasMedia
      */
     public function markSyncFailed(): void
     {
-        $this->increment('failed_sync_count');
+        self::withoutTimestamps(fn () => $this->increment('failed_sync_count'));
     }
 
     public function newEloquentBuilder($query): AnimeBuilder

@@ -108,9 +108,9 @@ class CompleteCatalogCommand extends Command
         }
 
         // MAL is down, the anime are not to blame: otherwise three outages would remove them from the queue.
-        Anime::query()->whereIn('id', $failedInARow)
+        Anime::withoutTimestamps(static fn () => Anime::query()->whereIn('id', $failedInARow)
             ->where('failed_sync_count', '>', 0)
-            ->decrement('failed_sync_count');
+            ->decrement('failed_sync_count'));
 
         return true;
     }

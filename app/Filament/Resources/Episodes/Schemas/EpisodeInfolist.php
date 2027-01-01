@@ -44,15 +44,12 @@ class EpisodeInfolist
                     ->label('Опис (українською)')
                     ->columnSpanFull(),
                 TextEntry::make('details_synced_at')
-                    ->label('Перевірено на MAL')
-                    ->dateTime()
-                    ->placeholder('Ще ні'),
+                    ->label('Останнє оновлення з MAL')
+                    ->dateTime('d.m.Y H:i')
+                    ->placeholder('Ще не оновлено'),
                 TextEntry::make('created_at')
                     ->label('Створено')
-                    ->dateTime(),
-                TextEntry::make('updated_at')
-                    ->label('Оновлено')
-                    ->dateTime(),
+                    ->dateTime('d.m.Y H:i'),
             ]);
     }
 }

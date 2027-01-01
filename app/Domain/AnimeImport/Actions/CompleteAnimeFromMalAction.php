@@ -22,7 +22,7 @@ class CompleteAnimeFromMalAction
         $failures = $anime->failed_sync_count;
 
         // The import itself reports the anime as imported, so the mark has to be there before it.
-        $anime->update(['sources_deferred' => true]);
+        Anime::withoutTimestamps(static fn () => $anime->update(['sources_deferred' => true]));
 
         try {
             $result = $this->importAnime->handle($anime->mal_id, rejectAdult: true)
@@ -35,10 +35,11 @@ class CompleteAnimeFromMalAction
         $anime->refresh();
 
         if ($result !== CompletionResultEnum::Completed) {
-            $anime->update([
-                'sources_deferred' => $wasDeferred,
-                ...($result === CompletionResultEnum::Adult ? ['rating' => AnimeRatingEnum::Rx] : []),
-            ]);
+            Anime::withoutTimestamps(static fn () => $anime->update(['sources_deferred' => $wasDeferred]));
+        }
+
+        if ($result === CompletionResultEnum::Adult) {
+            $anime->update(['rating' => AnimeRatingEnum::Rx]);
         }
 
         // The import counts only failures of the main page. Without this one the anime would stay first in the queue forever.

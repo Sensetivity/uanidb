@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Studios\RelationManagers;
 
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
@@ -17,6 +18,8 @@ use Filament\Tables\Table;
 
 class AnimesRelationManager extends RelationManager
 {
+    use RecordsOwnerChange;
+
     protected static string $relationship = 'animes';
     protected static ?string $title = 'Аніме';
 

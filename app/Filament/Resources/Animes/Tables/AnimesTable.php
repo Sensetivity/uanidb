@@ -14,6 +14,7 @@ use App\Domain\Catalog\Enums\SeasonOfYearEnum;
 use App\Domain\Localization\Jobs\TranslateAnimeJob;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\ReimportAnimeAction;
+use App\Filament\Concerns\HasLastChangeColumn;
 use App\Models\Anime;
 use App\Models\Builders\AnimeBuilder;
 use App\Models\Episode;
@@ -45,6 +46,8 @@ use Illuminate\Support\Str;
 
 class AnimesTable
 {
+    use HasLastChangeColumn;
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -89,6 +92,7 @@ class AnimesTable
                     ->label('Епізоди')
                     ->placeholder('—')
                     ->sortable(),
+                self::lastChangeColumn(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()

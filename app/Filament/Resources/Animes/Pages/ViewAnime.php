@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Animes\Pages;
 use App\Filament\Actions\ReimportAnimeAction;
 use App\Filament\Concerns\CountsRelationTabs;
 use App\Filament\Concerns\FullWidthPage;
+use App\Filament\Concerns\ShowsLastChange;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\ImportLogs\ImportLogResource;
 use App\Models\Anime;
@@ -19,6 +20,7 @@ class ViewAnime extends ViewRecord
 {
     use CountsRelationTabs;
     use FullWidthPage;
+    use ShowsLastChange;
 
     #[Url(as: 'diagram')]
     public bool $showRelationDiagram = false;

@@ -91,7 +91,7 @@ class PersonInfolist
                     ->color('primary')
                     ->placeholder('—'),
                 TextEntry::make('details_synced_at')
-                    ->label('Оновлено з MAL')
+                    ->label('Останнє оновлення з MAL')
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('Ще не оновлено'),
             ])

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Animes\RelationManagers;
 
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Episodes\Schemas\EpisodeForm;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -15,6 +16,8 @@ use Filament\Tables\Table;
 
 class EpisodesRelationManager extends RelationManager
 {
+    use RecordsOwnerChange;
+
     protected static string $relationship = 'episodes';
     protected static ?string $title = 'Епізоди';
 

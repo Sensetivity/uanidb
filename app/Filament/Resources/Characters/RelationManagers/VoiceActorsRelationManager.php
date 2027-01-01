@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Characters\RelationManagers;
 
 use App\Domain\Catalog\Enums\VoiceLanguageEnum;
 use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Filament\Resources\Characters\Schemas\VoiceRoleFields;
 use App\Models\Anime;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
 class VoiceActorsRelationManager extends RelationManager
 {
     use MarksManualRecords;
+    use RecordsOwnerChange;
 
     protected static string $relationship = 'voiceActors';
     protected static ?string $title = 'Актори озвучення';

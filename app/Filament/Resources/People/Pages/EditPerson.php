@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Pages;
 
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Concerns\SavesUploadedImage;
+use App\Filament\Concerns\ShowsLastChange;
 use App\Filament\Resources\People\PersonResource;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -14,6 +15,7 @@ use Filament\Resources\Pages\EditRecord;
 class EditPerson extends EditRecord
 {
     use SavesUploadedImage;
+    use ShowsLastChange;
 
     protected static string $resource = PersonResource::class;
 

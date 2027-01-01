@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\ExternalIdSourceEnum;
 use App\Filament\Concerns\ManagesAnimeRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Models\AnimeExternalId;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -21,6 +22,7 @@ use Illuminate\Validation\Rules\Unique;
 class ExternalIdsRelationManager extends RelationManager
 {
     use ManagesAnimeRecords;
+    use RecordsOwnerChange;
 
     protected static ?string $modelLabel = 'ID';
     protected static ?string $pluralModelLabel = 'ID';

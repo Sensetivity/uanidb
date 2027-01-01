@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Animes\RelationManagers;
 
+use App\Filament\Concerns\RecordsOwnerChange;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -13,6 +14,8 @@ use Filament\Tables\Table;
 
 class GenresRelationManager extends RelationManager
 {
+    use RecordsOwnerChange;
+
     protected static string $relationship = 'genres';
     protected static ?string $title = 'Жанри';
 

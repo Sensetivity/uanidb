@@ -6,6 +6,7 @@ use App\Domain\Catalog\Enums\AnimeTitleLanguageEnum;
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
 use App\Domain\Catalog\PrimaryTitle;
 use App\Filament\Concerns\ManagesAnimeRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Models\AnimeTitle;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -25,6 +26,7 @@ use Illuminate\Validation\Rules\Unique;
 class TitlesRelationManager extends RelationManager
 {
     use ManagesAnimeRecords;
+    use RecordsOwnerChange;
 
     protected static ?string $modelLabel = 'назву';
     protected static ?string $pluralModelLabel = 'назви';

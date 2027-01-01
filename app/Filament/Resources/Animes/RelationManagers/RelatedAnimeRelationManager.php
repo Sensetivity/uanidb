@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 
 use App\Domain\Catalog\AnimeRelations;
 use App\Domain\Catalog\Enums\AnimeRelationEnum;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Animes\AnimeResource;
 use App\Filament\Resources\Animes\Schemas\RelatedAnimeFields;
 use App\Models\Anime;
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
 
 class RelatedAnimeRelationManager extends RelationManager
 {
+    use RecordsOwnerChange;
+
     protected static string $relationship = 'relatedAnime';
     protected static ?string $title = 'Пов’язані аніме';
 

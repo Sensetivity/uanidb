@@ -29,7 +29,7 @@ class ProfileDetailsProgress extends StatsOverviewWidget
             ->filter()
             ->max();
 
-        return $latest ? 'Останню картку перевірено ' . Carbon::parse($latest)->diffForHumans() . '.' : 'Ще не запускалося.';
+        return $latest ? 'Останню картку оновлено ' . Carbon::parse($latest)->diffForHumans() . '.' : 'Ще не запускалося.';
     }
 
     protected function getStats(): array

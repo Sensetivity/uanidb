@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Studios\Tables;
 
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
+use App\Filament\Concerns\HasLastChangeColumn;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -17,6 +18,8 @@ use Filament\Tables\Table;
 
 class StudiosTable
 {
+    use HasLastChangeColumn;
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -34,6 +37,7 @@ class StudiosTable
                 TextColumn::make('website')
                     ->label('Вебсайт')
                     ->toggleable(),
+                self::lastChangeColumn(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()

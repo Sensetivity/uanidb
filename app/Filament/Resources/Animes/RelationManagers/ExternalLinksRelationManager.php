@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Filament\Concerns\ManagesAnimeRecords;
 use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Models\AnimeExternalLink;
 use Closure;
 use Filament\Actions\CreateAction;
@@ -21,6 +22,7 @@ class ExternalLinksRelationManager extends RelationManager
 {
     use ManagesAnimeRecords;
     use MarksManualRecords;
+    use RecordsOwnerChange;
 
     protected static ?string $modelLabel = 'посилання';
     protected static ?string $pluralModelLabel = 'посилання';

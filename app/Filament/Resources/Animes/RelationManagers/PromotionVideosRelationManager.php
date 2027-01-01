@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 
 use App\Filament\Concerns\ManagesAnimeRecords;
 use App\Filament\Concerns\MarksManualRecords;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Models\Anime;
 use App\Models\PromotionVideo;
 use Closure;
@@ -21,6 +22,7 @@ class PromotionVideosRelationManager extends RelationManager
 {
     use ManagesAnimeRecords;
     use MarksManualRecords;
+    use RecordsOwnerChange;
 
     protected static ?string $modelLabel = 'відео';
     protected static ?string $pluralModelLabel = 'відео';

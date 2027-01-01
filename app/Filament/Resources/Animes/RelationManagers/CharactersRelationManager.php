@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Animes\RelationManagers;
 
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
+use App\Filament\Concerns\RecordsOwnerChange;
 use App\Models\Character;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
@@ -18,6 +19,8 @@ use Filament\Tables\Table;
 
 class CharactersRelationManager extends RelationManager
 {
+    use RecordsOwnerChange;
+
     protected static string $relationship = 'characters';
     protected static ?string $title = 'Персонажі';
 

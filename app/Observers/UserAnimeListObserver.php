@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Domain\Watchlist\Enums\WatchlistStatusEnum;
+use App\Models\Anime;
 use App\Models\UserAnimeList;
 
 class UserAnimeListObserver
@@ -22,7 +23,7 @@ class UserAnimeListObserver
     private function boostPriorityIfActive(UserAnimeList $userAnimeList): void
     {
         if (in_array($userAnimeList->status, [WatchlistStatusEnum::WATCHING, WatchlistStatusEnum::PLAN_TO_WATCH])) {
-            $userAnimeList->anime()->increment('sync_priority', 2);
+            Anime::withoutTimestamps(static fn () => $userAnimeList->anime()->increment('sync_priority', 2));
         }
     }
 }

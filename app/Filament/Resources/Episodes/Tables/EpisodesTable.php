@@ -8,6 +8,7 @@ use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Actions\ImportRun;
 use App\Filament\Actions\UpdateProfileDetailsAction;
 use App\Filament\Actions\UpdateProfileDetailsBulkAction;
+use App\Filament\Concerns\HasLastChangeColumn;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Models\Anime;
@@ -34,6 +35,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 class EpisodesTable
 {
+    use HasLastChangeColumn;
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -80,6 +83,7 @@ class EpisodesTable
                 TextColumn::make('type')
                     ->label('Тип')
                     ->badge(),
+                self::lastChangeColumn(),
                 TextColumn::make('deleted_at')
                     ->label('Стан')
                     ->badge()
