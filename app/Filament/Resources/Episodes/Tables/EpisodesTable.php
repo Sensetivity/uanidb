@@ -12,6 +12,7 @@ use App\Filament\Concerns\HasLastChangeColumn;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Models\Anime;
+use App\Models\Builders\AnimeBuilder;
 use App\Models\Episode;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -95,7 +96,10 @@ class EpisodesTable
             ])
             ->defaultSort(fn (Builder $query): Builder => $query->orderBy('anime_id')->orderBy('number'))
             ->filters([
-                AnimeOptions::configureFilter(SelectFilter::make('anime_id')->relationship('anime', 'title'))
+                AnimeOptions::configureFilter(
+                    SelectFilter::make('anime_id')->relationship('anime', 'title'),
+                    static fn (AnimeBuilder $query): AnimeBuilder => $query->withAddedEpisodes(),
+                )
                     ->label('Аніме'),
                 SelectFilter::make('type')
                     ->label('Тип')

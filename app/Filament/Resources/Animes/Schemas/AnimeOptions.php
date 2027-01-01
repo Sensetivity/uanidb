@@ -34,12 +34,14 @@ class AnimeOptions
 
     /**
      * A table filter by one anime. The mark above the table shows its title as plain text.
+     *
+     * @param (Closure(AnimeBuilder): mixed)|null $scope limits both the results and the accepted value
      */
-    public static function configureFilter(SelectFilter $filter): SelectFilter
+    public static function configureFilter(SelectFilter $filter, ?Closure $scope = null): SelectFilter
     {
         return $filter
             ->searchable()
-            ->modifyFormFieldUsing(static fn (Select $field): Select => self::configure($field))
+            ->modifyFormFieldUsing(static fn (Select $field): Select => self::configure($field, $scope))
             ->indicateUsing(static function (array $data): ?string {
                 $anime = self::find($data['value'] ?? null);
 

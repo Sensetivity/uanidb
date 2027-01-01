@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Episodes\Schemas;
 
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
+use App\Models\Builders\AnimeBuilder;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
@@ -21,7 +22,10 @@ class EpisodeForm
     {
         return $schema
             ->components([
-                AnimeOptions::configure(Select::make('anime_id')->relationship('anime', 'title')->searchable())
+                AnimeOptions::configure(
+                    Select::make('anime_id')->relationship('anime', 'title')->searchable(),
+                    static fn (AnimeBuilder $query): AnimeBuilder => $query->acceptingEpisodes(),
+                )
                     ->label('Аніме')
                     ->required(),
                 ...self::fields(),

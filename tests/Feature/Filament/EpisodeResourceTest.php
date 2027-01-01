@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament;
 use App\Domain\AnimeImport\Contracts\TitleImportProvider;
 use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Animes\Pages\EditAnime;
 use App\Filament\Resources\Animes\Pages\ListAnimes;
@@ -68,7 +69,7 @@ class EpisodeResourceTest extends TestCase
 
     public function test_can_create_episode(): void
     {
-        $anime = Anime::factory()->create();
+        $anime = Anime::factory()->create(['type' => AnimeTypeEnum::TV]);
 
         Livewire::test(CreateEpisode::class)
             ->fillForm([
@@ -94,7 +95,7 @@ class EpisodeResourceTest extends TestCase
         $data = ['mal_id' => 7, 'number' => 1, 'title' => str_repeat('a', 500), 'title_en' => 'Beginning', 'title_ja' => '始まり'];
 
         Livewire::test(CreateEpisode::class)
-            ->fillForm(['anime_id' => Anime::factory()->create()->id, 'type' => EpisodeTypeEnum::Regular->value, ...$data])
+            ->fillForm(['anime_id' => Anime::factory()->create(['type' => AnimeTypeEnum::TV])->id, 'type' => EpisodeTypeEnum::Regular->value, ...$data])
             ->call('create')
             ->assertHasNoFormErrors();
 

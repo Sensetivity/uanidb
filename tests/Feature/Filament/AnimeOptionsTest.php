@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Domain\Catalog\Enums\AnimeTitleTypeEnum;
+use App\Domain\Catalog\Enums\AnimeTypeEnum;
 use App\Domain\Catalog\Enums\CharacterRoleEnum;
 use App\Filament\Resources\Animes\Schemas\AnimeOptions;
 use App\Filament\Resources\Animes\Schemas\RelatedAnimeFields;
@@ -11,6 +12,7 @@ use App\Filament\Resources\Characters\Pages\ListCharacters;
 use App\Filament\Resources\Characters\RelationManagers\AnimesRelationManager as CharacterAnimes;
 use App\Filament\Resources\Characters\RelationManagers\VoiceActorsRelationManager;
 use App\Filament\Resources\Episodes\Pages\CreateEpisode;
+use App\Filament\Resources\Episodes\Pages\EditEpisode;
 use App\Filament\Resources\Episodes\Pages\ListEpisodes;
 use App\Filament\Resources\Genres\Pages\EditGenre;
 use App\Filament\Resources\Genres\RelationManagers\AnimesRelationManager as GenreAnimes;
@@ -131,6 +133,38 @@ class AnimeOptionsTest extends TestCase
             ->assertSee('Аніме: Сім’я шпигуна');
     }
 
+    public function test_episode_filter_offers_only_anime_with_added_episodes(): void
+    {
+        $withEpisode = Anime::factory()->create(['title' => 'Naruto']);
+        $withDeletedEpisode = Anime::factory()->create(['title' => 'Naruto']);
+        Anime::factory()->create(['title' => 'Naruto', 'type' => AnimeTypeEnum::TV]);
+        Episode::factory()->for($withEpisode)->create();
+        Episode::factory()->for($withDeletedEpisode)->create()->delete();
+
+        $results = self::filterField(ListEpisodes::class, 'anime_id')->getSearchResults('Naruto');
+
+        $this->assertSame([$withEpisode->id, $withDeletedEpisode->id], array_keys($results));
+    }
+
+    public function test_episode_form_does_not_offer_or_accept_movies_of_one_part(): void
+    {
+        $series = Anime::factory()->create(['title' => 'Naruto', 'type' => AnimeTypeEnum::TV]);
+        $movieInParts = Anime::factory()->create(['title' => 'Naruto', 'type' => AnimeTypeEnum::MOVIE, 'episode_count' => 3]);
+        $movieWithEpisode = Anime::factory()->create(['title' => 'Naruto', 'type' => AnimeTypeEnum::MOVIE, 'episode_count' => 1]);
+        $movie = Anime::factory()->create(['title' => 'Naruto', 'type' => AnimeTypeEnum::MOVIE, 'episode_count' => 1]);
+        Anime::factory()->create(['title' => 'Naruto', 'type' => AnimeTypeEnum::MOVIE, 'episode_count' => null]);
+        $episode = Episode::factory()->for($movieWithEpisode)->create();
+
+        $form = Livewire::test(CreateEpisode::class);
+        $results = self::field($form->instance()->getSchema('form'), 'anime_id')->getSearchResults('Naruto');
+        $this->assertSame([$series->id, $movieInParts->id, $movieWithEpisode->id], array_keys($results));
+
+        $form->fillForm(['anime_id' => $movie->id, 'number' => 1, 'type' => 1, 'title' => 'Pilot'])
+            ->call('create')
+            ->assertHasFormErrors(['anime_id']);
+        Livewire::test(EditEpisode::class, ['record' => $episode->id])->call('save')->assertHasNoFormErrors();
+    }
+
     public function test_episode_is_created_for_the_chosen_anime(): void
     {
         $anime = $this->translated();
@@ -200,6 +234,7 @@ class AnimeOptionsTest extends TestCase
     public function test_picker_loads_nothing_in_advance_and_finds_by_ukrainian_title(Closure $picker): void
     {
         $anime = $this->translated();
+        Episode::factory()->for($anime)->create();
         Anime::factory()->create(['title' => 'Monster']);
 
         $field = $picker();
@@ -269,7 +304,7 @@ class AnimeOptionsTest extends TestCase
 
     private function translated(): Anime
     {
-        $anime = Anime::factory()->create(['title' => 'Spy x Family']);
+        $anime = Anime::factory()->create(['title' => 'Spy x Family', 'type' => AnimeTypeEnum::TV]);
         $anime->titles()->create(['title' => 'Сім’я шпигуна', 'language' => 'uk', 'source' => AnimeTitleTypeEnum::Official]);
 
         return $anime;

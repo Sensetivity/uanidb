@@ -22,6 +22,17 @@ class AnimeBuilder extends Builder
         SQL;
 
     /**
+     * Anime that can get a new episode: a movie needs several parts or an episode it already has.
+     */
+    public function acceptingEpisodes(): self
+    {
+        return $this->where(static fn (self $query) => $query
+            ->where('animes.type', '!=', AnimeTypeEnum::MOVIE)
+            ->orWhere('animes.episode_count', '>', 1)
+            ->orWhere(static fn (self $movie) => $movie->withAddedEpisodes()));
+    }
+
+    /**
      * Anime with only basic data: MAL has not filled it yet.
      */
     public function awaitingMal(): self
@@ -206,6 +217,14 @@ class AnimeBuilder extends Builder
     public function whereDescriptionSourcesAtLeast(int $count): self
     {
         return $this->whereRaw('(' . self::DESCRIPTION_SOURCES . ') >= ?', [$count]);
+    }
+
+    /**
+     * Deleted episodes count too: the episode table can show them.
+     */
+    public function withAddedEpisodes(): self
+    {
+        return $this->whereHas('episodes', static fn (Builder $episodes) => $episodes->withTrashed());
     }
 
     /**
