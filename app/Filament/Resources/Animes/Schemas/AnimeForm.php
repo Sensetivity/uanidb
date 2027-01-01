@@ -57,7 +57,8 @@ class AnimeForm
                     ->helperText('Київський час показується лише для запису в такому форматі.')
                     ->maxLength(100),
                 TextInput::make('episode_count')
-                    ->label('Кількість епізодів')
+                    ->label('Усього епізодів')
+                    ->helperText('Скільки епізодів має аніме загалом. Самі епізоди додаються у вкладці «Епізоди».')
                     ->integer()
                     ->minValue(1),
                 TextInput::make('duration')

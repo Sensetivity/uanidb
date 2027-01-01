@@ -89,7 +89,7 @@ class AnimesTable
                     ->date('Y')
                     ->sortable(),
                 TextColumn::make('episode_count')
-                    ->label('Епізоди')
+                    ->label('Усього епізодів')
                     ->placeholder('—')
                     ->sortable(),
                 self::lastChangeColumn(),

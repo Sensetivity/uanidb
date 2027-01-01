@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Animes\RelationManagers;
 
 use App\Filament\Concerns\RecordsOwnerChange;
 use App\Filament\Resources\Episodes\Schemas\EpisodeForm;
+use App\Models\Anime;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -31,6 +32,7 @@ class EpisodesRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('number')
+            ->description(fn (): string => $this->episodeTotals())
             ->defaultSort('number')
             ->columns([
                 TextColumn::make('number')
@@ -70,5 +72,13 @@ class EpisodesRelationManager extends RelationManager
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    private function episodeTotals(): string
+    {
+        /** @var Anime $anime */
+        $anime = $this->getOwnerRecord();
+
+        return "Додано епізодів — {$anime->episodes()->count()}, усього в аніме — " . ($anime->episode_count ?? 'невідомо') . '.';
     }
 }

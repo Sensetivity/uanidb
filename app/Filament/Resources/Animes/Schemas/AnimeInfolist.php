@@ -112,8 +112,8 @@ class AnimeInfolist
                                     ->label('Тип')
                                     ->badge(),
                                 TextEntry::make('episode_count')
-                                    ->label('Епізоди')
-                                    ->placeholder('—'),
+                                    ->label('Усього епізодів')
+                                    ->placeholder('Невідомо'),
                                 TextEntry::make('status')
                                     ->label('Статус')
                                     ->badge(),

@@ -7,6 +7,8 @@ use App\Domain\AnimeImport\Dto\EpisodeTitleImportDto;
 use App\Domain\Catalog\Enums\AnimeExternalSiteEnum;
 use App\Domain\Catalog\Enums\EpisodeTypeEnum;
 use App\Filament\Resources\Animes\Pages\EditAnime;
+use App\Filament\Resources\Animes\Pages\ListAnimes;
+use App\Filament\Resources\Animes\Pages\ViewAnime;
 use App\Filament\Resources\Animes\RelationManagers\EpisodesRelationManager;
 use App\Filament\Resources\Episodes\Pages\CreateEpisode;
 use App\Filament\Resources\Episodes\Pages\EditEpisode;
@@ -26,6 +28,21 @@ class EpisodeResourceTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
+    public function test_anime_pages_tell_the_total_from_the_added_episodes(): void
+    {
+        $anime = Anime::factory()->create(['episode_count' => 24]);
+        Episode::factory()->for($anime)->create();
+        $unknown = Anime::factory()->create(['episode_count' => null]);
+
+        Livewire::test(EpisodesRelationManager::class, ['ownerRecord' => $anime, 'pageClass' => EditAnime::class])
+            ->assertSee('Додано епізодів — 1, усього в аніме — 24.');
+        Livewire::test(EpisodesRelationManager::class, ['ownerRecord' => $unknown, 'pageClass' => EditAnime::class])
+            ->assertSee('Додано епізодів — 0, усього в аніме — невідомо.');
+        Livewire::test(EditAnime::class, ['record' => $anime->id])->assertSee('Усього епізодів');
+        Livewire::test(ViewAnime::class, ['record' => $anime->id])->assertSee('Усього епізодів');
+        Livewire::test(ListAnimes::class)->assertSee('Усього епізодів');
+    }
 
     public function test_bulk_anidb_import_updates_only_selected_episodes_with_a_mapping(): void
     {
